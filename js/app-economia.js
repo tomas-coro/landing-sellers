@@ -1133,21 +1133,21 @@
     trasferimentiDaConfermareRaggruppati() {
       return this._raggruppaQuote(
         this.trasferimentiDaConfermare,
-        quota => (quota.clienteId || '') + '|' + (quota.controparteNome || '')
+        quota => (quota.clienteId || '') + '|' + (quota.pagamenti?.incassato_da || '')
       );
     },
 
     quoteDaTrasferireRaggruppate() {
       return this._raggruppaQuote(
         this.quoteDaTrasferire,
-        quota => (quota.clienteId || '') + '|' + (quota.aChiNome || '')
+        quota => (quota.clienteId || '') + '|' + (quota.profilo_id || '')
       );
     },
 
     quoteAdminRaggruppate() {
       return this._raggruppaQuote(
         this.quoteAdmin,
-        quota => (quota.clienteId || '') + '|' + (quota.daChiNome || '') + '|' + (quota.aChiNome || '')
+        quota => (quota.clienteId || '') + '|' + (quota.pagamenti?.incassato_da || '') + '|' + (quota.profilo_id || '')
       );
     },
 
