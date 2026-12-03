@@ -7635,7 +7635,7 @@
             </template>
           </div>
           <div class="home-attention-list" x-show="trasferimentiDaConfermare.length > 0">
-            <template x-for="quota in trasferimentiDaConfermareRaggruppati()" :key="'da-ricevere-' + quota.pagamentoIds.join('-')">
+            <template x-for="quota in trasferimentiDaConfermareRaggruppati()" :key="'da-ricevere-' + quota.chiave">
               <button type="button" class="home-attention-row" @click="quota.pagamentoIds.length > 1 ? apriDettaglioQuoteGruppo(quota) : confermaQuotaConDettaglio(quota)">
                 <span class="home-attention-dot type-rata"></span>
                 <div>
@@ -7689,7 +7689,7 @@
           </div>
           <button type="button" class="btn btn-primary cons-nuova" x-show="quoteDaTrasferire.length > 0" @click="apriFoglioConsegna()">Nuovo pagamento</button>
           <div class="home-attention-list" x-show="quoteDaTrasferire.length > 0">
-            <template x-for="quota in quoteDaTrasferireRaggruppate()" :key="'da-trasferire-' + quota.pagamentoIds.join('-')">
+            <template x-for="quota in quoteDaTrasferireRaggruppate()" :key="'da-trasferire-' + quota.chiave">
               <button type="button" class="home-attention-row"
                 @click="quota.pagamentoIds.length > 1 ? apriDettaglioTrasferimentoGruppo(quota) : apriScheda(quota.clienteId, { pagamentoId: quota.pagamentoIds[0] })">
                 <span class="home-attention-dot type-ritardo"></span>
@@ -7745,7 +7745,7 @@
             </div>
           </div>
           <div class="home-attention-list" x-show="quoteAdmin.length > 0">
-            <template x-for="quota in quoteAdminRaggruppate()" :key="'admin-quota-' + quota.pagamentoIds.join('-')">
+            <template x-for="quota in quoteAdminRaggruppate()" :key="'admin-quota-' + quota.chiave">
               <button type="button" class="home-attention-row" @click="apriScheda(quota.clienteId, { pagamentoId: quota.pagamentoIds[0] })">
                 <span class="home-attention-dot type-ritardo"></span>
                 <div>
@@ -7963,7 +7963,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=228', {
+      navigator.serviceWorker.register('./service-worker.js?v=229', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

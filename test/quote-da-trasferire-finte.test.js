@@ -98,3 +98,22 @@ test('lo stesso destinatario su due incassi dello stesso cliente si somma in una
   assert.equal(gruppi.length, 1);
   assert.equal(gruppi[0].quota_effettiva, 60);
 });
+
+test('due destinatari sullo stesso incasso hanno chiavi di riga diverse (Alpine ne disegna una per chiave)', async () => {
+  const s = await carica([
+    riga('q1', 'p1', 'u-nicola', 37.33),
+    riga('q2', 'p1', 'u-tomas', 37.33)
+  ], profili);
+  const gruppi = s.quoteDaTrasferireRaggruppate();
+  assert.equal(gruppi.length, 2);
+  assert.deepEqual(gruppi[0].pagamentoIds, gruppi[1].pagamentoIds);
+  assert.equal(new Set(gruppi.map(g => g.chiave)).size, 2);
+});
+
+test('nel template le righe delle quote usano la chiave unica del gruppo e non solo gli id pagamento', () => {
+  const html = require('node:fs').readFileSync('index.html', 'utf8');
+  assert.doesNotMatch(html, /:key="'(da-ricevere|da-trasferire|admin-quota)-' \+ quota\.pagamentoIds\.join\('-'\)"/);
+  for (const prefisso of ['da-ricevere', 'da-trasferire', 'admin-quota']) {
+    assert.match(html, new RegExp(":key=\"'" + prefisso + "-' \\+ quota\\.chiave\""));
+  }
+});

@@ -1083,6 +1083,7 @@
         if (!mappa[chiave]) {
           mappa[chiave] = {
             ...quota,
+            chiave,
             quota_effettiva: 0,
             pagamentoIds: [],
             pesoIncassi: 0,
