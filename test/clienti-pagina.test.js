@@ -3,7 +3,10 @@ const assert = require('node:assert');
 const rete = require('../js/app-rete.js');
 const clienti = require('../js/app-clienti.js');
 const { indicizzaAlbero } = rete.__puri;
-const { tappaCliente, rigaCliente, ordinaRighe, raggruppaPerTappa, perimetroClienti, markupGruppi } = clienti.__puri;
+const {
+  tappaCliente, giorniTra, quandoFa, frasePerScadenza, daFareCliente, rigaCliente, ordinaRighe,
+  sezioniUrgenza, filtraRighe, filtriDisponibili, perimetroClienti, markupSezioni
+} = clienti.__puri;
 
 // Albero come nel database: Alessandro > Nicola, Nicholas > Selim.
 const albero = indicizzaAlbero([
@@ -71,23 +74,70 @@ const scheda = (extra = {}) => ({
   prossimaScadenzaLabel: 'Contatto', prossimaScadenzaInRitardo: true, ...extra
 });
 
-test('la riga usa la prossima_azione scritta, altrimenti la scadenza', () => {
-  const scritta = rigaCliente({ id: 'c1', stato: 'contattato', prossima_azione: ' Inviare il brief ', venditore_id: 'nic' }, scheda());
+const OGGI = '2026-12-01';
+
+test('la riga usa la prossima_azione scritta, altrimenti la scadenza, e dice da quanto e scaduta', () => {
+  const scritta = rigaCliente({ id: 'c1', stato: 'contattato', prossima_azione: ' Inviare il brief ', venditore_id: 'nic' }, scheda(), OGGI);
   assert.strictEqual(scritta.azione, 'Inviare il brief');
-  assert.strictEqual(scritta.dataEtichetta, 'dal 13/10');
+  assert.strictEqual(scritta.quando, 'Scaduta da 49 giorni');
   assert.ok(scritta.ritardo);
   assert.strictEqual(scritta.valore, 2400);
-  assert.strictEqual(scritta.pagato, 50);
 
-  const dalla = rigaCliente({ id: 'c2', stato: 'vinto' }, scheda({ prossimaScadenzaLabel: 'Rata 300 €', prossimaScadenzaInRitardo: false }));
+  const dalla = rigaCliente({ id: 'c2', stato: 'vinto' }, scheda({ prossimaScadenzaLabel: 'Rata 300 €', prossimaScadenzaInRitardo: false, prossimaScadenza: { tipo: 'rata', data: '2026-12-10' } }), OGGI);
   assert.strictEqual(dalla.azione, 'Rata 300 €');
-  assert.strictEqual(dalla.dataEtichetta, '13/10');
+  assert.strictEqual(dalla.quando, 'Il 10/12');
+  assert.strictEqual(dalla.giorniAllaData, 9);
   assert.ok(!dalla.ritardo);
 
-  const nessuna = rigaCliente({ id: 'c3', stato: 'vinto' }, scheda({ prossimaScadenza: null, prossimaScadenzaInRitardo: false, totalePagamento: 0 }));
-  assert.strictEqual(nessuna.azione, 'Nessuna scadenza');
+  const nessuna = rigaCliente({ id: 'c3', stato: 'vinto' }, scheda({ prossimaScadenza: null, prossimaScadenzaInRitardo: false, totalePagamento: 0 }), OGGI);
+  assert.strictEqual(nessuna.azione, '');
+  assert.strictEqual(nessuna.quando, '');
   assert.strictEqual(nessuna.valore, 1200); // senza totale contratto usa il valore annuo
-  assert.strictEqual(nessuna.pagato, 0);
+});
+
+test('le frasi di scadenza parlano di giorni, non di date da decifrare', () => {
+  assert.strictEqual(frasePerScadenza('2026-11-30', OGGI), 'Scaduta ieri');
+  assert.strictEqual(frasePerScadenza('2026-11-20', OGGI), 'Scaduta da 11 giorni');
+  assert.strictEqual(frasePerScadenza('2026-12-01', OGGI), 'Oggi');
+  assert.strictEqual(frasePerScadenza('2026-12-02', OGGI), 'Domani');
+  assert.strictEqual(frasePerScadenza('2026-12-25', OGGI), 'Il 25/12');
+  assert.strictEqual(frasePerScadenza('', OGGI), '');
+  assert.strictEqual(giorniTra('2026-11-30', '2026-12-01'), 1);
+});
+
+test('"ultima attivita" dice oggi, ieri, giorni o mesi fa', () => {
+  const adesso = new Date(2026, 11, 1, 12, 0);
+  assert.strictEqual(quandoFa(new Date(2026, 11, 1, 8, 0), adesso), 'Oggi');
+  assert.strictEqual(quandoFa(new Date(2026, 10, 30, 23, 0), adesso), 'Ieri');
+  assert.strictEqual(quandoFa(new Date(2026, 10, 28, 9, 0), adesso), '3 giorni fa');
+  assert.strictEqual(quandoFa(new Date(2026, 8, 1), adesso), '3 mesi fa');
+  assert.strictEqual(quandoFa('non e una data', adesso), '');
+});
+
+test('"Da fare" della scheda usa la stessa scadenza della lista', () => {
+  const rata = scheda({ prossimaScadenza: { tipo: 'rata', data: '2026-11-20' }, prossimaScadenzaLabel: 'Rata 300 €' });
+  const [voce] = daFareCliente({ id: 'c1', stato: 'vinto', haVenditaAttiva: true }, rata, { oggiIso: OGGI, puoChiamare: true });
+  assert.strictEqual(voce.testo, 'Rata 300 €');
+  assert.strictEqual(voce.sub, 'Scaduta da 11 giorni');
+  assert.ok(voce.ritardo);
+  assert.strictEqual(voce.azione, 'incassa');
+
+  const senzaVendita = daFareCliente({ id: 'c1', stato: 'vinto' }, rata, { oggiIso: OGGI, puoChiamare: true });
+  assert.strictEqual(senzaVendita[0].azione, null);
+
+  const contatto = daFareCliente({ id: 'c2', stato: 'contattato', prossima_azione: 'Mandare il preventivo' }, scheda({ prossimaScadenzaInRitardo: false, prossimaScadenza: { tipo: 'contatto', data: '2026-12-02' } }), { oggiIso: OGGI, puoRicontattare: true });
+  assert.strictEqual(contatto.length, 1); // l'azione scritta e la data sono la stessa voce
+  assert.strictEqual(contatto[0].testo, 'Mandare il preventivo');
+  assert.strictEqual(contatto[0].sub, 'Domani');
+  assert.strictEqual(contatto[0].azione, 'ricontatto');
+});
+
+test('"Da fare": azione scritta senza data, cliente senza nulla, cliente mancato', () => {
+  const nessunaScadenza = scheda({ prossimaScadenza: null, prossimaScadenzaInRitardo: false });
+  const senzaData = daFareCliente({ id: 'c3', stato: 'acquisito', prossima_azione: 'Preparare il brief' }, nessunaScadenza, { oggiIso: OGGI, puoChiamare: true });
+  assert.deepStrictEqual(senzaData.map(v => [v.testo, v.sub, v.azione]), [['Preparare il brief', 'Senza data', 'chiama']]);
+  assert.deepStrictEqual(daFareCliente({ id: 'c4', stato: 'acquisito' }, nessunaScadenza, { oggiIso: OGGI }), []);
+  assert.deepStrictEqual(daFareCliente({ id: 'c5', stato: 'perso', prossima_azione: 'x' }, scheda(), { oggiIso: OGGI }), []);
 });
 
 test('i clienti mancati non risultano mai scaduti', () => {
@@ -102,38 +152,76 @@ test('dentro un gruppo prima i ritardi, poi la data piu vicina, poi chi non ha s
   assert.deepStrictEqual(ordinate.map(x => x.nome), ['Z', 'A', 'B', 'C']);
 });
 
-test('i gruppi saltano le tappe vuote e sommano il valore', () => {
-  const gruppi = raggruppaPerTappa([
-    { nome: 'A', tappa: 1, valore: 100, data: '', ritardo: false },
-    { nome: 'B', tappa: 1, valore: 50, data: '', ritardo: false },
-    { nome: 'C', tappa: 4, valore: 10, data: '', ritardo: false }
+const r = (nome, extra = {}) => ({ id: 'id-' + nome, nome, tappa: 1, valore: 0, data: '', giorniAllaData: null, ritardo: false, referente: '', azione: '', quando: '', venditoreId: 'nic', ...extra });
+
+test('le sezioni stanno per urgenza, saltano le vuote e tengono i mancati in fondo', () => {
+  const sezioni = sezioniUrgenza([
+    r('Senza'),
+    r('Lontano', { data: '2026-12-30', giorniAllaData: 29 }),
+    r('Domani', { data: '2026-12-02', giorniAllaData: 1 }),
+    r('Scaduto', { data: '2026-11-20', giorniAllaData: -11, ritardo: true }),
+    r('Perso', { tappa: 6 })
   ]);
-  assert.deepStrictEqual(gruppi.map(g => g.n), [1, 4]);
-  assert.strictEqual(gruppi[0].totale, 150);
+  assert.deepStrictEqual(sezioni.map(s => [s.chiave, s.righe.map(x => x.nome)]), [
+    ['ritardo', ['Scaduto']],
+    ['settimana', ['Domani']],
+    ['dopo', ['Lontano']],
+    ['nessuna', ['Senza']],
+    ['mancati', ['Perso']]
+  ]);
+  assert.deepStrictEqual(sezioniUrgenza([r('A')]).map(s => s.chiave), ['nessuna']);
+  assert.deepStrictEqual(sezioniUrgenza([]), []);
 });
 
-test('il markup limita a 3 clienti, offre "Mostra altri" e protegge l html', () => {
-  const righe = ['<b>x</b>', 'B', 'C', 'D', 'E'].map((nome, i) => ({
-    id: 'id' + i, nome, tappa: 1, valore: 100, pagato: 0, azione: 'Inviare il brief', data: '', dataEtichetta: '', ritardo: i === 0, venditoreId: 'nic'
-  }));
-  const gruppi = raggruppaPerTappa(righe);
-  const base = { gruppi, aperti: { 1: true }, altri: {}, cerca: false, mostraVenditore: false, nomeVenditore: () => 'Nicola' };
+test('un cliente con scadenza oltre 7 giorni non sparisce: va in "Piu avanti"', () => {
+  const sette = sezioniUrgenza([r('Sette', { data: '2026-12-08', giorniAllaData: 7 }), r('Otto', { data: '2026-12-09', giorniAllaData: 8 })]);
+  assert.deepStrictEqual(sette.map(s => [s.chiave, s.righe[0].nome]), [['settimana', 'Sette'], ['dopo', 'Otto']]);
+});
 
-  const chiuso = markupGruppi(base);
-  assert.strictEqual((chiuso.match(/data-cliente=/g) || []).length, 3);
+test('le pillole contano i clienti, nascondono quelle a zero e filtrano insieme alla ricerca', () => {
+  const righe = [
+    r('Alfa', { tappa: 1, ritardo: true }), r('Beta', { tappa: 1 }), r('Gamma', { tappa: 3, referente: 'Mario Rossi' }),
+    r('Delta', { tappa: 4 }), r('Eco', { tappa: 6 })
+  ];
+  const pillole = filtriDisponibili(righe);
+  assert.deepStrictEqual(pillole.map(p => [p.chiave, p.n]), [['tutti', 5], ['ritardo', 1], [1, 2], [3, 1], [4, 1], ['mancati', 1]]);
+  assert.ok(pillole.find(p => p.chiave === 'ritardo').urgente);
+  assert.ok(!pillole.some(p => p.chiave === 2 || p.chiave === 5)); // tappe vuote
+
+  assert.deepStrictEqual(filtraRighe(righe, 'tutti').length, 5);
+  assert.deepStrictEqual(filtraRighe(righe, 'ritardo').map(x => x.nome), ['Alfa']);
+  assert.deepStrictEqual(filtraRighe(righe, 1).map(x => x.nome), ['Alfa', 'Beta']);
+  assert.deepStrictEqual(filtraRighe(righe, 1, ' BET ').map(x => x.nome), ['Beta']);
+  assert.deepStrictEqual(filtraRighe(righe, 'tutti', 'rossi').map(x => x.nome), ['Gamma']);
+  assert.deepStrictEqual(filtraRighe(righe, 'mancati').map(x => x.nome), ['Eco']);
+  assert.deepStrictEqual(filtraRighe(righe, 3, 'alfa'), []);
+});
+
+test('il markup limita a 5 per sezione, offre "Mostra altri", protegge l html e non scrive trattini vuoti', () => {
+  const righe = ['<b>x</b>', 'B', 'C', 'D', 'E', 'F', 'G'].map((nome, i) => r(nome, { tappa: 2, valore: i === 1 ? 600 : 0, azione: 'Inviare il brief', quando: 'Scaduta ieri', ritardo: true }));
+  const sezioni = sezioniUrgenza(righe);
+  const base = { sezioni, altri: {}, mostraTutte: false, mostraVenditore: false, nomeVenditore: () => 'Nicola' };
+
+  const chiuso = markupSezioni(base);
+  assert.strictEqual((chiuso.match(/data-cliente=/g) || []).length, 5);
   assert.match(chiuso, /Mostra altri 2/);
   assert.doesNotMatch(chiuso, /<b>x<\/b>/);
   assert.match(chiuso, /cli-it lt/);
+  assert.match(chiuso, /cli-sec-h late/);
+  assert.match(chiuso, /Inviare il brief · Scaduta ieri/);
+  assert.strictEqual((chiuso.match(/class="cli-val"/g) || []).length, 1); // importo solo dove c'e
+  assert.doesNotMatch(chiuso, />-</);
 
-  const espanso = markupGruppi({ ...base, altri: { 1: true } });
-  assert.strictEqual((espanso.match(/data-cliente=/g) || []).length, 5);
-  assert.doesNotMatch(espanso, /Mostra altri/);
+  assert.strictEqual((markupSezioni({ ...base, altri: { ritardo: true } }).match(/data-cliente=/g) || []).length, 7);
+  assert.doesNotMatch(markupSezioni({ ...base, mostraTutte: true }), /Mostra altri/);
+  assert.match(markupSezioni({ ...base, mostraVenditore: true }), /cli-sel">Nicola/);
+});
 
-  const nascosto = markupGruppi({ ...base, aperti: { 1: false } });
-  assert.doesNotMatch(nascosto, /data-cliente=/);
-  assert.match(nascosto, /aria-expanded="false"/);
-
-  assert.match(markupGruppi({ ...base, mostraVenditore: true }), /cli-sel">Nicola/);
+test('i trattini di avanzamento riempiono le tappe fatte e segnano quella attuale', () => {
+  const html = markupSezioni({ sezioni: sezioniUrgenza([r('A', { tappa: 3 })]), altri: {}, mostraTutte: false, mostraVenditore: false, nomeVenditore: () => '' });
+  assert.match(html, /<i class="f"><\/i><i class="f"><\/i><i class="c"><\/i><i><\/i><i><\/i>/);
+  const mancato = markupSezioni({ sezioni: sezioniUrgenza([r('B', { tappa: 6 })]), altri: {}, mostraTutte: false, mostraVenditore: false, nomeVenditore: () => '' });
+  assert.doesNotMatch(mancato, /cli-dots/);
 });
 
 test('il popup venditori filtra per nome e applica le stesse scorciatoie della rete', () => {

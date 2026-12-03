@@ -1,7 +1,8 @@
 // js/app-clienti.js
 // Mixin di appState() per la pagina Clienti del venditore (view === 'clienti'):
-// barra "azioni scadute", gruppi per tappa, filtro Venditori a foglio, ricerca.
-// Mockup approvato: mockups/12-clienti-barra-da-fare.html.
+// sezioni per urgenza (In ritardo, Questa settimana, Più avanti, Senza scadenze),
+// filtri a pillola per tappa, filtro Venditori a foglio, ricerca.
+// Mockup approvato: mockups/32-clienti-tre-direzioni.html (direzione A).
 // Perimetro dei venditori = stessa regola dell'albero rete_vendita_albero().
 // Stesso pattern UMD-lite di js/app-rete.js.
 (function (root, factory) {
@@ -30,7 +31,8 @@
     { n: 5, nome: 'Completato' },
     { n: 6, nome: 'Mancati' }
   ];
-  const MASSIMO_VISIBILI = 3;
+  const MASSIMO_VISIBILI = 5;
+  const GIORNI_SETTIMANA = 7;
 
   function tappaCliente(cliente = {}) {
     if (cliente.stato === 'perso') return 6;
@@ -48,15 +50,92 @@
     return m ? m[3] + '/' + m[2] : '';
   }
 
+  // Giorni di calendario da `daIso` ad `aIso` (positivo se `aIso` e' dopo).
+  function giorniTra(daIso, aIso) {
+    const parse = valore => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valore || ''));
+      return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+    };
+    const da = parse(daIso);
+    const a = parse(aIso);
+    return da === null || a === null ? null : Math.round((a - da) / 86400000);
+  }
+
+  function dataBreveLocale(valore) {
+    const d = new Date(valore);
+    if (Number.isNaN(d.getTime())) return '';
+    return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  // "Oggi", "Ieri", "3 giorni fa", "2 mesi fa" a partire da un timestamp.
+  function quandoFa(valore, adesso = new Date()) {
+    const d = new Date(valore);
+    if (Number.isNaN(d.getTime())) return '';
+    const giorno = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+    const giorni = Math.round((giorno(adesso) - giorno(d)) / 86400000);
+    if (giorni <= 0) return 'Oggi';
+    if (giorni === 1) return 'Ieri';
+    if (giorni < 31) return giorni + ' giorni fa';
+    const mesi = Math.floor(giorni / 30);
+    return mesi === 1 ? '1 mese fa' : mesi + ' mesi fa';
+  }
+
+  // Frase sotto "Da fare" e nelle righe della lista: "Scaduta da 11 giorni",
+  // "Oggi", "Domani", "Il 10/12".
+  function frasePerScadenza(dataIso, oggiIso) {
+    const ritardo = giorniTra(dataIso, oggiIso);
+    if (ritardo === null) return '';
+    if (ritardo === 1) return 'Scaduta ieri';
+    if (ritardo > 1) return 'Scaduta da ' + ritardo + ' giorni';
+    if (ritardo === 0) return 'Oggi';
+    if (ritardo === -1) return 'Domani';
+    return 'Il ' + dataBreve(dataIso);
+  }
+
+  // Elenco "Da fare" della scheda. Le scadenze arrivano da schedaClienteCompleta
+  // (rinnovo, rata, contatto); `prossima_azione` e' il testo scritto a mano.
+  function daFareCliente(cliente = {}, scheda = null, { oggiIso = '', puoRicontattare = false, puoChiamare = false } = {}) {
+    if (cliente.stato === 'perso') return [];
+    const voci = [];
+    const scadenza = scheda?.prossimaScadenza || null;
+    const azione = String(cliente.prossima_azione || '').trim();
+
+    if (scadenza) {
+      let testo = 'Scadenza';
+      let pulsante = null;
+      if (scadenza.tipo === 'rata') {
+        testo = scheda.prossimaScadenzaLabel;
+        pulsante = cliente.haVenditaAttiva ? 'incassa' : null;
+      } else if (scadenza.tipo === 'rinnovo') {
+        testo = 'Rinnovo del contratto';
+        pulsante = puoChiamare ? 'chiama' : null;
+      } else if (scadenza.tipo === 'contatto') {
+        testo = azione || 'Ricontattare il cliente';
+        pulsante = puoRicontattare ? 'ricontatto' : (puoChiamare ? 'chiama' : null);
+      }
+      voci.push({
+        chiave: 'scadenza',
+        testo,
+        sub: frasePerScadenza(scadenza.data, oggiIso),
+        ritardo: Boolean(scheda?.prossimaScadenzaInRitardo),
+        azione: pulsante
+      });
+    }
+
+    if (azione && scadenza?.tipo !== 'contatto') {
+      voci.push({ chiave: 'azione', testo: azione, sub: 'Senza data', ritardo: false, azione: puoChiamare ? 'chiama' : null });
+    }
+    return voci;
+  }
+
   // Una riga della lista, calcolata una sola volta a partire dalla scheda gia'
   // pronta (schedaClienteCompleta). "Scaduta" = prossima scadenza (contatto,
   // rata o rinnovo) nel passato; i clienti mancati non hanno urgenze.
-  function rigaCliente(cliente, scheda) {
+  function rigaCliente(cliente, scheda, oggiIso = '') {
     const tappa = tappaCliente(cliente);
     const scadenza = scheda?.prossimaScadenza || null;
     const azioneScritta = String(cliente.prossima_azione || '').trim();
     const ritardo = tappa !== 6 && Boolean(scheda?.prossimaScadenzaInRitardo);
-    const breve = dataBreve(scadenza?.data);
 
     return {
       id: cliente.id,
@@ -67,12 +146,10 @@
       valore: Number(scheda?.totalePagamento) > 0
         ? Number(scheda.totalePagamento)
         : Number(scheda?.valoreAnnuale) || 0,
-      pagato: scheda && Number(scheda.totalePagamento) > 0
-        ? Math.round(Number(scheda.percentualeIncassata) || 0)
-        : 0,
-      azione: azioneScritta || (scadenza ? scheda.prossimaScadenzaLabel : 'Nessuna scadenza'),
+      azione: azioneScritta || (scadenza ? scheda.prossimaScadenzaLabel : ''),
       data: scadenza?.data || '',
-      dataEtichetta: breve ? (ritardo ? 'dal ' : '') + breve : '',
+      quando: scadenza ? frasePerScadenza(scadenza.data, oggiIso) : '',
+      giorniAllaData: scadenza ? giorniTra(oggiIso, scadenza.data) : null,
       ritardo
     };
   }
@@ -90,11 +167,50 @@
     });
   }
 
-  function raggruppaPerTappa(righe) {
-    return TAPPE.map(t => {
-      const del = ordinaRighe(righe.filter(r => r.tappa === t.n));
-      return { ...t, righe: del, totale: del.reduce((s, r) => s + r.valore, 0) };
-    }).filter(g => g.righe.length);
+  const SEZIONI = [
+    { chiave: 'ritardo', titolo: 'In ritardo' },
+    { chiave: 'settimana', titolo: 'Da fare questa settimana' },
+    { chiave: 'dopo', titolo: 'Più avanti' },
+    { chiave: 'nessuna', titolo: 'Senza scadenze' },
+    { chiave: 'mancati', titolo: 'Mancati' }
+  ];
+
+  function chiaveSezione(riga) {
+    if (riga.tappa === 6) return 'mancati';
+    if (riga.ritardo) return 'ritardo';
+    if (!riga.data) return 'nessuna';
+    return riga.giorniAllaData !== null && riga.giorniAllaData <= GIORNI_SETTIMANA ? 'settimana' : 'dopo';
+  }
+
+  // Le righe stanno per urgenza; le sezioni vuote non compaiono.
+  function sezioniUrgenza(righe) {
+    return SEZIONI.map(s => {
+      const del = ordinaRighe(righe.filter(r => chiaveSezione(r) === s.chiave));
+      return { ...s, righe: del };
+    }).filter(s => s.righe.length);
+  }
+
+  // Filtro a pillola: 'tutti', 'ritardo', una tappa 1..5 o 'mancati'.
+  function filtraRighe(righe, filtro, testo = '') {
+    const cerca = String(testo).trim().toLowerCase();
+    return righe.filter(r => {
+      if (filtro === 'ritardo' && !r.ritardo) return false;
+      if (filtro === 'mancati' && r.tappa !== 6) return false;
+      if (typeof filtro === 'number' && r.tappa !== filtro) return false;
+      return !cerca || r.nome.toLowerCase().includes(cerca) || r.referente.toLowerCase().includes(cerca);
+    });
+  }
+
+  // Pillole con il numero di clienti; quelle a zero non si mostrano.
+  function filtriDisponibili(righe) {
+    const pillole = [{ chiave: 'tutti', etichetta: 'Tutti', n: righe.length }];
+    const ritardo = righe.filter(r => r.ritardo).length;
+    if (ritardo) pillole.push({ chiave: 'ritardo', etichetta: 'In ritardo', n: ritardo, urgente: true });
+    TAPPE.forEach(t => {
+      const n = righe.filter(r => r.tappa === t.n).length;
+      if (n) pillole.push({ chiave: t.n === 6 ? 'mancati' : t.n, etichetta: t.nome, n });
+    });
+    return pillole;
   }
 
   // Chi vede cosa. `albero` = indicizzaAlbero(rete_vendita_albero()).
@@ -127,36 +243,39 @@
     };
   }
 
-  function markupGruppi({ gruppi, aperti, altri, cerca, mostraVenditore, nomeVenditore }) {
-    return gruppi.map(g => {
-      const apertoGruppo = Boolean(aperti[g.n]);
-      const tutte = altri[g.n] || cerca;
-      const visibili = tutte ? g.righe : g.righe.slice(0, MASSIMO_VISIBILI);
-      const righe = visibili.map(r =>
-        '<button type="button" class="cli-it' + (r.ritardo ? ' lt' : '') + '" data-cliente="' + escapaHtml(r.id) + '">' +
-          '<span class="cli-it-main">' +
-            '<b>' + escapaHtml(r.nome) +
-              (mostraVenditore ? '<span class="cli-sel">' + escapaHtml(nomeVenditore(r.venditoreId)) + '</span>' : '') +
-            '</b>' +
-            '<small class="' + (r.ritardo ? 'late' : '') + '">' + escapaHtml(r.azione) +
-              (r.dataEtichetta ? ' · ' + escapaHtml(r.dataEtichetta) : '') + '</small>' +
-            (r.pagato ? '<span class="cli-mt"><span class="cli-pg"><i style="width:' + r.pagato + '%"></i></span><span class="cli-pc">' + r.pagato + '%</span></span>' : '') +
-          '</span>' +
-          '<span class="cli-val">' + escapaHtml(r.valore > 0 ? euroIntero(r.valore) : '-') + '</span>' +
-        '</button>'
-      ).join('');
-      const altro = !tutte && g.righe.length > MASSIMO_VISIBILI
-        ? '<button type="button" class="cli-mo" data-altri="' + g.n + '">Mostra altri ' + (g.righe.length - MASSIMO_VISIBILI) + '</button>'
-        : '';
+  function markupRiga(r, { mostraVenditore, nomeVenditore }) {
+    const sotto = [r.azione, r.quando].filter(Boolean).join(' · ');
+    const trattini = r.tappa === 6
+      ? ''
+      : '<span class="cli-dots" aria-hidden="true">' +
+          [1, 2, 3, 4, 5].map(n => '<i' + (n < r.tappa ? ' class="f"' : (n === r.tappa ? ' class="c"' : '')) + '></i>').join('') +
+        '</span>';
+    return '<button type="button" class="cli-it' + (r.ritardo ? ' lt' : '') + '" data-cliente="' + escapaHtml(r.id) + '">' +
+      '<span class="cli-av" aria-hidden="true">' + escapaHtml(r.nome.trim().charAt(0).toUpperCase() || '?') + '</span>' +
+      '<span class="cli-it-main">' +
+        '<b>' + escapaHtml(r.nome) +
+          (mostraVenditore ? '<span class="cli-sel">' + escapaHtml(nomeVenditore(r.venditoreId)) + '</span>' : '') +
+        '</b>' +
+        (sotto ? '<small class="' + (r.ritardo ? 'late' : '') + '">' + escapaHtml(sotto) + '</small>' : '') +
+      '</span>' +
+      '<span class="cli-side">' + trattini +
+        (r.valore > 0 ? '<span class="cli-val">' + escapaHtml(euroIntero(r.valore)) + '</span>' : '') +
+      '</span>' +
+    '</button>';
+  }
 
-      return '<div class="cli-grp">' +
-        '<button type="button" class="cli-gh" data-gruppo="' + g.n + '" aria-expanded="' + apertoGruppo + '">' +
-          '<span class="cli-n">' + g.n + '</span><b>' + escapaHtml(g.nome) + '</b>' +
-          '<small>' + g.righe.length + (g.n === 6 ? '' : ' · ' + escapaHtml(euroIntero(g.totale))) + '</small>' +
-          '<svg class="cli-ch" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>' +
-        '</button>' +
-        (apertoGruppo ? '<div class="cli-gk">' + righe + altro + '</div>' : '') +
-      '</div>';
+  function markupSezioni({ sezioni, altri, mostraTutte, mostraVenditore, nomeVenditore }) {
+    return sezioni.map(s => {
+      const tutte = altri[s.chiave] || mostraTutte;
+      const visibili = tutte ? s.righe : s.righe.slice(0, MASSIMO_VISIBILI);
+      const altro = !tutte && s.righe.length > MASSIMO_VISIBILI
+        ? '<button type="button" class="cli-mo" data-altri="' + s.chiave + '">Mostra altri ' + (s.righe.length - MASSIMO_VISIBILI) + '</button>'
+        : '';
+      return '<section class="cli-sec">' +
+        '<h2 class="cli-sec-h' + (s.chiave === 'ritardo' ? ' late' : '') + '">' + escapaHtml(s.titolo) +
+          '<span>' + s.righe.length + '</span></h2>' +
+        visibili.map(r => markupRiga(r, { mostraVenditore, nomeVenditore })).join('') + altro +
+      '</section>';
     }).join('');
   }
 
@@ -202,88 +321,65 @@
       return tappaCliente(this.clienteSelezionato());
     },
 
-    tappeScheda() {
-      const corrente = this.tappaSchedaCliente();
-      const scelta = this.schedaTappa || (corrente === 6 ? 0 : corrente);
-      return TAPPE.filter(t => t.n <= 5).map(t => ({
-        ...t,
-        stato: corrente === 6 ? 'next' : (t.n < corrente ? 'ok' : (t.n === corrente ? 'cur' : 'next')),
-        selezionata: t.n === scelta
-      }));
+    // Cosa fare per questo cliente: stessa scadenza che usa la lista per
+    // metterlo "in ritardo", piu' l'azione scritta dal venditore.
+    daFareScheda() {
+      const cliente = this.clienteSelezionato();
+      if (!cliente) return [];
+      return daFareCliente(cliente, this.schedaClienteCompleta(cliente), {
+        oggiIso: this.dataISOOggi(),
+        puoRicontattare: this.puoRicontattareCliente(cliente),
+        puoChiamare: Boolean(cliente.telefono)
+      });
     },
 
-    selezionaTappaScheda(n) {
-      this.schedaTappa = n === this.tappaSchedaCliente() ? 0 : n;
+    ultimaAttivitaScheda() {
+      const ultimo = this.timelineCliente()[0];
+      if (!ultimo) return null;
+      return { quando: quandoFa(ultimo.data), titolo: ultimo.titolo };
     },
 
-    tappaSelezionataSchedaCorrente() {
-      return !this.schedaTappa || this.schedaTappa === this.tappaSchedaCliente();
-    },
-
-    descrizioneTappaScheda() {
-      const sel = this.schedaTappa || this.tappaSchedaCliente();
-      const corrente = this.tappaSchedaCliente();
-      if (sel < corrente) return 'Tappa completata';
-      if (sel > corrente) return 'Non ancora raggiunta';
-      return {
-        1: 'Primo contatto effettuato',
-        2: 'Cliente acquisito: prepara il brief',
-        3: 'Brief mandato al cliente',
-        4: 'Cliente convertito: lavoro in produzione',
-        5: 'Lavoro completato'
-      }[sel] || '';
+    formattaDataBreveScheda(valore) {
+      return dataBreveLocale(valore);
     },
 
     clientiRighe() {
-      return this.clientiNelPerimetro().map(c => rigaCliente(c, this.schedaClienteCompleta(c)));
+      const oggiIso = this.dataISOOggi();
+      return this.clientiNelPerimetro().map(c => rigaCliente(c, this.schedaClienteCompleta(c), oggiIso));
     },
 
-    clientiScadute() {
-      return ordinaRighe(this.clientiRighe().filter(r => r.ritardo));
+    clientiPillole() {
+      return filtriDisponibili(this.clientiRighe());
     },
 
-    clientiVistaGruppi() {
-      const testo = this.clientiTesto.trim().toLowerCase();
-      const righe = this.clientiRighe().filter(r =>
-        !testo || r.nome.toLowerCase().includes(testo) || r.referente.toLowerCase().includes(testo)
-      );
-      return raggruppaPerTappa(righe);
+    // Se la pillola scelta non ha piu' clienti si torna a "Tutti".
+    clientiFiltroEffettivo() {
+      return this.clientiPillole().some(p => p.chiave === this.clientiFiltro) ? this.clientiFiltro : 'tutti';
+    },
+
+    clientiVistaSezioni() {
+      return sezioniUrgenza(filtraRighe(this.clientiRighe(), this.clientiFiltroEffettivo(), this.clientiTesto));
     },
 
     clientiMarkup() {
       const p = this.clientiPerimetro();
-      const gruppi = this.clientiVistaGruppi();
-      if (!gruppi.length) {
+      const sezioni = this.clientiVistaSezioni();
+      if (!sezioni.length) {
         return '<div class="cli-empty">' +
           (this.clientiTesto.trim() ? 'Nessun cliente con questa ricerca' : 'Nessun cliente da mostrare qui') + '</div>';
       }
-      return markupGruppi({
-        gruppi,
-        aperti: this.clientiAperti,
+      return markupSezioni({
+        sezioni,
         altri: this.clientiAltri,
-        cerca: Boolean(this.clientiTesto.trim()),
+        mostraTutte: Boolean(this.clientiTesto.trim()),
         mostraVenditore: !p.ids || p.ids.length > 1,
         nomeVenditore: id => this.nomeVenditoreCliente({ venditore_id: id })
       });
     },
 
-    clientiMarkupDaFare() {
-      const ids = this.clientiPerimetro().ids;
-      const mostraVenditore = !ids || ids.length > 1;
-      return this.clientiScadute().map(r =>
-        '<div class="cli-td"><div class="cli-tdi"><b>' + escapaHtml(r.nome) + '</b><small>' +
-          escapaHtml(r.azione) + (r.dataEtichetta ? ' · ' + escapaHtml(r.dataEtichetta) : '') +
-          (mostraVenditore ? ' · ' + escapaHtml(this.nomeVenditoreCliente({ venditore_id: r.venditoreId })) : '') +
-        '</small></div><button type="button" class="cli-tdb" data-cliente="' + escapaHtml(r.id) + '">Apri</button></div>'
-      ).join('');
-    },
-
-    clientiEtichettaSottotitolo() {
-      const p = this.clientiPerimetro();
-      if (!p.nodo) return 'Tutta la rete';
-      return p.haSegmento
-        ? (p.modo === 'own' ? 'I tuoi clienti diretti' : 'I clienti di tutta la tua rete')
-        : 'I tuoi clienti';
+    clientiImpostaFiltro(chiave) {
+      this.clientiFiltro = chiave;
+      this.clientiAltri = {};
     },
 
     clientiCapFiltro() {
@@ -308,12 +404,6 @@
     },
 
     clientiGestisciClick(evento) {
-      const gruppo = evento.target.closest('[data-gruppo]');
-      if (gruppo) {
-        const n = gruppo.dataset.gruppo;
-        this.clientiAperti = { ...this.clientiAperti, [n]: !this.clientiAperti[n] };
-        return;
-      }
       const altri = evento.target.closest('[data-altri]');
       if (altri) {
         this.clientiAltri = { ...this.clientiAltri, [altri.dataset.altri]: true };
@@ -333,11 +423,6 @@
       this.clientiFoglioTmp = (this.clientiScelti.length ? this.clientiScelti : this.clientiPerimetro().scope).slice();
       this.clientiRicerca = '';
       this.clientiFoglio = 'venditori';
-      this.bloccaScrollApp(true);
-    },
-
-    clientiApriFoglioDaFare() {
-      this.clientiFoglio = 'dafare';
       this.bloccaScrollApp(true);
     },
 
@@ -377,7 +462,7 @@
       this.clientiModo = 'own';
       this.clientiScelti = [];
       this.clientiTesto = '';
-      this.clientiAperti = { 1: true, 2: true, 3: true, 4: true, 5: false };
+      this.clientiFiltro = 'tutti';
       this.clientiAltri = {};
       this.clientiChiudiFogli();
     }
@@ -386,7 +471,7 @@
   // Funzioni pure per i test: non enumerabili, cosi Object.assign(appState, mixin)
   // non le copia nello stato di Alpine.
   Object.defineProperty(mixin, '__puri', {
-    value: { tappaCliente, rigaCliente, ordinaRighe, raggruppaPerTappa, perimetroClienti, markupGruppi, TAPPE }
+    value: { tappaCliente, giorniTra, quandoFa, frasePerScadenza, daFareCliente, rigaCliente, ordinaRighe, sezioniUrgenza, filtraRighe, filtriDisponibili, perimetroClienti, markupSezioni, TAPPE }
   });
 
   return mixin;

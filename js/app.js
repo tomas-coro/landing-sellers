@@ -879,8 +879,8 @@ function appState() {
     clientiModo: 'own',      // 'own' = I miei diretti, 'rete' = Tutta la rete
     clientiScelti: [],       // venditori spuntati nel foglio (vuoto = tutti)
     clientiTesto: '',
-    clientiAperti: { 1: true, 2: true, 3: true, 4: true, 5: false },
-    clientiAltri: {},        // gruppi in cui e stato premuto "Mostra altri"
+    clientiFiltro: 'tutti',  // pillola scelta: tutti | ritardo | 1..5 (tappa) | mancati
+    clientiAltri: {},        // sezioni in cui e stato premuto "Mostra altri"
     clientiFoglio: '',       // '' | 'venditori' | 'dafare'
     clientiFoglioTmp: [],
     clientiRicerca: '',
@@ -1027,8 +1027,8 @@ function appState() {
     erroreDettagliEconomici: '',
 
     schedaAperture: { stato: true, crm: true, pacchetto: false, contatti: false, attivita: true, note: false, economia: false },
-    schedaFoglio: '',        // dettaglio aperto dalla card della scheda: soldi | contratto | persone | storia
-    schedaTappa: 0,          // tappa del percorso scelta con il tocco (0 = quella corrente)
+    schedaFoglio: '',        // dettaglio aperto dalla scheda: tappa | soldi | contratto | persone | storia
+    schedaMenu: false,       // menu ••• in alto nella scheda cliente
 
     aggiornamentoDisponibile: false,
     aggiornamentoStato: 'controllo', // controllo | aggiornato | disponibile | errore

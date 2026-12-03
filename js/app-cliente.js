@@ -1789,7 +1789,7 @@
         note: false,
         economia: !!pagamentoId
       };
-      this.schedaTappa = 0;
+      this.schedaMenu = false;
       this.schedaFoglio = '';
       this.schedaCaricamento = true;
       try {
@@ -1868,6 +1868,7 @@
 
     titoloFoglioScheda() {
       return {
+        tappa: 'Tappa del cliente',
         soldi: 'Soldi',
         contratto: 'Contratto',
         persone: 'Persone',
