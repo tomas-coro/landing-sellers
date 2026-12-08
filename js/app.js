@@ -552,6 +552,7 @@ function formVenditaEconomicaVuoto() {
 
     modalitaFatturazioneAdmin: 'nessuna',
     importoFatturatoAdmin: 0,
+    percentualeFatturataAdmin: 0,
 
     modalitaPagamentoVendita: 'unico',
     ratePreviste: [],
@@ -2238,6 +2239,7 @@ function appState() {
 
         this.venditaEconomicaForm.importoFatturatoAdmin =
           Number(referenteSnapshot.importo_fatturato) || 0;
+        this.calcolaPercentualeFatturataDaImporto();
       }
 
       this.venditaEconomicaForm.clienteId =
@@ -4371,7 +4373,6 @@ costiPerMotoreRataEconomia(
       this.selezionePrezzo.modalita = 'catalogo';
       this.selezionePrezzo.formula = formula;
       this.nuovoClienteForm.periodicita_contratto = formula === 'annuale' ? 'annuale' : 'mensile';
-      if (formula === 'annuale') this.nuovoClienteForm.pacchetto_sicurezza = false;
       this.aggiornaPrezzoCliente();
       this.aggiornaPreviewRinnovo();
     },
@@ -4410,6 +4411,7 @@ costiPerMotoreRataEconomia(
     setDurataContratto(anni) {
       const durata = Math.max(1, Math.min(4, Number(anni) || 1));
       this.nuovoClienteForm.durata_contratto_anni = durata;
+      this.applicaScontoAutomaticoDurata(this.nuovoClienteForm, durata);
 
       const durataSconto = this.nuovoClienteForm.sconto_durata_anni;
       if (durataSconto != null && Number(durataSconto) > durata) {
@@ -4491,14 +4493,13 @@ costiPerMotoreRataEconomia(
     totaleUnaTantum() {
       const c = this.catalogoPrezzi();
       const f = c.formule[this.selezionePrezzo.formula] || c.formule.mensile;
-      return f.setup + (f.id === 'mensile' && this.nuovoClienteForm.pacchetto_sicurezza ? c.sicurezza.prezzo : 0);
+      return f.setup + (this.nuovoClienteForm.pacchetto_sicurezza ? c.sicurezza.prezzo : 0);
     },
 
     aggiornaPrezzoCliente() {
       const c = this.catalogoPrezzi();
       const f = c.formule[this.selezionePrezzo.formula] || c.formule.mensile;
       this.nuovoClienteForm.periodicita_contratto = f.id === 'annuale' ? 'annuale' : 'mensile';
-      if (f.id === 'annuale') this.nuovoClienteForm.pacchetto_sicurezza = false;
 
       const lordo = this.prezzoLordoRicorrente();
       this.nuovoClienteForm.importo_abbonamento =
@@ -4535,7 +4536,7 @@ costiPerMotoreRataEconomia(
         if (qtaEmail > 0) annuali.push(`Email 5 caselle${qtaEmail > 1 ? ` x${qtaEmail}` : ''}`);
         if (annuali.length) d.push(`Annuali: ${annuali.join(', ')}`);
       }
-      if (f.id === 'mensile' && this.nuovoClienteForm.pacchetto_sicurezza) d.push('Pacchetto sicurezza 100 € una tantum');
+      if (this.nuovoClienteForm.pacchetto_sicurezza) d.push('Pacchetto sicurezza 100 € una tantum');
       d.unshift(f.id === 'annuale' ? 'Setup incluso' : 'Setup: 150 € una tantum');
       this.nuovoClienteForm.note_prezzo = d.join(' · ');
     },

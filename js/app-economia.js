@@ -465,6 +465,39 @@
         : 'nessuna';
     },
 
+    calcolaImportoFatturatoDaPercentuale() {
+      const vendita = Math.max(
+        0,
+        Number(this.venditaEconomicaForm.importoVendita) || 0
+      );
+      const percentuale = Math.min(
+        100,
+        Math.max(
+          0,
+          Number(this.venditaEconomicaForm.percentualeFatturataAdmin) || 0
+        )
+      );
+
+      this.venditaEconomicaForm.importoFatturatoAdmin =
+        Math.round(vendita * percentuale) / 100;
+    },
+
+    calcolaPercentualeFatturataDaImporto() {
+      const vendita = Math.max(
+        0,
+        Number(this.venditaEconomicaForm.importoVendita) || 0
+      );
+      const importo = Math.max(
+        0,
+        Number(this.venditaEconomicaForm.importoFatturatoAdmin) || 0
+      );
+
+      this.venditaEconomicaForm.percentualeFatturataAdmin =
+        vendita > 0
+          ? Math.min(100, Math.round((importo / vendita) * 10000) / 100)
+          : 0;
+    },
+
     importoFatturatoAdminEconomia() {
       const importo = Math.max(
         0,
@@ -2936,6 +2969,7 @@
         if (riga.ruolo === 'referente') {
           this.venditaEconomicaForm.modalitaFatturazioneAdmin = modalita;
           this.venditaEconomicaForm.importoFatturatoAdmin = importo;
+          this.calcolaPercentualeFatturataDaImporto();
           return;
         }
 

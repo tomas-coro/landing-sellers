@@ -1120,14 +1120,6 @@
         formula === 'annuale'
           ? 'annuale'
           : 'mensile';
-
-      if (
-        this.serviziClienteForm.formula ===
-        'annuale'
-      ) {
-        this.serviziClienteForm
-          .pacchetto_sicurezza = false;
-      }
     },
 
     toggleUpgradeServiziCliente(id) {

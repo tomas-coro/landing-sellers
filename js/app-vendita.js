@@ -12,6 +12,8 @@
     root.appVenditaMixin = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const SCONTO_PER_ANNI = { 2: 5, 3: 10, 4: 15 };
+
   return {
     configurazioneVendita() {
       return this.venditaEconomicaForm.configurazioneCommerciale;
@@ -26,11 +28,32 @@
 
       cfg.periodicita_contratto = cfg.formula;
 
-      if (cfg.formula === 'annuale') {
-        cfg.pacchetto_sicurezza = false;
+      this.aggiornaConfigurazioneVendita();
+    },
+
+    applicaScontoAutomaticoDurata(cfg, durata) {
+      const percentuale = SCONTO_PER_ANNI[durata] || 0;
+      const precedente = this.scontoAutomaticoApplicato || 0;
+
+      if (percentuale > 0) {
+        cfg.sconto_tipo = 'percentuale';
+        cfg.sconto_valore = percentuale;
+        cfg.sconto_durata_anni = null;
+        this.scontoAutomaticoApplicato = percentuale;
+        return;
       }
 
-      this.aggiornaConfigurazioneVendita();
+      if (
+        precedente > 0 &&
+        cfg.sconto_tipo === 'percentuale' &&
+        Number(cfg.sconto_valore) === precedente &&
+        cfg.sconto_durata_anni == null
+      ) {
+        cfg.sconto_tipo = '';
+        cfg.sconto_valore = 0;
+      }
+
+      this.scontoAutomaticoApplicato = 0;
     },
 
     toggleUpgradeVendita(id) {
@@ -75,6 +98,11 @@
       cfg.durata_contratto_anni = Math.max(
         1,
         Math.min(4, Number(anni) || 1)
+      );
+
+      this.applicaScontoAutomaticoDurata(
+        cfg,
+        cfg.durata_contratto_anni
       );
 
       if (
@@ -273,7 +301,6 @@
         (Number(formula.setup) || 0)
         +
         (
-          formula.id === 'mensile' &&
           cfg.pacchetto_sicurezza
             ? Number(catalogo.sicurezza.prezzo) || 0
             : 0
@@ -305,7 +332,7 @@
       const righe = [];
       const setup = Number(formula.setup) || 0;
       if (setup > 0) righe.push({ descrizione: 'Realizzazione', importo: setup });
-      if (formula.id === 'mensile' && cfg.pacchetto_sicurezza) {
+      if (cfg.pacchetto_sicurezza) {
         righe.push({
           descrizione: 'Sicurezza',
           importo: Number(catalogo.sicurezza.prezzo) || 0
@@ -468,7 +495,6 @@
       }
 
       if (
-        formula?.id === 'mensile' &&
         cfg.pacchetto_sicurezza &&
         catalogo.sicurezza?.nome
       ) {
@@ -501,10 +527,6 @@
         cfg.formula === 'annuale'
           ? 'annuale'
           : 'mensile';
-
-      if (cfg.formula === 'annuale') {
-        cfg.pacchetto_sicurezza = false;
-      }
 
       const descrizionePacchetto =
         this.nomePacchettoVendita();
