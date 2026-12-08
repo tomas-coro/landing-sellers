@@ -20,7 +20,7 @@ test('il frontend annulla la vendita via RPC e mostra gli errori come toast', ()
   assert.match(economia, /rpc\(\s*'annulla_vendita'/);
   assert.match(economia, /mostraErroreEconomia\(/);
   assert.match(economia, /this\.mostraToast\('error', titolo, messaggio\)/);
-  assert.match(html, /annullaVenditaCliente\(\)/);
+  assert.match(html, /annullaVenditaCliente\(v\)/);
   assert.match(html, /vaiAllaVenditaEsistente\(\)/);
   assert.match(html, /id="errore-economia"/);
 });
@@ -32,7 +32,7 @@ test('annullare e\' solo admin; il venditore modifica con sostituisci_vendita', 
   assert.match(migration, /non si puo'' piu'' modificare/);
   assert.match(economia, /'sostituisci_vendita'/);
   assert.match(html, /modificaVenditaCliente\(\)/);
-  assert.match(html, /x-show="isAdmin"[\s\S]{0,120}annullaVenditaCliente\(\)/);
+  assert.match(html, /x-show="isAdmin"[\s\S]{0,200}annullaVenditaCliente\(v\)/);
 });
 
 test('un non-admin non puo\' eliminare un cliente con vendita attiva', () => {

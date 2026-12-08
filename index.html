@@ -6067,6 +6067,12 @@
                   <button type="button" class="btn btn-ghost" @click="apriPdfRiepilogo(v)">
                     Genera PDF
                   </button>
+                  <button type="button" class="btn btn-danger"
+                    x-show="isAdmin"
+                    :disabled="annullandoVendita"
+                    @click="annullaVenditaCliente(v)"
+                    x-text="annullandoVendita ? 'Annullamento...' : 'Annulla vendita'">
+                  </button>
                   <button type="button" class="btn btn-primary"
                     x-show="v.id !== venditaClienteAttiva?.id || venditaModificabileCliente()"
                     @click="chiudiFoglioScheda(); modificaVenditaCliente(v)">
@@ -6133,15 +6139,6 @@
               Ci sono incassi registrati: la vendita non si puo' piu' modificare.
               Dai servizi puoi ancora correggere solo la descrizione.
             </p>
-            <button
-              type="button"
-              class="btn btn-danger"
-              style="margin-top:12px"
-              x-show="isAdmin"
-              :disabled="annullandoVendita"
-              @click="annullaVenditaCliente()"
-              x-text="annullandoVendita ? 'Annullamento...' : 'Annulla vendita'">
-            </button>
 
             <template x-if="configurazioneCommercialeClienteAttiva()">
               <div class="economy-config-snapshot">
@@ -8079,7 +8076,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=232', {
+      navigator.serviceWorker.register('./service-worker.js?v=233', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

@@ -2988,10 +2988,11 @@
       });
     },
 
-    // Annulla la vendita attiva del cliente (solo se senza incassi: lo
-    // verifica la funzione SQL, che controlla anche i permessi).
-    async annullaVenditaCliente() {
-      const vendita = this.venditaClienteAttiva;
+    // Annulla una vendita del cliente (solo se senza incassi: lo verifica
+    // la funzione SQL, che controlla anche i permessi). Senza argomento
+    // annulla la vendita corrente della scheda.
+    async annullaVenditaCliente(venditaScelta = null) {
+      const vendita = venditaScelta || this.venditaClienteAttiva;
       const clienteId = this.clienteSelezionatoId;
       if (!vendita?.id || !clienteId || this.annullandoVendita) return;
 
@@ -3027,6 +3028,10 @@
           this.caricaPagamentiCliente(clienteId),
           this.caricaAttivitaCliente(clienteId)
         ]);
+
+        if (!(this.venditeClienteElenco || []).length) {
+          this.chiudiFoglioScheda?.();
+        }
       } finally {
         this.annullandoVendita = false;
       }
