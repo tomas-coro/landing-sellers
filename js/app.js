@@ -770,6 +770,7 @@ function appState() {
   return Object.assign({
     view: '',
     avvioVisibile: true,
+    avvioLento: false,
     sessione: null,
     clienteSelezionatoId: null,
     erroreLogin: '',
@@ -1482,6 +1483,7 @@ function appState() {
       this._temaMediaQuery.addEventListener?.('change', this._temaMediaHandler);
 
       window.setTimeout(() => { this.avvioVisibile = false; }, 700);
+      window.setTimeout(() => { if (!this.view) this.avvioLento = true; }, 12000);
 
       window.addEventListener('le:aggiornamento-pronto', () => {
         this.aggiornamentoDisponibile = true;

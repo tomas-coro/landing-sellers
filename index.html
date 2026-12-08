@@ -221,11 +221,12 @@
       sincronizzaHistoryNavigazione();
     ">
 
-    <div x-show="avvioVisibile" x-transition.opacity.duration.160ms class="app-launch" aria-hidden="true">
+    <div x-show="avvioVisibile || !view" x-transition.opacity.duration.160ms class="app-launch" :aria-hidden="avvioLento ? 'false' : 'true'" :role="avvioLento ? 'alert' : null">
       <div class="app-launch-brand">
         <span class="app-launch-dot"></span>
         <span class="app-launch-name">Landing Evolution</span>
       </div>
+      <p class="app-launch-lento" x-show="avvioLento">Il caricamento sta richiedendo più del solito. Controlla la connessione e riapri l'app.</p>
     </div>
 
     <!-- Command bar clienti (Cmd/Ctrl+K, solo desktop) -->
@@ -8076,7 +8077,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=233', {
+      navigator.serviceWorker.register('./service-worker.js?v=234', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
