@@ -335,11 +335,63 @@
           </div>
         </div>
 
+        <div class="fb-pop" role="dialog" aria-modal="true" aria-label="Vendita registrata"
+             x-show="feedback.fase === 'popup'" x-transition.opacity.duration.200ms
+             @keydown.escape.window="feedback.fase === 'popup' && chiudiFeedback()">
+          <div class="fb-pop-bd" @click="chiudiFeedback()"></div>
+          <div class="fb-pop-card pdf-card" x-data="{ get p() { return pdfRiepilogo; } }">
+            <div class="fb-pop-ok">
+              <span class="fb-pop-ck"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <div>
+                <strong x-text="feedback.titolo"></strong>
+                <small x-text="(feedback.cliente ? feedback.cliente + ' · ' : '') + formattaEuro(feedback.importo)"></small>
+              </div>
+            </div>
+
+            <template x-if="p">
+              <div class="pdf-card">
+                <template x-if="p.mancanti.length">
+                  <div class="pdf-manca" role="alert">
+                    <b>Prima di generare il PDF compila:</b>
+                    <ul><template x-for="m in p.mancanti" :key="m"><li x-text="m"></li></template></ul>
+                    <button type="button" class="btn btn-ghost" @click="chiudiFeedback(); apriFoglioScheda('persone')">Apri i dati del cliente</button>
+                  </div>
+                </template>
+
+                <template x-if="!p.mancanti.length && p.stato !== 'pronto'">
+                  <button type="button" class="btn btn-primary pdf-gen" :disabled="p.stato === 'in_corso'" @click="generaPdfRiepilogo()">
+                    <span x-text="p.stato === 'in_corso' ? 'Sto creando il PDF...' : 'Genera PDF'"></span>
+                  </button>
+                </template>
+
+                <template x-if="p.stato === 'pronto'">
+                  <div class="pdf-pronto">
+                    <div class="pdf-file">
+                      <span class="pdf-fi">PDF</span>
+                      <div><b x-text="p.nomeFile"></b><small x-text="(p.pagine === 1 ? '1 pagina' : p.pagine + ' pagine') + ' · ' + p.dimensione + ' KB · pronto'"></small></div>
+                    </div>
+                    <div class="pdf-due">
+                      <button type="button" class="btn btn-primary" @click="scaricaPdfRiepilogo()">Scarica</button>
+                      <button type="button" class="btn btn-ghost" x-show="puoCondividerePdfRiepilogo()" @click="condividiPdfRiepilogo()">Condividi</button>
+                    </div>
+                    <button type="button" class="pdf-again" @click="rigeneraPdfRiepilogo()">Rigenera</button>
+                  </div>
+                </template>
+
+                <p class="pdf-errore" role="alert" x-show="p.errore" x-text="p.errore"></p>
+              </div>
+            </template>
+
+            <div class="fb-pop-azioni">
+              <button type="button" class="pdf-again" @click="chiudiFeedback(true)">Vedi i soldi</button>
+              <button type="button" class="pdf-again" @click="chiudiFeedback()" x-text="p && p.stato === 'pronto' ? 'Chiudi' : 'Non ora'"></button>
+            </div>
+          </div>
+        </div>
+
         <div class="fb-chip" :class="{ 'fb-bad': feedback.tipo === 'errore' }" role="status"
              x-show="feedback.fase === 'chip'" x-transition.opacity.duration.200ms>
           <span x-text="feedback.tipo === 'errore' ? 'Non salvato' : feedback.titolo"></span>
-          <button type="button" x-show="feedback.tipo === 'vendita'"
-                  @click="chiudiFeedback(); apriPdfRiepilogo(venditeClienteElenco[0])">PDF</button>
           <button type="button"
                   @click="feedback.tipo === 'errore'
                             ? (feedback.riprova ? feedbackRiprova() : chiudiFeedback())
@@ -5214,8 +5266,9 @@
             </button>
             <button type="button" class="sk-tile" @click="apriFoglioScheda('contratto')">
               <span class="sk-lbl">Pacchetto</span>
-              <strong :class="{ 'sk-vuoto': !s.valoreAnnuale && s.durataContrattoLabel === '-' }" x-text="s.valoreAnnuale || s.durataContrattoLabel !== '-' ? s.durataContrattoLabel : 'Da scegliere'"></strong>
-              <em x-text="s.valoreAnnuale || s.durataContrattoLabel !== '-' ? s.periodicitaContrattoLabel + ' · ' + s.pacchetto : 'nessun contratto'"></em>
+              <strong :class="{ 'sk-vuoto': venditeClienteElenco.length < 2 && !s.valoreAnnuale && s.durataContrattoLabel === '-' }"
+                      x-text="venditeClienteElenco.length > 1 ? venditeClienteElenco.length + ' vendite attive' : (s.valoreAnnuale || s.durataContrattoLabel !== '-' ? s.durataContrattoLabel : 'Da scegliere')"></strong>
+              <em x-text="venditeClienteElenco.length > 1 ? formattaNumeroEuro(totaleVenditeAttiveCliente()) + ' in totale · tocca per l\'elenco' : (s.valoreAnnuale || s.durataContrattoLabel !== '-' ? s.periodicitaContrattoLabel + ' · ' + s.pacchetto : 'nessun contratto')"></em>
             </button>
             <button type="button" class="sk-tile" x-show="ultimaAttivitaScheda()" @click="apriFoglioScheda('storia')">
               <span class="sk-lbl">Ultima attività</span>
@@ -5989,7 +6042,7 @@
                     <div class="pdf-pronto">
                       <div class="pdf-file">
                         <span class="pdf-fi">PDF</span>
-                        <div><b x-text="p.nomeFile"></b><small x-text="'1 pagina · ' + p.dimensione + ' KB · pronto'"></small></div>
+                        <div><b x-text="p.nomeFile"></b><small x-text="(p.pagine === 1 ? '1 pagina' : p.pagine + ' pagine') + ' · ' + p.dimensione + ' KB · pronto'"></small></div>
                       </div>
                       <div class="pdf-due">
                         <button type="button" class="btn btn-primary" @click="scaricaPdfRiepilogo()">Scarica</button>
@@ -8026,7 +8079,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=231', {
+      navigator.serviceWorker.register('./service-worker.js?v=232', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

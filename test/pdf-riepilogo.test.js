@@ -129,7 +129,7 @@ test('il PDF viene generato davvero: una pagina, intestazione %PDF, font Montser
   assert.ok(bytes.length > 20000, 'PDF troppo piccolo, il font non e incorporato?');
 });
 
-test('anche con tutti gli extra il PDF resta su una pagina', () => {
+test('con tutti gli extra il PDF passa a due pagine senza rimpicciolire i testi', () => {
   const r = costruisci({
     formula: 'mensile', durata_contratto_anni: 2,
     upgrade: ['modulo_dinamico', 'gallery_dinamica', 'chatbot_ai', 'menu_digitale', 'assistenza_extra'],
@@ -138,7 +138,7 @@ test('anche con tutti gli extra il PDF resta su una pagina', () => {
     dominio_it: 1, dominio_com: 1, email_5_caselle: 2
   });
   assert.equal(r.scelte.length, 13);
-  assert.equal(api.disegnaPdf(jsPDF, r, window.MONTSERRAT_PDF).getNumberOfPages(), 1);
+  assert.equal(api.disegnaPdf(jsPDF, r, window.MONTSERRAT_PDF).getNumberOfPages(), 2);
 });
 
 test('index.html: il tasto Genera PDF e il foglio pdf sono collegati', () => {
@@ -147,6 +147,7 @@ test('index.html: il tasto Genera PDF e il foglio pdf sono collegati', () => {
   assert.match(html, /<script src="js\/pdf-riepilogo\.js" defer><\/script>/);
   assert.match(html, /schedaFoglio === 'pdf'/);
   assert.match(html, /apriPdfRiepilogo\(v\)/);
-  assert.match(html, /apriPdfRiepilogo\(venditeClienteElenco\[0\]\)/);
+  assert.match(html, /feedback\.fase === 'popup'/);
+  assert.match(html, /venditeClienteElenco\.length > 1/);
   assert.match(html, /generaPdfRiepilogo\(\)/);
 });

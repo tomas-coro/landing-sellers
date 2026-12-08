@@ -14,10 +14,10 @@
   const NERO = [17, 17, 17];
   const CARTA = [244, 241, 234];
   const CARD = [251, 250, 246];
-  const BORDO = [216, 212, 203];
-  const RIGA = [236, 232, 223];
-  const GRIGIO = [106, 106, 97];
-  const GRIGIO_CHIARO = [168, 168, 159];
+  const BORDO = [196, 191, 180];
+  const RIGA = [222, 217, 206];
+  const GRIGIO = [84, 84, 76];
+  const GRIGIO_CHIARO = [214, 214, 205];
   const VERDE = [30, 125, 50];
 
   const SCRIPT_PDF = [
@@ -271,15 +271,21 @@
 
     const W = 210;
     const H = 297;
-    const M = 16;
+    const M = 15;
     const larghezza = W - M * 2;
+    const PT = 0.3528;
 
-    const colore = (rgb) => doc.setTextColor(rgb[0], rgb[1], rgb[2]);
     const testo = (stile, dimensione, rgb) => {
       if (stile === 'xb') doc.setFont('MontserratXB', 'normal');
       else doc.setFont('Montserrat', stile === 'b' ? 'bold' : 'normal');
       doc.setFontSize(dimensione);
-      colore(rgb);
+      doc.setTextColor(rgb[0], rgb[1], rgb[2]);
+    };
+
+    const spaziato = (valore, x, y, opzioni, spazio) => {
+      doc.setCharSpace(spazio);
+      doc.text(valore, x, y, opzioni);
+      doc.setCharSpace(0);
     };
 
     doc.setProperties({
@@ -288,33 +294,48 @@
       subject: 'Riepilogo delle scelte e dei costi'
     });
 
-    doc.setFillColor(...CARD);
-    doc.rect(0, 0, W, H, 'F');
+    const sfondo = () => {
+      doc.setFillColor(...CARD);
+      doc.rect(0, 0, W, H, 'F');
+    };
 
-    let y = 18;
-    doc.setFillColor(...NERO);
-    doc.roundedRect(M, y - 6, 9, 9, 2.2, 2.2, 'F');
-    doc.setFillColor(...LIME);
-    doc.circle(M + 4.5, y - 1.5, 2.1, 'F');
-    testo('xb', 12, NERO);
-    doc.text('Landing Evolution', M + 12.5, y, { baseline: 'alphabetic' });
-    testo('b', 9, GRIGIO);
-    doc.text(riepilogo.data, W - M, y, { align: 'right' });
+    const piePagina = () => {
+      testo('b', 9.5, GRIGIO);
+      doc.text(
+        'Riepilogo delle scelte e dei costi. Non è una fattura.',
+        W / 2,
+        H - 12,
+        { align: 'center' }
+      );
+    };
 
-    y += 15;
-    testo('b', 7.5, GRIGIO);
-    doc.setCharSpace(0.9);
-    doc.text('RIEPILOGO ORDINE', M, y);
-    doc.setCharSpace(0);
-    y += 9;
-    testo('xb', 23, NERO);
+    const marchio = (y) => {
+      doc.setFillColor(...NERO);
+      doc.roundedRect(M, y - 7.5, 11, 11, 2.6, 2.6, 'F');
+      doc.setFillColor(...LIME);
+      doc.circle(M + 5.5, y - 2, 2.6, 'F');
+      testo('xb', 14, NERO);
+      doc.text('Landing Evolution', M + 15, y);
+      testo('b', 11, GRIGIO);
+      doc.text(riepilogo.data, W - M, y, { align: 'right' });
+    };
+
+    sfondo();
+    let y = 19;
+    marchio(y);
+
+    y += 16;
+    testo('xb', 9.5, GRIGIO);
+    spaziato('RIEPILOGO ORDINE', M, y, undefined, 1);
+    y += 10;
+    testo('xb', 27, NERO);
     doc.text(riepilogo.titolo, M, y);
 
     y += 9;
-    const altezzaChi = 19;
+    const altezzaChi = 23;
     doc.setFillColor(...CARTA);
     doc.setDrawColor(...BORDO);
-    doc.setLineWidth(0.25);
+    doc.setLineWidth(0.35);
     doc.roundedRect(M, y, larghezza, altezzaChi, 3.5, 3.5, 'FD');
     const colonna = larghezza / 3;
     [
@@ -322,50 +343,48 @@
       ['Referente', riepilogo.referente],
       ['Durata', riepilogo.durata]
     ].forEach(([etichetta, valore], i) => {
-      const x = M + 5 + colonna * i;
-      testo('b', 6.5, GRIGIO);
-      doc.setCharSpace(0.5);
-      doc.text(etichetta.toUpperCase(), x, y + 7);
-      doc.setCharSpace(0);
-      testo('b', 10, NERO);
-      const tagliato = doc.splitTextToSize(valore, colonna - 7)[0];
-      doc.text(tagliato, x, y + 13.5);
+      const x = M + 6 + colonna * i;
+      testo('b', 8.5, GRIGIO);
+      spaziato(etichetta.toUpperCase(), x, y + 8.5, undefined, 0.6);
+      testo('xb', 12.5, NERO);
+      doc.text(doc.splitTextToSize(valore, colonna - 8)[0], x, y + 16.5);
     });
+    y += altezzaChi + 10;
 
-    y += altezzaChi + 8;
-
-    const altezzaTotale = 28;
-    const yTotale = H - 16 - 8 - altezzaTotale;
-    const righe = riepilogo.scelte.length + riepilogo.canone.length;
-    const spazioTitoli = 2 * 8 + 2 * 3;
-    const spazioRighe = yTotale - 3 - y - spazioTitoli;
-    const hRiga = Math.max(7.6, Math.min(14.5, spazioRighe / righe));
+    const H_PREFERITA = 12.5;
+    const H_MASSIMA = 16.5;
+    const H_MINIMA = 10.8;
+    const altezzaTotale = 32;
+    const yTotaleFondo = H - 16 - 6 - altezzaTotale;
+    const nRighe = riepilogo.scelte.length + riepilogo.canone.length;
+    const ingombroTitoli = 2 * 11;
+    const hUnaPagina = (yTotaleFondo - 4 - y - ingombroTitoli) / nRighe;
+    const unaPagina = hUnaPagina >= H_MINIMA;
+    const hRiga = unaPagina ? Math.min(H_MASSIMA, hUnaPagina) : H_PREFERITA;
+    const ingrandimento = Math.max(1, Math.min(1.22, hRiga / H_PREFERITA));
 
     const titoloSezione = (etichetta) => {
-      testo('xb', 7.5, NERO);
-      doc.setCharSpace(0.9);
-      doc.text(etichetta.toUpperCase(), M, y);
-      doc.setCharSpace(0);
-      y += 3;
+      testo('xb', 9.5, NERO);
+      spaziato(etichetta.toUpperCase(), M, y, undefined, 1);
+      y += 3.5;
     };
 
     const disegnaBlocco = (voci) => {
       const alto = voci.length * hRiga;
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(...BORDO);
-      doc.setLineWidth(0.25);
+      doc.setLineWidth(0.35);
       doc.roundedRect(M, y, larghezza, alto, 3.5, 3.5, 'FD');
 
-      const scala = Math.max(0.78, Math.min(1, hRiga / 11.5));
-      const ptNome = 10.5 * scala;
-      const ptNota = 8 * scala;
-      const altNome = ptNome * 0.3528 * 0.72;
-      const altNota = ptNota * 0.3528 * 0.72;
-      const stacco = 1.7;
+      const ptNome = 11.5 * ingrandimento;
+      const ptNota = 9 * ingrandimento;
+      const altNome = ptNome * PT * 0.72;
+      const altNota = ptNota * PT * 0.72;
+      const stacco = 2;
 
       voci.forEach((voce, i) => {
         const yr = y + i * hRiga;
-        const rigaForte = !!voce.forte;
+        const forte = !!voce.forte;
         let baseNome;
         let baseNota = 0;
 
@@ -377,59 +396,71 @@
           baseNome = yr + hRiga / 2 + altNome / 2;
         }
 
-        testo(rigaForte ? 'xb' : 'b', ptNome, NERO);
-        doc.text(voce.nome, M + 5, baseNome);
+        testo(forte ? 'xb' : 'b', ptNome, NERO);
+        doc.text(voce.nome, M + 6, baseNome);
 
         if (voce.etichetta) {
-          const xNome = M + 5 + doc.getTextWidth(voce.nome) + 2.4;
-          testo('xb', 7.5 * scala, NERO);
-          const largEtichetta = doc.getTextWidth(voce.etichetta) + 4;
+          const xNome = M + 6 + doc.getTextWidth(voce.nome) + 3;
+          testo('xb', 9 * ingrandimento, NERO);
+          const largEtichetta = doc.getTextWidth(voce.etichetta) + 5;
           doc.setFillColor(...LIME);
-          doc.roundedRect(xNome, baseNome - altNome - 1.1, largEtichetta, altNome + 2.2, 2.2, 2.2, 'F');
-          doc.text(voce.etichetta, xNome + 2, baseNome - 0.05);
+          doc.roundedRect(xNome, baseNome - altNome - 1.4, largEtichetta, altNome + 2.8, 2.6, 2.6, 'F');
+          doc.text(voce.etichetta, xNome + 2.5, baseNome - 0.05);
         }
 
         if (voce.nota) {
-          testo('normal', ptNota, GRIGIO);
-          doc.text(voce.nota, M + 5, baseNota);
+          testo('b', ptNota, GRIGIO);
+          doc.text(voce.nota, M + 6, baseNota);
         }
 
-        testo(rigaForte ? 'xb' : 'b', ptNome, voce.sconto ? VERDE : NERO);
-        doc.text(euro(voce.importo), W - M - 5, baseNome, { align: 'right' });
+        testo(forte ? 'xb' : 'b', ptNome, voce.sconto ? VERDE : NERO);
+        doc.text(euro(voce.importo), W - M - 6, baseNome, { align: 'right' });
 
         if (i < voci.length - 1) {
           doc.setDrawColor(...RIGA);
-          doc.setLineWidth(0.2);
-          doc.line(M + 5, yr + hRiga, W - M - 5, yr + hRiga);
+          doc.setLineWidth(0.25);
+          doc.line(M + 6, yr + hRiga, W - M - 6, yr + hRiga);
         }
       });
 
       y += alto + 8;
     };
 
+    const disegnaTotale = (yTot) => {
+      doc.setFillColor(...NERO);
+      doc.roundedRect(M, yTot, larghezza, altezzaTotale, 4.5, 4.5, 'F');
+      testo('xb', 9.5, LIME);
+      spaziato('TOTALE CONTRATTO', M + 9, yTot + 12.5, undefined, 1);
+      testo('b', 9.5, GRIGIO_CHIARO);
+      const dettaglio = doc.splitTextToSize(riepilogo.dettaglioTotale, 88);
+      doc.text(dettaglio.slice(0, 2), M + 9, yTot + 19.5);
+      testo('xb', 30, LIME);
+      doc.text(euro(riepilogo.totale), W - M - 9, yTot + 21, { align: 'right' });
+    };
+
     titoloSezione('Cosa hai scelto');
     disegnaBlocco(riepilogo.scelte);
+
+    if (!unaPagina) {
+      piePagina();
+      doc.addPage();
+      sfondo();
+      y = 19;
+      marchio(y);
+      y += 16;
+      testo('xb', 9.5, GRIGIO);
+      spaziato('RIEPILOGO ORDINE · CONTINUA', M, y, undefined, 1);
+      y += 10;
+      testo('xb', 20, NERO);
+      doc.text(`${riepilogo.cliente} · ${riepilogo.titolo}`, M, y, { maxWidth: larghezza });
+      y += 12;
+    }
+
     titoloSezione('Il canone');
     disegnaBlocco(riepilogo.canone);
 
-    doc.setFillColor(...NERO);
-    doc.roundedRect(M, yTotale, larghezza, altezzaTotale, 4.5, 4.5, 'F');
-    testo('xb', 7.5, LIME);
-    doc.setCharSpace(0.9);
-    doc.text('TOTALE CONTRATTO', M + 8, yTotale + 11.5);
-    doc.setCharSpace(0);
-    testo('normal', 8, GRIGIO_CHIARO);
-    doc.text(riepilogo.dettaglioTotale, M + 8, yTotale + 17.5);
-    testo('xb', 26, LIME);
-    doc.text(euro(riepilogo.totale), W - M - 8, yTotale + 17.5, { align: 'right' });
-
-    testo('normal', 8, GRIGIO);
-    doc.text(
-      'Riepilogo delle scelte e dei costi. Non è una fattura.',
-      W / 2,
-      H - 14,
-      { align: 'center' }
-    );
+    disegnaTotale(unaPagina ? yTotaleFondo : y + 2);
+    piePagina();
 
     return doc;
   }
@@ -474,8 +505,11 @@
       });
     },
 
-    apriPdfRiepilogo(vendita) {
-      if (!vendita?.id) return;
+    preparaPdfRiepilogo(vendita) {
+      if (!vendita?.id) {
+        this.pdfRiepilogo = null;
+        return false;
+      }
       ultimoPdf = null;
       const riepilogo = this.riepilogoDaVendita(vendita);
       this.pdfRiepilogo = {
@@ -485,7 +519,11 @@
         stato: 'idle',
         errore: ''
       };
-      this.apriFoglioScheda('pdf');
+      return true;
+    },
+
+    apriPdfRiepilogo(vendita) {
+      if (this.preparaPdfRiepilogo(vendita)) this.apriFoglioScheda('pdf');
     },
 
     async generaPdfRiepilogo() {
@@ -504,7 +542,9 @@
 
       try {
         await caricaLibreriaPdf();
-        const blob = creaBlobPdf(riepilogo);
+        const doc = disegnaPdf(root.jspdf.jsPDF, riepilogo, root.MONTSERRAT_PDF);
+        const blob = doc.output('blob');
+        stato.pagine = doc.getNumberOfPages();
         ultimoPdf = new root.File([blob], riepilogo.nomeFile, { type: 'application/pdf' });
         stato.nomeFile = riepilogo.nomeFile;
         stato.dimensione = Math.max(1, Math.round(blob.size / 1024));

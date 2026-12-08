@@ -1083,6 +1083,13 @@
       );
     },
 
+    totaleVenditeAttiveCliente() {
+      return (this.venditeClienteElenco || []).reduce(
+        (totale, v) => totale + (Number(v.importo_vendita) || 0),
+        0
+      );
+    },
+
     venditaModificabileCliente() {
       return !!this.venditaClienteAttiva?.id && !this.ciSonoIncassiCliente();
     },

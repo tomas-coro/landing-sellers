@@ -17324,3 +17324,12 @@ html .cons-card .btn-primary,html[data-theme] .cons-card .btn-primary{background
 .pdf-again{min-height:44px;background:none;border:0;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 .pdf-errore{margin:0;color:var(--danger);font-size:.86rem;font-weight:600}
 .pdf-nota{margin:0;color:var(--muted);font-size:.78rem;text-wrap:pretty}
+
+.fb-pop{position:fixed;inset:0;z-index:4500;display:flex;align-items:flex-end;justify-content:center;font-family:var(--sans)}
+.fb-pop-bd{position:absolute;inset:0;background:rgba(17,17,17,.55)}
+.fb-pop-card{position:relative;width:100%;max-width:440px;margin:0 12px calc(12px + env(safe-area-inset-bottom));padding:18px;border-radius:22px;background:var(--paper);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.fb-pop-ok{display:flex;gap:12px;align-items:center}
+.fb-pop-ok strong{display:block;font-size:1.05rem;font-weight:800}
+.fb-pop-ok small{color:var(--muted);font-size:.86rem;font-weight:600}
+.fb-pop-ck{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:var(--ink)}
+.fb-pop-azioni{display:flex;justify-content:space-between;gap:8px}

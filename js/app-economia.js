@@ -92,6 +92,11 @@
       if (dati.tipo === 'errore') this.vibra('errore');
       this._feedbackTimer = setTimeout(() => {
         if (this.feedback?.id !== id) return;
+        if (dati.tipo === 'vendita') {
+          this.feedback.fase = 'popup';
+          this.preparaPdfRiepilogo?.(this.venditeClienteElenco?.[0]);
+          return;
+        }
         this.feedback.fase = 'chip';
         if (this.feedback.apriSoldi) this.vediRigaFeedback(this.feedback);
         this._feedbackTimer = setTimeout(
