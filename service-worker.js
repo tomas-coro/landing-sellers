@@ -1,5 +1,5 @@
 // service-worker.js
-const CACHE_NAME = 'venditori-le-shell-v230';
+const CACHE_NAME = 'venditori-le-shell-v231';
 
 const APP_SHELL = [
   './',
@@ -29,6 +29,9 @@ const APP_SHELL = [
   './js/app-clienti.js',
   './js/app-grafici.js',
   './js/app-agenda.js',
+  './js/pdf-riepilogo.js',
+  './js/vendor/jspdf-4.2.1.umd.min.js',
+  './js/vendor/montserrat-pdf.js',
   './js/app.js',
   './manifest.json'
 ];

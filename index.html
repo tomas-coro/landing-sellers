@@ -52,6 +52,7 @@
 <script src="js/app-clienti.js" defer></script>
 <script src="js/app-grafici.js" defer></script>
 <script src="js/app-agenda.js" defer></script>
+<script src="js/pdf-riepilogo.js" defer></script>
 <script src="js/app.js" defer></script>
 <script defer src="js/vendor/alpine-3.17.4.min.js"></script>
 
@@ -337,6 +338,8 @@
         <div class="fb-chip" :class="{ 'fb-bad': feedback.tipo === 'errore' }" role="status"
              x-show="feedback.fase === 'chip'" x-transition.opacity.duration.200ms>
           <span x-text="feedback.tipo === 'errore' ? 'Non salvato' : feedback.titolo"></span>
+          <button type="button" x-show="feedback.tipo === 'vendita'"
+                  @click="chiudiFeedback(); apriPdfRiepilogo(venditeClienteElenco[0])">PDF</button>
           <button type="button"
                   @click="feedback.tipo === 'errore'
                             ? (feedback.riprova ? feedbackRiprova() : chiudiFeedback())
@@ -5960,6 +5963,47 @@
         </div>
 
             </div>
+            <div x-show="schedaFoglio === 'pdf'" class="pdf-riepilogo" x-data="{ get p() { return pdfRiepilogo; } }">
+              <template x-if="p">
+                <div class="pdf-card">
+                  <div class="pdf-intro">
+                    <b x-text="clienteSelezionato().nome"></b>
+                    <small x-text="formattaEuro(venditaPdfRiepilogo()?.importo_vendita || 0)"></small>
+                  </div>
+
+                  <template x-if="p.mancanti.length">
+                    <div class="pdf-manca" role="alert">
+                      <b>Prima di generare il PDF compila:</b>
+                      <ul><template x-for="m in p.mancanti" :key="m"><li x-text="m"></li></template></ul>
+                      <button type="button" class="btn btn-ghost" @click="apriFoglioScheda('persone')">Apri i dati del cliente</button>
+                    </div>
+                  </template>
+
+                  <template x-if="!p.mancanti.length && p.stato !== 'pronto'">
+                    <button type="button" class="btn btn-primary pdf-gen" :disabled="p.stato === 'in_corso'" @click="generaPdfRiepilogo()">
+                      <span x-text="p.stato === 'in_corso' ? 'Sto creando il PDF...' : 'Genera PDF'"></span>
+                    </button>
+                  </template>
+
+                  <template x-if="p.stato === 'pronto'">
+                    <div class="pdf-pronto">
+                      <div class="pdf-file">
+                        <span class="pdf-fi">PDF</span>
+                        <div><b x-text="p.nomeFile"></b><small x-text="'1 pagina · ' + p.dimensione + ' KB · pronto'"></small></div>
+                      </div>
+                      <div class="pdf-due">
+                        <button type="button" class="btn btn-primary" @click="scaricaPdfRiepilogo()">Scarica</button>
+                        <button type="button" class="btn btn-ghost" x-show="puoCondividerePdfRiepilogo()" @click="condividiPdfRiepilogo()">Condividi</button>
+                      </div>
+                      <button type="button" class="pdf-again" @click="rigeneraPdfRiepilogo()">Rigenera</button>
+                    </div>
+                  </template>
+
+                  <p class="pdf-errore" role="alert" x-show="p.errore" x-text="p.errore"></p>
+                  <p class="pdf-nota">Riepilogo delle scelte e dei costi da mandare al cliente. Non è una fattura.</p>
+                </div>
+              </template>
+            </div>
             <div x-show="schedaFoglio === 'contratto'" x-data="{ get s() { return schedaClienteCompleta(clienteSelezionato()); } }">
               <!-- Un blocco per ogni vendita attiva (piu contratti sullo stesso cliente) -->
               <template x-for="v in venditeClienteElenco" :key="v.id">
@@ -5967,6 +6011,9 @@
                   <div class="scheda-kv"><span>Contratto</span><b x-text="titoloVenditaCliente(v)"></b></div>
                   <div class="scheda-kv"><span>Importo vendita</span><b class="num" x-text="formattaEuro(v.importo_vendita || 0)"></b></div>
                   <div class="scheda-kv" x-show="v.data_vendita"><span>Data vendita</span><b x-text="v.data_vendita ? formattaData(v.data_vendita) : ''"></b></div>
+                  <button type="button" class="btn btn-ghost" @click="apriPdfRiepilogo(v)">
+                    Genera PDF
+                  </button>
                   <button type="button" class="btn btn-primary"
                     x-show="v.id !== venditaClienteAttiva?.id || venditaModificabileCliente()"
                     @click="chiudiFoglioScheda(); modificaVenditaCliente(v)">
@@ -7979,7 +8026,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=230', {
+      navigator.serviceWorker.register('./service-worker.js?v=231', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

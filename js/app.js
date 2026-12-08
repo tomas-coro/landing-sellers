@@ -747,6 +747,25 @@ function appAgendaMixinApi() {
   return null;
 }
 
+function appPdfRiepilogoMixinApi() {
+  if (
+    typeof globalThis !== 'undefined' &&
+    globalThis.appPdfRiepilogoMixin
+  ) {
+    return globalThis.appPdfRiepilogoMixin;
+  }
+
+  if (
+    typeof module === 'object' &&
+    module.exports &&
+    typeof require === 'function'
+  ) {
+    return require('./pdf-riepilogo.js').mixin;
+  }
+
+  return {};
+}
+
 function appState() {
   return Object.assign({
     view: '',
@@ -1028,7 +1047,8 @@ function appState() {
     erroreDettagliEconomici: '',
 
     schedaAperture: { stato: true, crm: true, pacchetto: false, contatti: false, attivita: true, note: false, economia: false },
-    schedaFoglio: '',        // dettaglio aperto dalla scheda: tappa | soldi | contratto | persone | storia
+    schedaFoglio: '',        // dettaglio aperto dalla scheda: tappa | soldi | contratto | persone | storia | pdf
+    pdfRiepilogo: null,
     schedaMenu: false,       // menu ••• in alto nella scheda cliente
 
     aggiornamentoDisponibile: false,
@@ -4750,7 +4770,7 @@ costiPerMotoreRataEconomia(
       this.filtroTestoAdmin = '';
       this.view = 'admin';
     }
-  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi());
+  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi());
 }
 
 if (typeof module !== 'undefined') {

@@ -17305,3 +17305,22 @@ html .cons-card .btn-primary,html[data-theme] .cons-card .btn-primary{background
 .sk-log time{flex:none;width:44px;color:var(--muted);font-weight:700}
 .sk-log span{min-width:0;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.sk-menu-list{transition:none}}
+
+.scheda-contratto-blocco .btn-ghost{margin-top:8px}
+.pdf-card{display:grid;gap:14px}
+.pdf-intro{display:flex;flex-direction:column;gap:2px}
+.pdf-intro small{color:var(--muted);font-weight:600}
+.pdf-gen{width:100%}
+.pdf-manca{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);font-size:.86rem}
+.pdf-manca ul{margin:8px 0 12px;padding-left:18px}
+.pdf-manca .btn{width:100%}
+.pdf-pronto{display:grid;gap:10px}
+.pdf-file{display:flex;gap:12px;align-items:center;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.pdf-file>div{min-width:0;display:flex;flex-direction:column}
+.pdf-file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}
+.pdf-file small{color:var(--muted);font-size:.76rem}
+.pdf-fi{flex:none;padding:7px 6px;border-radius:6px;background:var(--ink);color:var(--lime);font-size:.65rem;font-weight:800;letter-spacing:.06em}
+.pdf-due{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.pdf-again{min-height:44px;background:none;border:0;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.pdf-errore{margin:0;color:var(--danger);font-size:.86rem;font-weight:600}
+.pdf-nota{margin:0;color:var(--muted);font-size:.78rem;text-wrap:pretty}

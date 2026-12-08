@@ -1863,6 +1863,7 @@
         tappa: 'Tappa del cliente',
         soldi: 'Soldi',
         contratto: 'Contratto',
+        pdf: 'PDF riepilogo',
         persone: 'Persone',
         storia: 'Storia e note'
       }[this.schedaFoglio] || '';
