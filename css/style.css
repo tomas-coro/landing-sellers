@@ -17336,3 +17336,12 @@ html .cons-card .btn-primary,html[data-theme] .cons-card .btn-primary{background
 .fb-pop-ok small{color:var(--muted);font-size:.86rem;font-weight:600}
 .fb-pop-ck{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:var(--ink)}
 .fb-pop-azioni{display:flex;justify-content:space-between;gap:8px}
+
+.admin-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.admin-quick-tile{position:relative;min-height:92px;padding:14px;border:0;border-radius:18px;background:#111;color:#f4f1ea;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;touch-action:manipulation}
+.admin-quick-tile svg{position:absolute;top:14px;left:14px;width:22px;height:22px}
+.admin-quick-tile b{font-size:1rem;font-weight:800}
+.admin-quick-tile small{font-size:.72rem;font-weight:600;opacity:.75}
+.admin-quick-badge{position:absolute;top:10px;right:10px;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:var(--lime,#c8ff3d);color:#111;font-size:.8rem;font-weight:900;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){.admin-quick-tile{transition:none}}
+html[data-theme="dark"] .admin-quick-tile{background:#1d201c;border:1px solid #34372f}

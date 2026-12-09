@@ -1914,7 +1914,12 @@ function appState() {
       this.paginaClienti = 1;
       this.view = 'clienti';
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (!this.isAdmin) this.caricaAlberoClienti();
+      this.caricaAlberoClienti();
+      if (this.isAdmin && this.filtroVenditoreId) {
+        this.filtroVenditoreId = '';
+        this.filtroVenditoreNome = '';
+        this.caricaClienti();
+      }
     },
 
     apriRicerca() {

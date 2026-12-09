@@ -536,7 +536,7 @@
     </div>
 
     <!-- LISTA CLIENTI -->
-    <div x-show="view === 'lista' || (isAdmin && view === 'clienti')" x-transition.opacity.duration.160ms class="app-main-view">
+    <div x-show="view === 'lista'" x-transition.opacity.duration.160ms class="app-main-view">
       <div class="brandbar">
         <div class="brand brand-home" role="button" tabindex="0" aria-label="Torna in alto" @click="scrollInAlto()" @keydown.enter="scrollInAlto()"><span class="bdot"></span><span>LANDING EVOLUTION</span></div>
 
@@ -1034,7 +1034,7 @@
 
 
     <!-- CLIENTI (venditore): barra azioni scadute + gruppi per tappa (js/app-clienti.js, mockup 12) -->
-    <div x-show="!isAdmin && view === 'clienti'" x-cloak x-transition.opacity.duration.160ms class="app-main-view cli-view"
+    <div x-show="view === 'clienti'" x-cloak x-transition.opacity.duration.160ms class="app-main-view cli-view"
          :class="{ 'cli-foglio-aperto': clientiFoglio !== '' }"
          x-effect="view !== 'clienti' && clientiFoglio !== '' && clientiChiudiFogli()">
       <div class="brandbar">
@@ -1110,8 +1110,8 @@
         <input type="search" class="cli-search" x-model="clientiRicerca" placeholder="Cerca un venditore" aria-label="Cerca un venditore">
         <div class="cli-quick">
           <button type="button" @click="clientiScorciatoia('tutti')">Tutti</button>
-          <button type="button" @click="clientiScorciatoia('io')">Solo io</button>
-          <button type="button" @click="clientiScorciatoia('team')">Il mio team</button>
+          <button type="button" x-show="clientiPerimetro().nodo" @click="clientiScorciatoia('io')">Solo io</button>
+          <button type="button" x-show="clientiPerimetro().nodo" @click="clientiScorciatoia('team')">Il mio team</button>
         </div>
         <div class="cli-list">
           <template x-for="n in clientiElencoFoglio()" :key="'cli-opt-' + n.id">
@@ -1163,8 +1163,6 @@
             </div>
 
             <div class="admin-profile-identity">
-              <span class="admin-profile-eyebrow">ACCOUNT AMMINISTRATORE</span>
-
               <div class="profile-name-row">
                 <strong x-text="profilo.username || 'Landing Evolution'"></strong>
                 <button type="button" @click="modificaProfiloAperta = !modificaProfiloAperta" aria-label="Modifica nome visualizzato">
@@ -1183,14 +1181,6 @@
             </div>
           </div>
 
-          <div class="admin-profile-status">
-            <div>
-              <small>Sessione</small>
-              <strong>Amministrazione attiva</strong>
-            </div>
-
-            <span></span>
-          </div>
         </section>
 
 
@@ -1290,67 +1280,6 @@
           </div>
 
           <div class="admin-profile-menu">
-
-            <button
-              type="button"
-              @click="view = 'admin'">
-
-              <span class="admin-profile-menu-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="1.8">
-                  <rect x="3" y="3" width="7" height="7" rx="2"/>
-                  <rect x="14" y="3" width="7" height="7" rx="2"/>
-                  <rect x="3" y="14" width="7" height="7" rx="2"/>
-                  <rect x="14" y="14" width="7" height="7" rx="2"/>
-                </svg>
-              </span>
-
-              <span class="admin-profile-menu-copy">
-                <strong>Dashboard venditori</strong>
-                <small>Venditori, clienti e risultati</small>
-              </span>
-
-              <i>›</i>
-            </button>
-
-            <button
-              type="button"
-              @click="apriQuote()">
-
-              <span class="admin-profile-menu-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="9"/>
-                  <path d="M9 12h6M12 9v6"/>
-                </svg>
-              </span>
-
-              <span class="admin-profile-menu-copy">
-                <strong>Quote</strong>
-                <small x-text="(trasferimentiDaConfermare.length + quoteReteDaConfermare.length + consegneInArrivo.length) > 0 ? (trasferimentiDaConfermare.length + quoteReteDaConfermare.length + consegneInArrivo.length) + ' da confermare' : 'Chi deve a chi'"></small>
-              </span>
-
-              <i>›</i>
-            </button>
-
-            <button
-              type="button"
-              @click="apriFatturato()">
-
-              <span class="admin-profile-menu-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>
-                </svg>
-              </span>
-
-              <span class="admin-profile-menu-copy">
-                <strong>Fatturato</strong>
-                <small>Venduto, incassato e guadagni per mese e anno</small>
-              </span>
-
-              <i>›</i>
-            </button>
 
             <button
               type="button"
@@ -2010,6 +1939,20 @@
             <b x-text="totalePubblicatiMeseAdmin()"></b>
             <span>Pubblicati nel mese</span>
           </div>
+        </div>
+
+        <div class="admin-quick">
+          <button type="button" class="admin-quick-tile" @click="apriQuote()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+            <span class="admin-quick-badge" x-show="numeroAzioniQuote() > 0" x-text="numeroAzioniQuote()"></span>
+            <b>Quote</b>
+            <small x-text="numeroAzioniQuote() > 0 ? numeroAzioniQuote() + ' da gestire' : 'Chi deve a chi'"></small>
+          </button>
+          <button type="button" class="admin-quick-tile" @click="apriFatturato()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+            <b>Fatturato</b>
+            <small>Per mese e anno</small>
+          </button>
         </div>
 
         <section class="home-quotes-hero" x-show="numeroAzioniQuote() > 0">
@@ -7235,6 +7178,25 @@
         <span>Home</span>
       </button>
 
+      <button x-show="isAdmin" type="button" :class="{ on: view === 'clienti' }" @click="apriClienti()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="9" cy="8" r="3.2"/>
+          <path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/>
+          <path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.6 3 2.4 3 5.2"/>
+        </svg>
+        <span>Clienti</span>
+      </button>
+
+      <button x-show="isAdmin" type="button" :class="{ on: view === 'rete' }" @click="apriRete()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.4"/>
+          <circle cx="5" cy="18" r="2.4"/>
+          <circle cx="19" cy="18" r="2.4"/>
+          <path d="M12 7.4V12M12 12H5v3.6M12 12h7v3.6"/>
+        </svg>
+        <span>Rete</span>
+      </button>
+
       <button type="button" :class="{ on: view === 'agenda' }" @click="apriAgenda()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
           <rect x="3" y="5" width="18" height="16" rx="2"/>
@@ -8077,7 +8039,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=234', {
+      navigator.serviceWorker.register('./service-worker.js?v=236', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
