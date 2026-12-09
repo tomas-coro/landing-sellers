@@ -146,10 +146,14 @@ test('i clienti mancati non risultano mai scaduti', () => {
   assert.ok(!r.ritardo);
 });
 
-test('dentro un gruppo prima i ritardi, poi la data piu vicina, poi chi non ha scadenza', () => {
-  const r = (nome, data, ritardo) => ({ nome, data, ritardo, tappa: 1, valore: 100 });
-  const ordinate = ordinaRighe([r('C', '', false), r('B', '2026-10-30', false), r('A', '2026-10-20', false), r('Z', '2026-10-14', true)]);
-  assert.deepStrictEqual(ordinate.map(x => x.nome), ['Z', 'A', 'B', 'C']);
+test('dentro un gruppo i clienti piu recenti stanno in cima, chi non ha data di creazione in fondo', () => {
+  const r = (nome, creatoIl) => ({ nome, creatoIl, tappa: 1, valore: 100 });
+  const ordinate = ordinaRighe([r('C', ''), r('B', '2026-10-20T09:00:00Z'), r('A', '2026-12-01T09:00:00Z'), r('D', '2026-10-20T09:00:00Z')]);
+  assert.deepStrictEqual(ordinate.map(x => x.nome), ['A', 'B', 'D', 'C']);
+});
+
+test('rigaCliente porta la data di creazione usata per l\'ordine', () => {
+  assert.strictEqual(rigaCliente({ id: 'x', nome: 'X', creato_il: '2026-12-01T09:00:00Z' }, null).creatoIl, '2026-12-01T09:00:00Z');
 });
 
 const r = (nome, extra = {}) => ({ id: 'id-' + nome, nome, tappa: 1, valore: 0, data: '', giorniAllaData: null, ritardo: false, referente: '', azione: '', quando: '', venditoreId: 'nic', ...extra });

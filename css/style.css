@@ -17345,3 +17345,6 @@ html .cons-card .btn-primary,html[data-theme] .cons-card .btn-primary{background
 .admin-quick-badge{position:absolute;top:10px;right:10px;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:var(--lime,#c8ff3d);color:#111;font-size:.8rem;font-weight:900;display:grid;place-items:center}
 @media (prefers-reduced-motion:reduce){.admin-quick-tile{transition:none}}
 html[data-theme="dark"] .admin-quick-tile{background:#1d201c;border:1px solid #34372f}
+button.admin-stat{position:relative;width:100%;min-height:64px;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+button.admin-stat::after{content:"›";position:absolute;top:10px;right:14px;font-size:20px;font-weight:700;color:var(--muted)}
+.modal-overlay.modal-overlay-conferma{z-index:3000}

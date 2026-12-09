@@ -36,3 +36,11 @@ test('apriClienti ricarica tutti i clienti se l\'admin arriva da un venditore fi
   assert.match(corpo, /this\.caricaAlberoClienti\(\);/);
   assert.match(corpo, /if \(this\.isAdmin && this\.filtroVenditoreId\)/);
 });
+
+test('il popup di conferma sta sopra i fogli della scheda (Annulla vendita)', () => {
+  const css = fs.readFileSync('css/style.css', 'utf8');
+  assert.match(html, /class="modal-overlay modal-overlay-conferma"/);
+  const conferma = Number(css.match(/\.modal-overlay\.modal-overlay-conferma\{z-index:(\d+)\}/)[1]);
+  const foglio = Number(css.match(/\.scheda-sheet\{[^}]*z-index:(\d+)/)[1]);
+  assert.ok(conferma > foglio, 'conferma ' + conferma + ' deve superare il foglio ' + foglio);
+});

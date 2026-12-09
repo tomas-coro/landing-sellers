@@ -142,6 +142,9 @@
       nome: scheda?.nome || cliente.nome || 'Cliente senza nome',
       venditoreId: cliente.venditore_id || null,
       referente: String(cliente.referente || ''),
+      produzione: String(cliente.stato_produzione || ''),
+      pubblicatoIl: String(cliente.pubblicato_il || ''),
+      creatoIl: String(cliente.creato_il || ''),
       tappa,
       valore: Number(scheda?.totalePagamento) > 0
         ? Number(scheda.totalePagamento)
@@ -154,14 +157,16 @@
     };
   }
 
-  // Prima i ritardi, poi la scadenza piu' vicina, in fondo chi non ne ha.
+  // Dentro un gruppo i clienti piu' recenti (data di creazione) stanno in cima;
+  // a parita' di data, o senza data, ordine alfabetico. L'urgenza la decidono i gruppi.
   function ordinaRighe(righe) {
     return [...righe].sort((a, b) => {
-      if (a.ritardo !== b.ritardo) return a.ritardo ? -1 : 1;
-      if (a.data !== b.data) {
-        if (!a.data) return 1;
-        if (!b.data) return -1;
-        return a.data.localeCompare(b.data);
+      const ca = a.creatoIl || '';
+      const cb = b.creatoIl || '';
+      if (ca !== cb) {
+        if (!ca) return 1;
+        if (!cb) return -1;
+        return cb.localeCompare(ca);
       }
       return a.nome.localeCompare(b.nome, 'it');
     });
@@ -190,11 +195,22 @@
     }).filter(s => s.righe.length);
   }
 
-  // Filtro a pillola: 'tutti', 'ritardo', una tappa 1..5 o 'mancati'.
+  // Stesso calcolo del numero "Pubblicati nel mese" della Home admin: mese locale di oggi.
+  function pubblicatoQuestoMese(iso, adesso = new Date()) {
+    if (!iso) return false;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return false;
+    return d.getFullYear() === adesso.getFullYear() && d.getMonth() === adesso.getMonth();
+  }
+
+  // Filtro a pillola: 'tutti', 'ritardo', una tappa 1..5, 'mancati', oppure
+  // 'lavorazione' e 'pubblicati_mese' (arrivano dai numeri della Home admin).
   function filtraRighe(righe, filtro, testo = '') {
     const cerca = String(testo).trim().toLowerCase();
     return righe.filter(r => {
       if (filtro === 'ritardo' && !r.ritardo) return false;
+      if (filtro === 'lavorazione' && r.produzione !== 'in_lavorazione') return false;
+      if (filtro === 'pubblicati_mese' && !(r.produzione === 'pubblicato' && pubblicatoQuestoMese(r.pubblicatoIl))) return false;
       if (filtro === 'mancati' && r.tappa !== 6) return false;
       if (typeof filtro === 'number' && r.tappa !== filtro) return false;
       return !cerca || r.nome.toLowerCase().includes(cerca) || r.referente.toLowerCase().includes(cerca);
@@ -349,7 +365,19 @@
     },
 
     clientiPillole() {
-      return filtriDisponibili(this.clientiRighe());
+      const righe = this.clientiRighe();
+      const pillole = filtriDisponibili(righe);
+      const extra = {
+        lavorazione: { etichetta: 'In lavorazione', n: filtraRighe(righe, 'lavorazione').length },
+        pubblicati_mese: { etichetta: 'Pubblicati nel mese', n: filtraRighe(righe, 'pubblicati_mese').length }
+      }[this.clientiFiltro];
+      if (extra) pillole.push({ chiave: this.clientiFiltro, ...extra });
+      return pillole;
+    },
+
+    clientiApriFiltrati(filtro) {
+      this.apriClienti();
+      this.clientiFiltro = filtro;
     },
 
     // Se la pillola scelta non ha piu' clienti si torna a "Tutti".
@@ -471,7 +499,7 @@
   // Funzioni pure per i test: non enumerabili, cosi Object.assign(appState, mixin)
   // non le copia nello stato di Alpine.
   Object.defineProperty(mixin, '__puri', {
-    value: { tappaCliente, giorniTra, quandoFa, frasePerScadenza, daFareCliente, rigaCliente, ordinaRighe, sezioniUrgenza, filtraRighe, filtriDisponibili, perimetroClienti, markupSezioni, TAPPE }
+    value: { tappaCliente, giorniTra, quandoFa, frasePerScadenza, daFareCliente, rigaCliente, ordinaRighe, sezioniUrgenza, filtraRighe, pubblicatoQuestoMese, filtriDisponibili, perimetroClienti, markupSezioni, TAPPE }
   });
 
   return mixin;

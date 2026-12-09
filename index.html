@@ -1923,22 +1923,22 @@
         </section>
 
         <div class="admin-stat-grid">
-          <div class="admin-stat">
+          <button type="button" class="admin-stat" @click="apriFatturato()">
             <b x-text="adminStats.venditeAttive"></b>
             <span>Vendite attive</span>
-          </div>
-          <div class="admin-stat">
+          </button>
+          <button type="button" class="admin-stat" @click="apriClienti()">
             <b x-text="totaleClientiAdmin()"></b>
             <span>Clienti totali</span>
-          </div>
-          <div class="admin-stat is-dim">
+          </button>
+          <button type="button" class="admin-stat is-dim" @click="clientiApriFiltrati('lavorazione')">
             <b x-text="adminStats.inLavorazione"></b>
             <span>In lavorazione</span>
-          </div>
-          <div class="admin-stat is-dim">
+          </button>
+          <button type="button" class="admin-stat is-dim" @click="clientiApriFiltrati('pubblicati_mese')">
             <b x-text="totalePubblicatiMeseAdmin()"></b>
             <span>Pubblicati nel mese</span>
-          </div>
+          </button>
         </div>
 
         <div class="admin-quick">
@@ -8017,7 +8017,7 @@
     </div>
 
     <!-- POPUP CONFERMA GENERICO: sostituisce window.confirm() nativo (es. uscita da form con modifiche non salvate) -->
-    <div x-show="confermaGenerica.aperto" x-cloak class="modal-overlay" @click.self="rispondiConferma(false)">
+    <div x-show="confermaGenerica.aperto" x-cloak class="modal-overlay modal-overlay-conferma" @click.self="rispondiConferma(false)">
       <div class="modal-card">
         <p style="font-size:16.5px;color:var(--ink-soft);margin-bottom:20px" x-text="confermaGenerica.messaggio"></p>
         <div class="btn-row">
@@ -8039,7 +8039,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=236', {
+      navigator.serviceWorker.register('./service-worker.js?v=239', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
