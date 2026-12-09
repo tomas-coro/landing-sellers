@@ -113,6 +113,16 @@ test('nome file senza accenti e senza caratteri strani', () => {
   assert.equal(api.nomeFilePdf('???'), 'riepilogo-cliente.pdf');
 });
 
+test('IVA 22%: imponibile, IVA e totale IVA inclusa tornano sul mockup 34', () => {
+  const r = costruisci(cfgMockup);
+  assert.equal(r.aliquotaIva, 22);
+  assert.equal(r.imponibile, r.totale);
+  assert.equal(r.iva, 392.13);
+  assert.equal(r.totaleIvato, 2174.53);
+  assert.match(r.condizioni.join(' '), /IVA esclusa/);
+  assert.match(r.condizioni.join(' '), /3 anni dall'attivazione/);
+});
+
 test('formato euro all italiana', () => {
   assert.equal(api.euro(1782.4), '1.782,40 €');
   assert.equal(api.euro(-61.2), '-61,20 €');
@@ -120,16 +130,16 @@ test('formato euro all italiana', () => {
   assert.equal(api.euro(1234567.891), '1.234.567,89 €');
 });
 
-test('il PDF viene generato davvero: una pagina, intestazione %PDF, font Montserrat incorporato', () => {
+test('il PDF viene generato davvero: due pagine (riepilogo e condizioni), intestazione %PDF, font Montserrat incorporato', () => {
   const r = costruisci(cfgMockup);
   const doc = api.disegnaPdf(jsPDF, r, window.MONTSERRAT_PDF);
-  assert.equal(doc.getNumberOfPages(), 1);
+  assert.equal(doc.getNumberOfPages(), 2);
   const bytes = Buffer.from(doc.output('arraybuffer'));
   assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
   assert.ok(bytes.length > 20000, 'PDF troppo piccolo, il font non e incorporato?');
 });
 
-test('con tutti gli extra il PDF passa a due pagine senza rimpicciolire i testi', () => {
+test('con tutti gli extra il riepilogo resta in una pagina e le condizioni in una seconda pagina', () => {
   const r = costruisci({
     formula: 'mensile', durata_contratto_anni: 2,
     upgrade: ['modulo_dinamico', 'gallery_dinamica', 'chatbot_ai', 'menu_digitale', 'assistenza_extra'],

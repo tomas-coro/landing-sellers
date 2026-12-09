@@ -20,6 +20,47 @@
   const GRIGIO_CHIARO = [214, 214, 205];
   const VERDE = [30, 125, 50];
 
+  const IVA_ALIQUOTA = 22;
+
+  const FORNITORE = {
+    nome: 'A.L. Consultant di Alessandro Longo',
+    indirizzo: 'Vicolo Brovedan 9, 33100 Udine (UD)',
+    piva: 'P.IVA 02929510309',
+    email: 'info@landingevolution.it',
+    termini: 'landingevolution.it/termini.html'
+  };
+
+  const COMPRESO = [
+    'Sito personalizzato single page, con adattamento grafico a logo, colori e identità del cliente',
+    'Inserimento di testi, foto e materiali forniti dal cliente',
+    'Configurazione tecnica iniziale e pubblicazione online',
+    'Hosting incluso nel canone',
+    'Manutenzione tecnica ordinaria e aggiornamenti di sicurezza dell\'infrastruttura',
+    'Collegamento di un dominio già posseduto dal cliente',
+    'Fino a 3 cicli di revisione iniziali',
+    'Una richiesta di modifica al mese (circa 60 minuti di lavoro), presa in carico entro 2 giorni lavorativi',
+    'Assistenza tecnica sui malfunzionamenti, senza consumare la modifica mensile',
+    'Dominio e caselle email solo se indicati nel riepilogo'
+  ];
+
+  const NON_COMPRESO = [
+    'Logo, brand identity, shooting foto o video e copywriting esteso (quotabili a parte)',
+    'Traduzioni oltre le lingue scelte, e-commerce, aree riservate, gestionali e integrazioni personalizzate',
+    'SEO avanzata, campagne pubblicitarie, consulenza legale o fiscale e redazione professionale di privacy e cookie policy'
+  ];
+
+  function condizioniContratto(durata) {
+    return [
+      'Prezzi IVA esclusa: l\'IVA del ' + IVA_ALIQUOTA + '% è indicata a parte nel totale',
+      `Durata ${durata} dall'attivazione, poi rinnovo automatico di 12 mesi salvo disdetta via email a ${FORNITORE.email} almeno 30 giorni prima della scadenza`,
+      'Il pagamento mensile è una rata del corrispettivo annuale: il contratto non è disdettabile mese per mese',
+      'Sito normalmente pronto entro 7 giorni lavorativi dalla ricezione di pagamento o conferma d\'ordine e di tutti i materiali',
+      'Dopo 7 giorni dalla scadenza di un pagamento il servizio può essere sospeso',
+      'I contenuti restano del cliente; codice e struttura tecnica restano del fornitore, con diritto d\'uso per la durata del contratto',
+      'Servizio per professionisti e imprese. Legge italiana, foro di Udine'
+    ];
+  }
+
   const SCRIPT_PDF = [
     'js/vendor/jspdf-4.2.1.umd.min.js',
     'js/vendor/montserrat-pdf.js'
@@ -239,6 +280,9 @@
     if (scelte.some(r => /^Dominio/.test(r.nome))) partiTotale.push('dominio');
     if (scelte.some(r => /^Email/.test(r.nome))) partiTotale.push('email');
 
+    const totale = canoneTotale + extra;
+    const iva = Math.round(totale * IVA_ALIQUOTA) / 100;
+
     return {
       mancanti: [],
       cliente: String(cliente.nome).trim(),
@@ -248,7 +292,12 @@
       titolo: `Il tuo sito ${formula.nome}`,
       scelte,
       canone,
-      totale: canoneTotale + extra,
+      totale,
+      imponibile: totale,
+      aliquotaIva: IVA_ALIQUOTA,
+      iva,
+      totaleIvato: Math.round((totale + iva) * 100) / 100,
+      condizioni: condizioniContratto(`${durata} ${durata === 1 ? 'anno' : 'anni'}`),
       dettaglioTotale: partiTotale.length > 1
         ? partiTotale.slice(0, -1).join(', ') + ' e ' + partiTotale[partiTotale.length - 1]
         : 'canone',
@@ -271,7 +320,7 @@
 
     const W = 210;
     const H = 297;
-    const M = 15;
+    const M = 16;
     const larghezza = W - M * 2;
     const PT = 0.3528;
 
@@ -291,7 +340,7 @@
     doc.setProperties({
       title: `Riepilogo ordine - ${riepilogo.cliente}`,
       author: 'Landing Evolution',
-      subject: 'Riepilogo delle scelte e dei costi'
+      subject: 'Riepilogo delle scelte, dei costi e delle condizioni'
     });
 
     const sfondo = () => {
@@ -300,42 +349,42 @@
     };
 
     const piePagina = () => {
-      testo('b', 9.5, GRIGIO);
+      testo('normal', 8, GRIGIO);
       doc.text(
-        'Riepilogo delle scelte e dei costi. Non è una fattura.',
+        `Riepilogo delle scelte e dei costi. Non è una fattura. Termini completi su ${FORNITORE.termini}`,
         W / 2,
         H - 12,
         { align: 'center' }
       );
     };
 
-    const marchio = (y) => {
+    const intestazione = (y) => {
       doc.setFillColor(...NERO);
-      doc.roundedRect(M, y - 7.5, 11, 11, 2.6, 2.6, 'F');
+      doc.roundedRect(M, y - 6, 9, 9, 2.2, 2.2, 'F');
       doc.setFillColor(...LIME);
-      doc.circle(M + 5.5, y - 2, 2.6, 'F');
-      testo('xb', 14, NERO);
-      doc.text('Landing Evolution', M + 15, y);
-      testo('b', 11, GRIGIO);
+      doc.circle(M + 4.5, y - 1.5, 2.1, 'F');
+      testo('xb', 12, NERO);
+      doc.text('Landing Evolution', M + 12.5, y);
+      testo('b', 9, GRIGIO);
       doc.text(riepilogo.data, W - M, y, { align: 'right' });
     };
 
     sfondo();
-    let y = 19;
-    marchio(y);
+    let y = 18;
+    intestazione(y);
 
-    y += 16;
-    testo('xb', 9.5, GRIGIO);
-    spaziato('RIEPILOGO ORDINE', M, y, undefined, 1);
-    y += 10;
-    testo('xb', 27, NERO);
+    y += 15;
+    testo('b', 7.5, GRIGIO);
+    spaziato('RIEPILOGO ORDINE', M, y, undefined, 0.9);
+    y += 9;
+    testo('xb', 23, NERO);
     doc.text(riepilogo.titolo, M, y);
 
     y += 9;
-    const altezzaChi = 23;
+    const altezzaChi = 19;
     doc.setFillColor(...CARTA);
     doc.setDrawColor(...BORDO);
-    doc.setLineWidth(0.35);
+    doc.setLineWidth(0.25);
     doc.roundedRect(M, y, larghezza, altezzaChi, 3.5, 3.5, 'FD');
     const colonna = larghezza / 3;
     [
@@ -343,44 +392,40 @@
       ['Referente', riepilogo.referente],
       ['Durata', riepilogo.durata]
     ].forEach(([etichetta, valore], i) => {
-      const x = M + 6 + colonna * i;
-      testo('b', 8.5, GRIGIO);
-      spaziato(etichetta.toUpperCase(), x, y + 8.5, undefined, 0.6);
-      testo('xb', 12.5, NERO);
-      doc.text(doc.splitTextToSize(valore, colonna - 8)[0], x, y + 16.5);
+      const x = M + 5 + colonna * i;
+      testo('b', 6.5, GRIGIO);
+      spaziato(etichetta.toUpperCase(), x, y + 7, undefined, 0.5);
+      testo('b', 10, NERO);
+      doc.text(doc.splitTextToSize(valore, colonna - 7)[0], x, y + 13.5);
     });
-    y += altezzaChi + 10;
+    y += altezzaChi + 8;
 
-    const H_PREFERITA = 12.5;
-    const H_MASSIMA = 16.5;
-    const H_MINIMA = 10.8;
-    const altezzaTotale = 32;
-    const yTotaleFondo = H - 16 - 6 - altezzaTotale;
-    const nRighe = riepilogo.scelte.length + riepilogo.canone.length;
-    const ingombroTitoli = 2 * 11;
-    const hUnaPagina = (yTotaleFondo - 4 - y - ingombroTitoli) / nRighe;
-    const unaPagina = hUnaPagina >= H_MINIMA;
-    const hRiga = unaPagina ? Math.min(H_MASSIMA, hUnaPagina) : H_PREFERITA;
-    const ingrandimento = Math.max(1, Math.min(1.22, hRiga / H_PREFERITA));
+    const altezzaTotale = 36;
+    const yTotale = H - 16 - 8 - altezzaTotale;
+    const righe = riepilogo.scelte.length + riepilogo.canone.length;
+    const spazioTitoli = 2 * 8 + 2 * 3;
+    const spazioRighe = yTotale - 3 - y - spazioTitoli;
+    const hRiga = Math.max(7.6, Math.min(14.5, spazioRighe / righe));
 
     const titoloSezione = (etichetta) => {
-      testo('xb', 9.5, NERO);
-      spaziato(etichetta.toUpperCase(), M, y, undefined, 1);
-      y += 3.5;
+      testo('xb', 7.5, NERO);
+      spaziato(etichetta.toUpperCase(), M, y, undefined, 0.9);
+      y += 3;
     };
 
     const disegnaBlocco = (voci) => {
       const alto = voci.length * hRiga;
       doc.setFillColor(255, 255, 255);
       doc.setDrawColor(...BORDO);
-      doc.setLineWidth(0.35);
+      doc.setLineWidth(0.25);
       doc.roundedRect(M, y, larghezza, alto, 3.5, 3.5, 'FD');
 
-      const ptNome = 11.5 * ingrandimento;
-      const ptNota = 9 * ingrandimento;
+      const scala = Math.max(0.78, Math.min(1, hRiga / 11.5));
+      const ptNome = 10.5 * scala;
+      const ptNota = 8 * scala;
       const altNome = ptNome * PT * 0.72;
       const altNota = ptNota * PT * 0.72;
-      const stacco = 2;
+      const stacco = 1.7;
 
       voci.forEach((voce, i) => {
         const yr = y + i * hRiga;
@@ -397,29 +442,29 @@
         }
 
         testo(forte ? 'xb' : 'b', ptNome, NERO);
-        doc.text(voce.nome, M + 6, baseNome);
+        doc.text(voce.nome, M + 5, baseNome);
 
         if (voce.etichetta) {
-          const xNome = M + 6 + doc.getTextWidth(voce.nome) + 3;
-          testo('xb', 9 * ingrandimento, NERO);
-          const largEtichetta = doc.getTextWidth(voce.etichetta) + 5;
+          const xNome = M + 5 + doc.getTextWidth(voce.nome) + 2.4;
+          testo('xb', 7.5 * scala, NERO);
+          const largEtichetta = doc.getTextWidth(voce.etichetta) + 4;
           doc.setFillColor(...LIME);
-          doc.roundedRect(xNome, baseNome - altNome - 1.4, largEtichetta, altNome + 2.8, 2.6, 2.6, 'F');
-          doc.text(voce.etichetta, xNome + 2.5, baseNome - 0.05);
+          doc.roundedRect(xNome, baseNome - altNome - 1.1, largEtichetta, altNome + 2.2, 2.2, 2.2, 'F');
+          doc.text(voce.etichetta, xNome + 2, baseNome - 0.05);
         }
 
         if (voce.nota) {
-          testo('b', ptNota, GRIGIO);
-          doc.text(voce.nota, M + 6, baseNota);
+          testo('normal', ptNota, GRIGIO);
+          doc.text(voce.nota, M + 5, baseNota);
         }
 
         testo(forte ? 'xb' : 'b', ptNome, voce.sconto ? VERDE : NERO);
-        doc.text(euro(voce.importo), W - M - 6, baseNome, { align: 'right' });
+        doc.text(euro(voce.importo), W - M - 5, baseNome, { align: 'right' });
 
         if (i < voci.length - 1) {
           doc.setDrawColor(...RIGA);
-          doc.setLineWidth(0.25);
-          doc.line(M + 6, yr + hRiga, W - M - 6, yr + hRiga);
+          doc.setLineWidth(0.2);
+          doc.line(M + 5, yr + hRiga, W - M - 5, yr + hRiga);
         }
       });
 
@@ -429,37 +474,106 @@
     const disegnaTotale = (yTot) => {
       doc.setFillColor(...NERO);
       doc.roundedRect(M, yTot, larghezza, altezzaTotale, 4.5, 4.5, 'F');
-      testo('xb', 9.5, LIME);
-      spaziato('TOTALE CONTRATTO', M + 9, yTot + 12.5, undefined, 1);
-      testo('b', 9.5, GRIGIO_CHIARO);
-      const dettaglio = doc.splitTextToSize(riepilogo.dettaglioTotale, 88);
-      doc.text(dettaglio.slice(0, 2), M + 9, yTot + 19.5);
-      testo('xb', 30, LIME);
-      doc.text(euro(riepilogo.totale), W - M - 9, yTot + 21, { align: 'right' });
+
+      testo('xb', 7.5, LIME);
+      spaziato('TOTALE CONTRATTO', M + 8, yTot + 10, undefined, 0.9);
+      testo('normal', 8, GRIGIO_CHIARO);
+      const dettaglio = doc.splitTextToSize(riepilogo.dettaglioTotale, 84).slice(0, 2);
+      doc.text(dettaglio, M + 8, yTot + 15.5);
+
+      const yRighe = yTot + (dettaglio.length > 1 ? 26.5 : 22.5);
+      testo('normal', 8.5, GRIGIO_CHIARO);
+      doc.text('Imponibile', M + 8, yRighe);
+      doc.text(euro(riepilogo.imponibile), M + 8 + 70, yRighe, { align: 'right' });
+      doc.text(`IVA ${riepilogo.aliquotaIva}%`, M + 8, yRighe + 5);
+      doc.text(euro(riepilogo.iva), M + 8 + 70, yRighe + 5, { align: 'right' });
+
+      testo('xb', 7.5, LIME);
+      doc.text('TOTALE IVA INCLUSA', W - M - 8, yTot + 10, { align: 'right' });
+      testo('xb', 26, LIME);
+      doc.text(euro(riepilogo.totaleIvato), W - M - 8, yTot + 24, { align: 'right' });
     };
 
     titoloSezione('Cosa hai scelto');
     disegnaBlocco(riepilogo.scelte);
-
-    if (!unaPagina) {
-      piePagina();
-      doc.addPage();
-      sfondo();
-      y = 19;
-      marchio(y);
-      y += 16;
-      testo('xb', 9.5, GRIGIO);
-      spaziato('RIEPILOGO ORDINE · CONTINUA', M, y, undefined, 1);
-      y += 10;
-      testo('xb', 20, NERO);
-      doc.text(`${riepilogo.cliente} · ${riepilogo.titolo}`, M, y, { maxWidth: larghezza });
-      y += 12;
-    }
-
     titoloSezione('Il canone');
     disegnaBlocco(riepilogo.canone);
+    disegnaTotale(yTotale);
+    piePagina();
 
-    disegnaTotale(unaPagina ? yTotaleFondo : y + 2);
+    const PT_TESTO = 8.5;
+    const INTERLINEA = 4;
+    const STACCO_VOCI = 1.6;
+    const LIMITE_PAGINA = H - 22;
+
+    const nuovaPagina = () => {
+      doc.addPage();
+      sfondo();
+      y = 18;
+      intestazione(y);
+      y += 14;
+    };
+
+    const assicuraSpazio = (alto) => {
+      if (y + alto <= LIMITE_PAGINA) return;
+      piePagina();
+      nuovaPagina();
+    };
+
+    const misuraVoci = (voci) => voci.map(v => {
+      testo('normal', PT_TESTO, NERO);
+      return doc.splitTextToSize(v, larghezza - 16);
+    });
+
+    const elenco = (titolo, voci, puntini) => {
+      const righeVoci = misuraVoci(voci);
+      const alto = righeVoci.reduce(
+        (somma, r) => somma + r.length * INTERLINEA + STACCO_VOCI,
+        0
+      ) + 5 - STACCO_VOCI + 3;
+      assicuraSpazio(alto + 8);
+      titoloSezione(titolo);
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(...BORDO);
+      doc.setLineWidth(0.25);
+      doc.roundedRect(M, y, larghezza, alto, 3.5, 3.5, 'FD');
+      let yv = y + 6.2;
+      righeVoci.forEach(r => {
+        if (puntini) {
+          doc.setFillColor(...NERO);
+          doc.circle(M + 6, yv - 1, 0.6, 'F');
+        }
+        testo('normal', PT_TESTO, NERO);
+        doc.text(r, M + (puntini ? 10 : 6), yv, { lineHeightFactor: INTERLINEA / (PT_TESTO * PT) });
+        yv += r.length * INTERLINEA + STACCO_VOCI;
+      });
+      y += alto + 8;
+    };
+
+    nuovaPagina();
+    testo('b', 7.5, GRIGIO);
+    spaziato('CONDIZIONI DEL SERVIZIO', M, y, undefined, 0.9);
+    y += 9;
+    testo('xb', 19, NERO);
+    doc.text('Cosa è compreso e come funziona', M, y);
+    y += 8;
+
+    const f = FORNITORE;
+    doc.setFillColor(...CARTA);
+    doc.setDrawColor(...BORDO);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(M, y, larghezza, 19, 3.5, 3.5, 'FD');
+    testo('b', 6.5, GRIGIO);
+    spaziato('FORNITORE', M + 5, y + 7, undefined, 0.5);
+    testo('xb', 10, NERO);
+    doc.text(f.nome, M + 5, y + 12.5);
+    testo('normal', 8, GRIGIO);
+    doc.text(`${f.indirizzo} · ${f.piva} · ${f.email}`, M + 5, y + 16.5);
+    y += 19 + 8;
+
+    elenco('Cosa è compreso nel sito', COMPRESO, true);
+    elenco('Cosa non è compreso', NON_COMPRESO, true);
+    elenco('Condizioni', riepilogo.condizioni, true);
     piePagina();
 
     return doc;
