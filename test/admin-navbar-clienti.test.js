@@ -6,8 +6,8 @@ const html = fs.readFileSync('index.html', 'utf8');
 const nav = html.slice(html.indexOf('class="mobile-tabbar crm-tabbar"'), html.indexOf('<!-- CESTINO -->'));
 
 test('la barra admin ha Home, Clienti, Rete, Agenda, Profilo in questo ordine', () => {
-  const voci = [...nav.matchAll(/<span>(Home|Clienti|Rete|Agenda|Nuovo|Profilo)<\/span>/g)].map(m => m[1]);
-  assert.deepEqual(voci, ['Home', 'Clienti', 'Rete', 'Agenda', 'Nuovo', 'Clienti', 'Profilo']);
+  const voci = [...nav.matchAll(/<span>(Home|Clienti|Rete|Agenda|Profilo)<\/span>/g)].map(m => m[1]);
+  assert.deepEqual(voci, ['Home', 'Clienti', 'Rete', 'Agenda', 'Clienti', 'Profilo']);
   assert.match(nav, /x-show="isAdmin" type="button" :class="\{ on: view === 'clienti' \}" @click="apriClienti\(\)"/);
   assert.match(nav, /x-show="isAdmin" type="button" :class="\{ on: view === 'rete' \}" @click="apriRete\(\)"/);
   assert.match(nav, /x-show="!isAdmin" type="button" :class="\{ on: view === 'clienti' \}"/);

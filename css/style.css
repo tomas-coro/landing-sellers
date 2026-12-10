@@ -17467,3 +17467,90 @@ html[data-theme="dark"] .vendita-bar-prev{background:var(--card);color:var(--ink
 .vd-row.vd-sum{background:var(--lime);color:#111}
 .vd-row.vd-sum span{color:#111}
 .vd-row.vd-neg b{color:var(--danger)}
+
+
+/* ===== Nav vetro (stile WhatsApp iOS) e menu del "+" =====
+   Sotto i 1000 px la barra e' una pillola di vetro staccata dai bordi con una
+   capsula che scorre sulla voce attiva. Da 1000 px in su resta il binario laterale. */
+:root{
+  --vetro-bg:rgba(255,255,255,.52);
+  --vetro-bd:rgba(255,255,255,.75);
+  --vetro-sh:0 10px 30px rgba(20,20,10,.16),0 1px 0 rgba(255,255,255,.6) inset;
+  --vetro-cap:rgba(17,17,17,.10);
+  --vetro-cap-mv:rgba(255,255,255,.55);
+  --vetro-taglio:#e0ded6;
+  --vetro-testo:#161614;
+  --vetro-velo:rgba(17,17,17,.22);
+}
+html[data-theme="dark"]{
+  --vetro-bg:rgba(48,48,50,.74);
+  --vetro-bd:rgba(255,255,255,.13);
+  --vetro-sh:0 10px 30px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.12) inset;
+  --vetro-cap:rgba(0,0,0,.5);
+  --vetro-cap-mv:rgba(255,255,255,.16);
+  --vetro-taglio:#1d1d1e;
+  --vetro-testo:#fff;
+  --vetro-velo:rgba(0,0,0,.4);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  :root{--vetro-bg:rgba(251,250,246,.98)}
+  html[data-theme="dark"]{--vetro-bg:rgba(34,34,36,.98)}
+}
+
+.nav-cap{display:none}
+html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
+
+.plus-overlay{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;background:var(--vetro-velo);overscroll-behavior:contain;touch-action:none}
+.plus-menu{width:230px;padding:6px;border-radius:26px;background:var(--vetro-bg);border:1px solid var(--vetro-bd);box-shadow:var(--vetro-sh);color:var(--vetro-testo);
+  -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);transform-origin:50% 100%;animation:plusIn .3s cubic-bezier(.3,1.25,.4,1)}
+@keyframes plusIn{from{opacity:0;transform:scale(.55) translateY(10px)}to{opacity:1;transform:none}}
+.plus-voce{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;padding:8px 10px;border:0;background:transparent;border-radius:20px;color:inherit;font:700 15px var(--sans);text-align:left;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.plus-voce+.plus-voce{margin-top:2px}
+.plus-voce:active{background:var(--vetro-cap)}
+.plus-ic{width:36px;height:36px;flex:none;border-radius:50%;background:var(--vetro-cap);display:grid;place-items:center}
+.plus-ic-lime{background:var(--lime);color:#111}
+.plus-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media (max-width:999px){
+  :root{--mobile-tabbar-h:80px}
+
+  .plus-overlay{align-items:flex-end;padding-bottom:calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom) + 8px)}
+
+  html .mobile-tabbar.crm-tabbar{left:50%;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:min(calc(100% - 24px),440px);height:68px;min-height:0;padding:4px 12px;gap:0;display:flex;align-items:stretch;justify-content:stretch;
+    background:var(--vetro-bg);border:1px solid var(--vetro-bd);border-radius:34px;box-shadow:var(--vetro-sh);
+    -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7)}
+
+  .nav-cap{display:block;position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--vetro-cap);opacity:0;pointer-events:none;z-index:0}
+  .mobile-tabbar.nav-cap-on .nav-cap{opacity:1}
+  .mobile-tabbar.nav-cap-pronta .nav-cap{transition:left .38s cubic-bezier(.3,1.2,.4,1),width .38s cubic-bezier(.3,1.2,.4,1),background .2s}
+  .nav-cap.nav-cap-mv{background:var(--vetro-cap-mv)}
+
+  html[data-theme] .mobile-tabbar.crm-tabbar>button{flex:1 1 0;min-width:0;min-height:0;height:100%;margin:0;padding:0;gap:3px;border-radius:30px;background:transparent;
+    color:var(--vetro-testo);position:relative;z-index:1;-webkit-tap-highlight-color:transparent}
+  html[data-theme] .mobile-tabbar.crm-tabbar>button.on{color:var(--vetro-testo)}
+  html[data-theme] .mobile-tabbar.crm-tabbar>button:not(.mobile-tabbar-add)>span:last-child{font-size:12px;font-weight:600;line-height:1;color:inherit}
+  html[data-theme] .mobile-tabbar.crm-tabbar>button.mobile-tabbar-add{flex:0 0 64px;margin:0}
+
+  .mobile-tabbar.crm-tabbar>button>svg{width:26px;height:26px;stroke-linecap:round;stroke-linejoin:round;transition:fill .2s}
+  .mobile-tabbar.crm-tabbar>button.on>svg.f{fill:currentColor}
+  .mobile-tabbar.crm-tabbar>button.on>svg.f .o{fill:none}
+  .mobile-tabbar.crm-tabbar>button.on>svg.f .d{stroke:var(--vetro-taglio)}
+
+  html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{width:44px;height:44px;margin-top:-16px;border:0;background:var(--lime);color:#111;
+    box-shadow:0 10px 26px rgba(120,160,0,.35),0 1px 0 rgba(255,255,255,.55) inset!important}
+  .mobile-tabbar.crm-tabbar .mobile-add-circle svg{width:21px;height:21px;transition:transform .3s cubic-bezier(.3,1.25,.4,1)}
+  .mobile-tabbar.crm-tabbar .mobile-tabbar-add.aperto .mobile-add-circle svg{transform:rotate(135deg)}
+
+  html .mobile-tabbar.crm-tabbar .mobile-nav-avatar{width:26px;height:26px;border-width:1.6px;outline:2px solid transparent;outline-offset:2px;transition:outline-color .2s}
+  html .mobile-tabbar.crm-tabbar .mobile-profile-tab.on .mobile-nav-avatar{outline-color:currentColor}
+
+  html .mobile-tabbar.crm-tabbar .nav-bd{top:2px;left:calc(50% + 4px);min-width:19px;height:19px;padding:0 5px;border:0;background:var(--lime);color:#111;font:800 11.5px/1 var(--sans)}
+
+  .vendita-bar{width:min(calc(100% - 24px),440px);bottom:calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom) + 6px);border:1px solid var(--line);border-radius:26px;box-shadow:0 8px 24px rgba(20,20,10,.12)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .nav-cap,.mobile-tabbar .nav-cap,.mobile-tabbar.nav-cap-pronta .nav-cap,.mobile-tabbar.crm-tabbar>button>svg,.mobile-add-circle svg,.mobile-nav-avatar{transition:none!important}
+  .plus-menu{animation:none}
+}

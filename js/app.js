@@ -1486,6 +1486,7 @@ function appState() {
       window.__leAppInitDone = true;
 
       this.applicaTema(this.temaPreferenza);
+      this.avviaCapsulaNav();
 
       if (window.caches && caches.keys) {
         caches.keys().then((chiavi) => {
@@ -2443,6 +2444,58 @@ costiPerMotoreRataEconomia(
     .filter(costo => costo.importo > 0);
 },
 
+    avviaCapsulaNav() {
+      const nav = document.querySelector('.mobile-tabbar');
+      const capsula = nav && nav.querySelector('.nav-cap');
+      if (!capsula) return;
+
+      const sporgenza = 10;
+      let ultimaPosizione = '';
+      let inAttesa = false;
+
+      const posiziona = () => {
+        inAttesa = false;
+        const attivo = nav.querySelector('button.on:not(.mobile-tabbar-add)');
+        if (!attivo || attivo.offsetWidth === 0) {
+          nav.classList.remove('nav-cap-on', 'nav-cap-pronta');
+          ultimaPosizione = '';
+          return;
+        }
+
+        const larghezza = attivo.offsetWidth + sporgenza;
+        const sinistra = attivo.offsetLeft - sporgenza / 2;
+        const chiave = sinistra + '|' + larghezza;
+        if (chiave === ultimaPosizione) return;
+
+        const primaVolta = !nav.classList.contains('nav-cap-on');
+        capsula.style.left = sinistra + 'px';
+        capsula.style.width = larghezza + 'px';
+        ultimaPosizione = chiave;
+
+        if (primaVolta) {
+          nav.classList.add('nav-cap-on');
+          void nav.offsetWidth;
+          nav.classList.add('nav-cap-pronta');
+          return;
+        }
+
+        capsula.classList.add('nav-cap-mv');
+        clearTimeout(this._capsulaNavTimer);
+        this._capsulaNavTimer = setTimeout(() => capsula.classList.remove('nav-cap-mv'), 380);
+      };
+
+      const pianifica = () => {
+        if (inAttesa) return;
+        inAttesa = true;
+        requestAnimationFrame(posiziona);
+      };
+
+      new MutationObserver(pianifica).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+      if (window.ResizeObserver) new ResizeObserver(pianifica).observe(nav);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(pianifica);
+      pianifica();
+    },
+
     navVisibile() {
       return !!this.sessione && [
         'lista',
@@ -2483,7 +2536,7 @@ costiPerMotoreRataEconomia(
 
       const target = event.target;
       if (target.closest(
-        '.economy-modal-overlay, .quick-action-overlay, .modal-overlay, .mobile-tabbar, input, textarea, select, [contenteditable="true"]'
+        '.economy-modal-overlay, .quick-action-overlay, .plus-overlay, .modal-overlay, .mobile-tabbar, input, textarea, select, [contenteditable="true"]'
       )) return;
 
       const touch = event.touches[0];
