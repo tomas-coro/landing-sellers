@@ -960,6 +960,7 @@ function appState() {
     // Registra vendita a passi: 1 Cliente, 2 Vendita, 3 Costi, 4 Ripartizione,
     // 5 Pagamento, 6 Riepilogo. Vale solo con modalitaEconomia === 'vendita'.
     passoVendita: 1,
+    sezioneVendita: 'pacchetto',
     dettaglioVenditaAperto: false,
     swipePassoX: null,
     swipePassoY: null,

@@ -2572,77 +2572,29 @@
             </div>
           </div>
 
-          <div class="sale-live-price">
-            <div class="sale-live-price-main">
-              <span>PREZZO CONFIGURATO</span>
-
+          <div class="vs-top">
+            <div class="vs-top-canone">
+              <span>Canone</span>
               <strong>
-                <span
-                  x-text="formattaEuroEconomia(
-                    prezzoRicorrenteScontatoVendita()
-                  )">
-                </span>
-
-                <small
-                  x-text="venditaEconomicaForm.configurazioneCommerciale.formula === 'annuale'
-                    ? '/anno'
-                    : '/mese'">
-                </small>
+                <span x-text="formattaEuroEconomia(prezzoRicorrenteScontatoVendita())"></span>
+                <small x-text="venditaEconomicaForm.configurazioneCommerciale.formula === 'annuale' ? '/anno' : '/mese'"></small>
               </strong>
             </div>
-
-            <div class="sale-live-price-meta">
-              <div class="sale-live-price-pack" x-data="{ aperto: false }" :class="{ 'is-open': aperto }">
-                <span>Pacchetto</span>
-                <strong x-text="nomePacchettoVendita()"></strong>
-                <button
-                  type="button"
-                  class="sale-live-price-more"
-                  x-show="nomePacchettoVendita().length > 42"
-                  :aria-expanded="aperto"
-                  @click="aperto = !aperto"
-                  x-text="aperto ? 'Riduci' : 'Leggi di più'">
-                </button>
-              </div>
-
-              <div>
-                <span>Upgrade</span>
-                <strong
-                  x-text="formattaEuroEconomia(
-                    venditaEconomicaForm.configurazioneCommerciale.formula === 'annuale'
-                      ? prezzoUpgradeMensileVendita() * 12
-                      : prezzoUpgradeMensileVendita()
-                  )">
-                </strong>
-              </div>
-
-              <div>
-                <span>Extra</span>
-                <strong
-                  x-text="formattaEuroEconomia(totaleExtraVendita())">
-                </strong>
-              </div>
-
-              <div>
-                <span>Valore contratto</span>
-                <strong
-                  x-text="formattaEuroEconomia(
-                    valoreCanoneContrattoVendita()
-                  )">
-                </strong>
-              </div>
-
-              <div>
-                <span>Totale vendita</span>
-                <strong
-                  x-text="formattaEuroEconomia(
-                    valoreTotaleContrattoStimatoVendita()
-                  )">
-                </strong>
-              </div>
+            <div class="vs-top-sconto" x-show="scontoAttivoTestoVendita()">
+              <span>Sconto attivo</span>
+              <strong x-text="scontoAttivoTestoVendita()"></strong>
             </div>
           </div>
 
+          <div class="vs-elenco">
+
+          <div class="vs-sez" :class="{ open: sezioneVendita === 'pacchetto', mod: sezioneVenditaModificata('pacchetto') }">
+            <button type="button" class="vs-sez-head" :aria-expanded="sezioneVendita === 'pacchetto'" @click="apriSezioneVendita('pacchetto')">
+              <span class="vs-sez-titolo">Pacchetto<i class="vs-sez-dot" x-show="sezioneVenditaModificata('pacchetto')"></i></span>
+              <span class="vs-sez-riass" x-text="riassuntoSezioneVendita('pacchetto')"></span>
+              <svg class="vs-sez-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="vs-sez-body" x-show="sezioneVendita === 'pacchetto'">
           <div class="sale-builder-section">
             <label class="sale-builder-label">Formula</label>
 
@@ -2669,6 +2621,16 @@
             </div>
           </div>
 
+            </div>
+          </div>
+
+          <div class="vs-sez" :class="{ open: sezioneVendita === 'extra', mod: sezioneVenditaModificata('extra') }">
+            <button type="button" class="vs-sez-head" :aria-expanded="sezioneVendita === 'extra'" @click="apriSezioneVendita('extra')">
+              <span class="vs-sez-titolo">Extra<i class="vs-sez-dot" x-show="sezioneVenditaModificata('extra')"></i></span>
+              <span class="vs-sez-riass" x-text="riassuntoSezioneVendita('extra')"></span>
+              <svg class="vs-sez-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="vs-sez-body" x-show="sezioneVendita === 'extra'">
           <div class="sale-builder-section">
             <label class="sale-builder-label">Servizi extra</label>
 
@@ -2758,9 +2720,43 @@
             </div>
           </div>
 
+            <label
+              class="sale-security-row"
+              :class="{ selected: venditaEconomicaForm.configurazioneCommerciale.pacchetto_sicurezza }">
 
-          <div class="sale-commercial-panel">
+              <input
+                type="checkbox"
+                x-model="venditaEconomicaForm.configurazioneCommerciale.pacchetto_sicurezza"
+                @change="aggiornaConfigurazioneVendita()">
 
+              <span class="sale-security-check">
+                <span
+                  x-show="venditaEconomicaForm.configurazioneCommerciale.pacchetto_sicurezza">
+                  ✓
+                </span>
+              </span>
+
+              <span class="sale-security-copy">
+                <strong>Pacchetto sicurezza</strong>
+                <small>Conservazione garantita per 12 mesi</small>
+              </span>
+
+              <strong class="sale-security-price">
+                +100 €
+              </strong>
+
+            </label>
+
+            </div>
+          </div>
+
+          <div class="vs-sez" :class="{ open: sezioneVendita === 'contratto', mod: sezioneVenditaModificata('contratto') }">
+            <button type="button" class="vs-sez-head" :aria-expanded="sezioneVendita === 'contratto'" @click="apriSezioneVendita('contratto')">
+              <span class="vs-sez-titolo">Contratto<i class="vs-sez-dot" x-show="sezioneVenditaModificata('contratto')"></i></span>
+              <span class="vs-sez-riass" x-text="riassuntoSezioneVendita('contratto')"></span>
+              <svg class="vs-sez-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="vs-sez-body" x-show="sezioneVendita === 'contratto'">
             <div class="sale-commercial-primary">
 
               <div class="sale-control-card sale-control-duration">
@@ -2820,7 +2816,28 @@
 
             </div>
 
+            <div class="sale-control-card sale-control-name">
+              <div class="sale-control-copy">
+                <span>CONTRATTO</span>
+                <strong>Nome vendita</strong>
+              </div>
+              <input
+                type="text"
+                maxlength="80"
+                placeholder="Es. Sito shop - dominio.it (facoltativo)"
+                x-model="venditaEconomicaForm.configurazioneCommerciale.nome_vendita">
+            </div>
 
+            </div>
+          </div>
+
+          <div class="vs-sez" :class="{ open: sezioneVendita === 'dominio', mod: sezioneVenditaModificata('dominio') }">
+            <button type="button" class="vs-sez-head" :aria-expanded="sezioneVendita === 'dominio'" @click="apriSezioneVendita('dominio')">
+              <span class="vs-sez-titolo">Dominio e posta<i class="vs-sez-dot" x-show="sezioneVenditaModificata('dominio')"></i></span>
+              <span class="vs-sez-riass" x-text="riassuntoSezioneVendita('dominio')"></span>
+              <svg class="vs-sez-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="vs-sez-body" x-show="sezioneVendita === 'dominio'">
             <div class="sale-domain-card">
 
               <div class="sale-domain-head">
@@ -2973,20 +2990,16 @@
 
             </div>
 
-
-            <div class="sale-control-card sale-control-name">
-              <div class="sale-control-copy">
-                <span>CONTRATTO</span>
-                <strong>Nome vendita</strong>
-              </div>
-              <input
-                type="text"
-                maxlength="80"
-                placeholder="Es. Sito shop - dominio.it (facoltativo)"
-                x-model="venditaEconomicaForm.configurazioneCommerciale.nome_vendita">
             </div>
+          </div>
 
-
+          <div class="vs-sez" :class="{ open: sezioneVendita === 'sconto', mod: sezioneVenditaModificata('sconto') }">
+            <button type="button" class="vs-sez-head" :aria-expanded="sezioneVendita === 'sconto'" @click="apriSezioneVendita('sconto')">
+              <span class="vs-sez-titolo">Sconto<i class="vs-sez-dot" x-show="sezioneVenditaModificata('sconto')"></i></span>
+              <span class="vs-sez-riass" x-text="riassuntoSezioneVendita('sconto')"></span>
+              <svg class="vs-sez-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="vs-sez-body" x-show="sezioneVendita === 'sconto'">
             <div class="sale-control-card sale-control-discount">
               <div class="sale-control-copy">
                 <span>CONDIZIONI</span>
@@ -3064,35 +3077,11 @@
               </div>
             </div>
 
-
-            <label
-              class="sale-security-row"
-              :class="{ selected: venditaEconomicaForm.configurazioneCommerciale.pacchetto_sicurezza }">
-
-              <input
-                type="checkbox"
-                x-model="venditaEconomicaForm.configurazioneCommerciale.pacchetto_sicurezza"
-                @change="aggiornaConfigurazioneVendita()">
-
-              <span class="sale-security-check">
-                <span
-                  x-show="venditaEconomicaForm.configurazioneCommerciale.pacchetto_sicurezza">
-                  ✓
-                </span>
-              </span>
-
-              <span class="sale-security-copy">
-                <strong>Pacchetto sicurezza</strong>
-                <small>Conservazione garantita per 12 mesi</small>
-              </span>
-
-              <strong class="sale-security-price">
-                +100 €
-              </strong>
-
-            </label>
+            </div>
+          </div>
 
           </div>
+
 
         </section>
 
@@ -6705,7 +6694,10 @@
         <button
           type="button"
           class="vendita-bar-tot"
-          :disabled="!clienteEconomiaSelezionato"
+          :class="{ nascosto: passoVendita === 1 }"
+          :disabled="!clienteEconomiaSelezionato || passoVendita === 1"
+          :aria-hidden="passoVendita === 1 ? 'true' : null"
+          :tabindex="passoVendita === 1 ? -1 : null"
           @click="apriDettaglioVendita()"
           aria-label="Apri il dettaglio del totale">
           <small>Totale</small>
@@ -6717,7 +6709,7 @@
           type="button"
           class="vendita-bar-cta"
           :class="{ final: passoVendita === 6 }"
-          :disabled="salvandoVenditaEconomica"
+          :disabled="salvandoVenditaEconomica || (passoVendita === 1 && !clienteEconomiaSelezionato)"
           @click="avantiVendita()"
           x-text="passoVendita < 6
             ? 'Avanti'
@@ -8283,7 +8275,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=247', {
+      navigator.serviceWorker.register('./service-worker.js?v=248', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

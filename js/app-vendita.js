@@ -518,6 +518,70 @@
       );
     },
 
+    // ---- Passo Vendita a sezioni (mockup 43): solo cosa si vede, nessun calcolo ----
+    apriSezioneVendita(id) {
+      this.sezioneVendita = this.sezioneVendita === id ? '' : id;
+    },
+
+    sezioneVenditaModificata(id) {
+      const cfg = this.configurazioneVendita();
+      if (!cfg) return false;
+
+      if (id === 'pacchetto') return cfg.formula !== 'mensile';
+      if (id === 'extra') {
+        return (cfg.upgrade || []).length > 0 ||
+          Number(cfg.pagine_extra) > 0 ||
+          Number(cfg.lingue_extra) > 0 ||
+          !!cfg.pacchetto_sicurezza;
+      }
+      if (id === 'contratto') {
+        return Number(cfg.durata_contratto_anni) !== 1 ||
+          !!cfg.data_attivazione ||
+          !!String(cfg.nome_vendita || '').trim();
+      }
+      if (id === 'dominio') return cfg.cliente_ha_dominio === false;
+      if (id === 'sconto') return !!cfg.sconto_tipo && Number(cfg.sconto_valore) > 0;
+      return false;
+    },
+
+    scontoAttivoTestoVendita() {
+      const cfg = this.configurazioneVendita();
+      if (!cfg || !cfg.sconto_tipo || !(Number(cfg.sconto_valore) > 0)) return '';
+
+      const valore = Number(cfg.sconto_valore);
+      if (cfg.sconto_tipo === 'percentuale') return '-' + valore + '%';
+      if (cfg.sconto_tipo === 'fisso') return '-' + this.formattaEuro(valore);
+      return 'Prezzo concordato ' + this.formattaEuro(valore);
+    },
+
+    riassuntoSezioneVendita(id) {
+      const cfg = this.configurazioneVendita();
+      if (!cfg) return '';
+
+      if (id === 'pacchetto') {
+        return cfg.formula === 'annuale' ? 'Start annuale' : 'Start mensile';
+      }
+      if (id === 'extra') {
+        const n = (cfg.upgrade || []).length +
+          (Number(cfg.pagine_extra) > 0 ? 1 : 0) +
+          (Number(cfg.lingue_extra) > 0 ? 1 : 0) +
+          (cfg.pacchetto_sicurezza ? 1 : 0);
+        return n === 0 ? 'Nessuno' : n + (n === 1 ? ' scelto' : ' scelti');
+      }
+      if (id === 'contratto') {
+        const anni = Number(cfg.durata_contratto_anni) || 1;
+        return anni + (anni === 1 ? ' anno' : ' anni') +
+          (cfg.data_attivazione ? ' · dal ' + cfg.data_attivazione.split('-').reverse().join('/') : '');
+      }
+      if (id === 'dominio') {
+        if (cfg.cliente_ha_dominio !== false) return 'Già presente';
+        const n = (Number(cfg.dominio_it) || 0) + (Number(cfg.dominio_com) || 0) + (Number(cfg.email_5_caselle) || 0);
+        return n > 0 ? 'Da acquistare · ' + n + (n === 1 ? ' voce' : ' voci') : 'Da acquistare';
+      }
+      if (id === 'sconto') return this.scontoAttivoTestoVendita() || 'Nessuno';
+      return '';
+    },
+
     aggiornaConfigurazioneVendita() {
       const cfg = this.configurazioneVendita();
 

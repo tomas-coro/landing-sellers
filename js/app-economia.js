@@ -457,6 +457,7 @@
       this.venditaEconomicaForm = formVenditaEconomicaVuoto();
       this.modalitaEconomia = modalita;
       this.passoVendita = 1;
+      this.sezioneVendita = 'pacchetto';
       this.dettaglioVenditaAperto = false;
       this.venditaInSostituzioneId = null;
       this.venditaEconomicaAttiva = null;
