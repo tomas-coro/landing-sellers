@@ -17523,6 +17523,11 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 
   .nav-cap{display:block;position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--vetro-cap);opacity:0;pointer-events:none;z-index:0}
   .mobile-tabbar.nav-cap-on .nav-cap{opacity:1}
+  .mobile-tabbar.crm-tabbar{touch-action:none}
+  .mobile-tabbar.nav-cap-drag .nav-cap{transition:none!important;background:var(--vetro-cap-mv)}
+  .mobile-tabbar.nav-cap-drag.crm-tabbar>button.on:not(.nav-drag-sel)>svg.f{fill:none}
+  .mobile-tabbar.crm-tabbar>button.nav-drag-sel>svg.f{fill:currentColor}
+  .mobile-tabbar.crm-tabbar>button.nav-drag-sel>svg.f .o{fill:none}
   .mobile-tabbar.nav-cap-pronta .nav-cap{transition:left .38s cubic-bezier(.3,1.2,.4,1),width .38s cubic-bezier(.3,1.2,.4,1),background .2s}
   .nav-cap.nav-cap-mv{background:var(--vetro-cap-mv)}
 

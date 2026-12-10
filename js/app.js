@@ -1295,6 +1295,13 @@ function appState() {
         const stato = event.state;
         if (!stato?.le) return;
 
+        // Schermata di partenza (nessuna precedente nella pila, ad esempio dopo un tocco
+        // sulla barra): il gesto indietro del browser non deve risalire la cronologia.
+        if (this.pilaNavigazione.length < 2 && !this.historyRipristino) {
+          history.pushState(this.statoHistoryCorrente(), '', location.href);
+          return;
+        }
+
         if (!(await this.confermaUscitaFormCliente())) {
           const corrente = this.statoHistoryCorrente();
 
@@ -2455,8 +2462,8 @@ costiPerMotoreRataEconomia(
 
       const posiziona = () => {
         inAttesa = false;
-        const attivo = nav.querySelector('button.on:not(.mobile-tabbar-add)');
-        if (!attivo || attivo.offsetWidth === 0) {
+        const attivo = [...nav.querySelectorAll('button.on:not(.mobile-tabbar-add)')].find(b => b.offsetWidth > 0);
+        if (!attivo) {
           nav.classList.remove('nav-cap-on', 'nav-cap-pronta');
           ultimaPosizione = '';
           return;
@@ -2489,6 +2496,90 @@ costiPerMotoreRataEconomia(
         inAttesa = true;
         requestAnimationFrame(posiziona);
       };
+
+      let trascinamento = null;
+      let soppressaClick = false;
+
+      const vociNav = () => [...nav.querySelectorAll(':scope > button:not(.mobile-tabbar-add)')].filter(b => b.offsetWidth > 0);
+
+      const voceVicina = (x) => {
+        let migliore = null;
+        let distanza = Infinity;
+        vociNav().forEach(b => {
+          const d = Math.abs(b.offsetLeft + b.offsetWidth / 2 - x);
+          if (d < distanza) { distanza = d; migliore = b; }
+        });
+        return migliore;
+      };
+
+      const finisciTrascinamento = (conferma) => {
+        const t = trascinamento;
+        trascinamento = null;
+        if (!t) return;
+        if (t.attivo) {
+          try { nav.releasePointerCapture(t.id); } catch (errore) { /* gia rilasciato */ }
+          nav.classList.remove('nav-cap-drag');
+          nav.querySelectorAll('.nav-drag-sel').forEach(b => b.classList.remove('nav-drag-sel'));
+          const scelta = conferma ? t.scelta : null;
+          const attivo = vociNav().find(b => b.classList.contains('on'));
+          const arrivo = scelta || attivo;
+          if (arrivo) {
+            capsula.style.left = (arrivo.offsetLeft - sporgenza / 2) + 'px';
+            capsula.style.width = (arrivo.offsetWidth + sporgenza) + 'px';
+          }
+          if (scelta && scelta !== attivo) scelta.click();
+          soppressaClick = true;
+          setTimeout(() => { soppressaClick = false; }, 350);
+          clearTimeout(this._capsulaNavRiallinea);
+          this._capsulaNavRiallinea = setTimeout(() => { ultimaPosizione = ''; pianifica(); }, 450);
+        }
+      };
+
+      nav.addEventListener('pointerdown', (e) => {
+        if (e.button > 0 || e.target.closest('.mobile-tabbar-add')) return;
+        trascinamento = { id: e.pointerId, x: e.clientX, y: e.clientY, attivo: false, scelta: null };
+      });
+
+      nav.addEventListener('pointermove', (e) => {
+        const t = trascinamento;
+        if (!t || e.pointerId !== t.id) return;
+        const dx = e.clientX - t.x;
+        const dy = e.clientY - t.y;
+
+        if (!t.attivo) {
+          if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+          if (!nav.classList.contains('nav-cap-on')) { trascinamento = null; return; }
+          t.attivo = true;
+          this.terminaPressioneProfilo();
+          nav.setPointerCapture(t.id);
+          nav.classList.add('nav-cap-drag');
+        }
+
+        const x = e.clientX - nav.getBoundingClientRect().left;
+        const voci = vociNav();
+        const primo = voci[0];
+        const ultimo = voci[voci.length - 1];
+        if (!primo) return;
+        const larghezza = parseFloat(capsula.style.width) || primo.offsetWidth + sporgenza;
+        const min = primo.offsetLeft - sporgenza / 2;
+        const max = ultimo.offsetLeft + ultimo.offsetWidth + sporgenza / 2 - larghezza;
+        capsula.style.left = Math.max(min, Math.min(max, x - larghezza / 2)) + 'px';
+
+        const scelta = voceVicina(x);
+        if (scelta !== t.scelta) {
+          nav.querySelectorAll('.nav-drag-sel').forEach(b => b.classList.remove('nav-drag-sel'));
+          if (scelta) scelta.classList.add('nav-drag-sel');
+          t.scelta = scelta;
+        }
+      });
+
+      nav.addEventListener('pointerup', () => finisciTrascinamento(true));
+      nav.addEventListener('pointercancel', () => finisciTrascinamento(false));
+      nav.addEventListener('click', (e) => {
+        if (!soppressaClick) return;
+        e.stopPropagation();
+        e.preventDefault();
+      }, true);
 
       new MutationObserver(pianifica).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
       if (window.ResizeObserver) new ResizeObserver(pianifica).observe(nav);

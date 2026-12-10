@@ -63,5 +63,5 @@ test('la capsula viene avviata in init e lo swipe-back ignora il nuovo overlay',
 });
 
 test('il service worker e stato aggiornato alla versione della nav in vetro', () => {
-  assert.match(sw, /venditori-le-shell-v246/);
+  assert.match(sw, /venditori-le-shell-v247/);
 });
