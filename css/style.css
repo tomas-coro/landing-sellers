@@ -16855,6 +16855,14 @@ html[data-theme="dark"] .scheda-vendita-cta{color:#111;border-color:var(--lime-d
 @media (hover:hover){.scheda-vendita-cta:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #111}}
 @media (prefers-reduced-motion:reduce){.scheda-vendita-cta{transition:none}}
 
+.scheda-vendita-nuova{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;margin:0 0 12px;border:2px solid #111;border-radius:14px;background:transparent;color:#111;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.scheda-vendita-nuova svg{width:18px;height:18px;flex:none}
+.scheda-vendita-nuova small{font-size:12px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.scheda-vendita-nuova:active{background:rgba(17,17,17,.06)}
+.scheda-vendita-nuova.is-sola{background:var(--lime);box-shadow:3px 3px 0 #111}
+html[data-theme="dark"] .scheda-vendita-nuova{color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] .scheda-vendita-nuova.is-sola{color:#111;border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+
 /* --- Home admin: hero venduto azienda (mockup 17, variante +) --- */
 .admin-home-heading>span{text-transform:uppercase}
 .admin-hero{

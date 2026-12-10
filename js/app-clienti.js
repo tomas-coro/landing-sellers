@@ -380,6 +380,11 @@
 
     // Cosa fare per questo cliente: stessa scadenza che usa la lista per
     // metterlo "in ritardo", piu' l'azione scritta dal venditore.
+    residuoSchedaCliente() {
+      const s = this.schedaClienteCompleta(this.clienteSelezionato());
+      return Math.max(0, (Number(s?.totalePagamento) || 0) - (Number(s?.incassato) || 0));
+    },
+
     daFareScheda() {
       const cliente = this.clienteSelezionato();
       if (!cliente) return [];
