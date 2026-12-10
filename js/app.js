@@ -853,6 +853,7 @@ function appState() {
     paginaClienti: 1,
     clientiPerPagina: 20,
     mostraTuttiClientiHome: false,
+    clienteHomeAperto: null,
     viewPrecedenteScheda: 'lista',
     viewPrecedenteRicerca: 'lista',
 

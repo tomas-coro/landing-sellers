@@ -332,6 +332,47 @@
       return this.clienti.filter(c => !ids || ids.has(c.venditore_id));
     },
 
+    // --- Home: elenco "Ultimi clienti" con riga che si apre ---
+    tappaHomeCliente(cliente) {
+      return tappaCliente(cliente);
+    },
+
+    tappeHome() {
+      return TAPPE.filter(t => t.n <= 5);
+    },
+
+    apriRigaHomeCliente(clienteId) {
+      this.clienteHomeAperto = this.clienteHomeAperto === clienteId ? null : clienteId;
+    },
+
+    // Prossima scadenza in una frase corta: "Contatto 04/11", "Rata 150 €".
+    prossimaHomeCliente(cliente) {
+      const scheda = this.schedaClienteCompleta(cliente);
+      const scadenza = scheda.prossimaScadenza;
+      if (!scadenza) return { testo: 'Nessuna', ritardo: false };
+      const data = dataBreve(scadenza.data);
+      const nome = scadenza.tipo === 'rata' ? scheda.prossimaScadenzaLabel
+        : scadenza.tipo === 'rinnovo' ? 'Rinnovo'
+        : 'Contatto';
+      return { testo: data ? nome + ' ' + data : nome, ritardo: scheda.prossimaScadenzaInRitardo };
+    },
+
+    // Valore e pagato per la riga chiusa: senza decimali.
+    valoreHomeCliente(cliente) {
+      const scheda = this.schedaClienteCompleta(cliente);
+      const totale = scheda.totalePagamento > 0 ? scheda.totalePagamento : scheda.valoreAnnuale;
+      return totale > 0 ? euroIntero(totale) : '';
+    },
+
+    euroHome(valore) {
+      return euroIntero(valore);
+    },
+
+    pagatoHomeCliente(cliente) {
+      const scheda = this.schedaClienteCompleta(cliente);
+      return scheda.totalePagamento > 0 ? euroIntero(scheda.incassato) + ' pagati' : '';
+    },
+
     // --- Scheda cliente: percorso principale a 5 tappe ---
     tappaSchedaCliente() {
       return tappaCliente(this.clienteSelezionato());

@@ -1,5 +1,5 @@
 // service-worker.js
-const CACHE_NAME = 'venditori-le-shell-v240';
+const CACHE_NAME = 'venditori-le-shell-v241';
 
 const APP_SHELL = [
   './',
