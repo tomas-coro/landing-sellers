@@ -7253,6 +7253,7 @@
           <path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/>
           <path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.6 3 2.4 3 5.2"/>
         </svg>
+        <i class="nav-bd nav-bd-late" x-show="clientiInRitardoNav() > 0" x-text="etichettaPallinoNav(clientiInRitardoNav())" :aria-label="clientiInRitardoNav() + ' in ritardo'"></i>
         <span>Clienti</span>
       </button>
 
@@ -7271,6 +7272,7 @@
           <rect x="3" y="5" width="18" height="16" rx="2"/>
           <path d="M8 3v4M16 3v4M3 10h18"/>
         </svg>
+        <i class="nav-bd nav-bd-due" x-show="agendaDaFareNav() > 0" x-text="etichettaPallinoNav(agendaDaFareNav())" :aria-label="agendaDaFareNav() + ' da fare'"></i>
         <span>Agenda</span>
       </button>
 
@@ -7294,6 +7296,7 @@
           <path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/>
           <path d="M16 5.2a3 3 0 0 1 0 5.6M18 14.8c1.8.6 3 2.4 3 5.2"/>
         </svg>
+        <i class="nav-bd nav-bd-late" x-show="clientiInRitardoNav() > 0" x-text="etichettaPallinoNav(clientiInRitardoNav())" :aria-label="clientiInRitardoNav() + ' in ritardo'"></i>
         <span>Clienti</span>
       </button>
 
@@ -8108,7 +8111,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=242', {
+      navigator.serviceWorker.register('./service-worker.js?v=243', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

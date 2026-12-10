@@ -380,6 +380,14 @@
 
     // Cosa fare per questo cliente: stessa scadenza che usa la lista per
     // metterlo "in ritardo", piu' l'azione scritta dal venditore.
+    clientiInRitardoNav() {
+      return this.clientiRighe().filter(r => r.ritardo).length;
+    },
+
+    etichettaPallinoNav(n) {
+      return n > 9 ? '9+' : String(n);
+    },
+
     residuoSchedaCliente() {
       const s = this.schedaClienteCompleta(this.clienteSelezionato());
       return Math.max(0, (Number(s?.totalePagamento) || 0) - (Number(s?.incassato) || 0));

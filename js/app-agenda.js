@@ -10,6 +10,13 @@
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   return {
+    agendaDaFareNav() {
+      const oggi = this.dataISOOggi();
+      return this.eventiAgenda().filter(evento =>
+        ['contatto', 'mancante', 'rata', 'rinnovo'].includes(evento.tipo) && evento.data <= oggi
+      ).length;
+    },
+
     eventiOggiHome() {
       const oggi = this.dataISOOggi();
       const limite = this.aggiungiGiorniISO(oggi, 7);
