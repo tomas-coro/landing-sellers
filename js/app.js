@@ -957,6 +957,12 @@ function appState() {
     // CRM economico / vendite
     venditaEconomicaForm: formVenditaEconomicaVuoto(),
     modalitaEconomia: 'vendita',
+    // Registra vendita a passi: 1 Cliente, 2 Vendita, 3 Costi, 4 Ripartizione,
+    // 5 Pagamento, 6 Riepilogo. Vale solo con modalitaEconomia === 'vendita'.
+    passoVendita: 1,
+    dettaglioVenditaAperto: false,
+    swipePassoX: null,
+    swipePassoY: null,
     venditaEconomicaAttiva: null,
     economiaFormSnapshot: null,
 
@@ -2465,10 +2471,15 @@ costiPerMotoreRataEconomia(
       // lo swipe-back non deve intercettare il tocco: bloccava scroll, tap e chiusura del popup.
       if (
         this.anagraficaEconomiaAperta ||
+        this.dettaglioVenditaAperto ||
         this.menuAzioneAperto ||
         this.clienteAzioniRapideId ||
         this.confermaEliminazione
       ) return;
+
+      // Registra vendita dal passo 2 in poi: lo swipe orizzontale cambia passo
+      // (vedi fineSwipePassoVendita), non torna alla schermata precedente.
+      if (this.view === 'economia' && this.modalitaEconomia === 'vendita' && this.passoVendita > 1) return;
 
       const target = event.target;
       if (target.closest(

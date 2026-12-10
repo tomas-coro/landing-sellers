@@ -26,7 +26,231 @@
     mostraErroreEconomia(messaggio, titolo = 'Vendita non salvata') {
       this.erroreEconomia = messaggio;
       this.mostraToast('error', titolo, messaggio);
+
+      if (this.modalitaEconomia === 'vendita') {
+        const passo = this.passoPerErroreVendita(messaggio);
+        if (passo) this.passoVendita = passo;
+      }
+
       this.scorriEconomiaA('#errore-economia');
+    },
+
+    // ---- Registra vendita a passi (mockup 43) ----
+    // Cambia solo cosa si vede: nessun calcolo e nessuna regola economica.
+    // Il passo vale solo con modalitaEconomia === 'vendita': l'incasso resta com'e.
+
+    passiVendita() {
+      return ['Cliente', 'Vendita', 'Costi', 'Ripartizione', 'Pagamento', 'Riepilogo'];
+    },
+
+    inPassoVendita(numero) {
+      return this.modalitaEconomia !== 'vendita' || this.passoVendita === numero;
+    },
+
+    // Quale passo mostrare per un messaggio di validaVenditaEconomica.
+    // Il test test/registra-vendita-passi.test.js controlla che ogni messaggio
+    // di quella funzione abbia un passo: un messaggio nuovo non resta orfano.
+    passoPerErroreVendita(messaggio) {
+      const testo = String(messaggio || '');
+      if (/importo della vendita/i.test(testo)) return 2;
+      if (/cliente/i.test(testo)) return 1;
+      if (/partecipant|effettuato la vendita|fatturata da/i.test(testo)) return 4;
+      if (/\brat[ae]\b|pagamento iniziale|metodo di pagamento|incassato/i.test(testo)) return 5;
+      return null;
+    },
+
+    esitoSwipePassoVendita(dx, dy) {
+      const x = Math.abs(Number(dx) || 0);
+      const y = Math.abs(Number(dy) || 0);
+      if (x < 70 || y > x * 0.6) return null;
+      return dx < 0 ? 'avanti' : 'indietro';
+    },
+
+    vaiAlPassoVendita(numero) {
+      const passo = Math.max(1, Math.min(6, Number(numero) || 1));
+
+      if (passo > 1 && !this.clienteEconomiaSelezionato) {
+        this.passoVendita = 1;
+        this.mostraErroreEconomia('Seleziona un cliente.', 'Completa i dati');
+        return;
+      }
+
+      this.erroreEconomia = '';
+      this.passoVendita = passo;
+
+      const inAlto = () => globalThis.window?.scrollTo?.({ top: 0, behavior: 'auto' });
+      if (typeof this.$nextTick === 'function') this.$nextTick(inAlto);
+      else inAlto();
+    },
+
+    avantiVendita() {
+      if (this.passoVendita < 6) {
+        this.vaiAlPassoVendita(this.passoVendita + 1);
+        return;
+      }
+      return this.salvaEconomia();
+    },
+
+    indietroVendita() {
+      if (this.passoVendita > 1) this.vaiAlPassoVendita(this.passoVendita - 1);
+    },
+
+    inizioSwipePassoVendita(evento) {
+      this.swipePassoX = null;
+      this.swipePassoY = null;
+
+      if (
+        this.modalitaEconomia !== 'vendita' ||
+        this.dettaglioVenditaAperto ||
+        evento.touches?.length !== 1
+      ) return;
+
+      if (evento.target?.closest?.(
+        'input, textarea, select, [contenteditable="true"], .vendita-no-swipe'
+      )) return;
+
+      this.swipePassoX = evento.touches[0].clientX;
+      this.swipePassoY = evento.touches[0].clientY;
+    },
+
+    fineSwipePassoVendita(evento) {
+      if (this.swipePassoX == null) return;
+
+      const tocco = evento.changedTouches?.[0];
+      const dx = tocco ? tocco.clientX - this.swipePassoX : 0;
+      const dy = tocco ? tocco.clientY - this.swipePassoY : 0;
+      this.swipePassoX = null;
+      this.swipePassoY = null;
+
+      const esito = this.esitoSwipePassoVendita(dx, dy);
+      if (esito === 'avanti' && this.passoVendita < 6) {
+        this.vaiAlPassoVendita(this.passoVendita + 1);
+      } else if (esito === 'indietro' && this.passoVendita > 1) {
+        this.vaiAlPassoVendita(this.passoVendita - 1);
+      }
+    },
+
+    // Dati del pop-up "Dettaglio vendita": solo metodi gia esistenti, nessun
+    // calcolo nuovo. Sette blocchi, nell'ordine del mockup 43.
+    dettaglioVendita() {
+      const cfg = this.configurazioneVendita();
+      const catalogo = this.catalogoPrezzi();
+      const form = this.venditaEconomicaForm;
+      const formula = catalogo.formule[cfg.formula] || catalogo.formule.mensile;
+      const annuale = formula.id === 'annuale';
+      const moltiplicatore = annuale ? 12 : 1;
+      const durata = Math.max(1, Math.min(4, Number(cfg.durata_contratto_anni) || 1));
+      const lordo = this.prezzoLordoRicorrenteVendita();
+      const scontato = this.prezzoRicorrenteScontatoVendita();
+      const anniScontati = this.anniScontoEffettiviVendita();
+      const periodi = cfg.periodicita_contratto === 'annuale' ? 1 : 12;
+      const canoneContratto = this.valoreCanoneContrattoVendita();
+
+      const listino = [{ etichetta: formula.nome, importo: Number(formula.prezzoBase) || 0 }];
+      (catalogo.upgrade || [])
+        .filter(u => (cfg.upgrade || []).includes(u.id))
+        .forEach(u => listino.push({
+          etichetta: u.nome,
+          importo: (Number(u.prezzoMensile) || 0) * moltiplicatore
+        }));
+      const pagine = Number(cfg.pagine_extra) || 0;
+      if (pagine > 0) {
+        listino.push({
+          etichetta: `Pagine extra x${pagine}`,
+          importo: pagine * (Number(catalogo.paginaExtra.prezzoMensile) || 0) * moltiplicatore
+        });
+      }
+      const lingue = Number(cfg.lingue_extra) || 0;
+      if (lingue > 0) {
+        listino.push({
+          etichetta: `Multilingua x${lingue}`,
+          importo:
+            lingue *
+            (Number(catalogo.multilingua.prezzoMensilePerLingua) || 0) *
+            moltiplicatore
+        });
+      }
+
+      const valoreSconto = Number(cfg.sconto_valore) || 0;
+      const scontoAttivo = !!cfg.sconto_tipo && valoreSconto > 0;
+      const scontoAutomatico =
+        scontoAttivo &&
+        (this.scontoAutomaticoApplicato || 0) > 0 &&
+        cfg.sconto_tipo === 'percentuale' &&
+        valoreSconto === this.scontoAutomaticoApplicato &&
+        cfg.sconto_durata_anni == null;
+      const tipoSconto = {
+        percentuale: `${valoreSconto}%`,
+        fisso: `-${this.formattaEuroEconomia(valoreSconto)}`,
+        prezzo_fisso: `Prezzo concordato ${this.formattaEuroEconomia(valoreSconto)}`
+      }[cfg.sconto_tipo] || '';
+
+      const risultato = this.risultatoMotoreEconomia();
+      const rate = form.modalitaPagamentoVendita === 'rateizzato'
+        ? (form.ratePreviste || []).map(r => ({
+            data: r.data_scadenza || '',
+            importo: Number(r.importo) || 0
+          }))
+        : [];
+
+      return {
+        suffisso: annuale ? '/anno' : '/mese',
+        totale: Number(form.importoVendita) || 0,
+        listino,
+        canoneListino: lordo,
+        sconto: {
+          attivo: scontoAttivo,
+          automatico: scontoAutomatico,
+          tipo: tipoSconto,
+          anni: anniScontati,
+          durataContratto: durata,
+          canoneScontato: scontato,
+          risparmio: scontoAttivo
+            ? Math.max(0, lordo * periodi * durata - canoneContratto)
+            : 0
+        },
+        contratto: {
+          durata,
+          dataInizio: cfg.data_attivazione || '',
+          canoneContratto
+        },
+        extra: {
+          righe: [
+            ...this.righeUnaTantumVendita(),
+            ...this.righeAnnualiClienteVendita()
+          ],
+          totale: this.totaleExtraVendita()
+        },
+        costi: {
+          righe: form.costi || [],
+          totale: this.totaleCostiEconomia(),
+          margine: this.margineEconomia()
+        },
+        quote: {
+          tasse: risultato.importoTasse,
+          percentualeTasse: risultato.percentualeTasse,
+          netto: risultato.nettoDistribuibile,
+          persone: (form.partecipanti || []).map(p => ({
+            id: p.id,
+            nome: p.nome,
+            venditore: !!p.haVenduto,
+            quota: this.calcoloPartecipanteEconomia(p).quotaFinale || 0
+          }))
+        },
+        pagamento: {
+          rateizzato: rate.length > 0,
+          rate,
+          incassato: rate.length ? 0 : Number(form.importoIncassato) || 0
+        }
+      };
+    },
+
+    apriDettaglioVendita() {
+      this.dettaglioVenditaAperto = true;
+    },
+
+    chiudiDettaglioVendita() {
+      this.dettaglioVenditaAperto = false;
     },
 
     // ---- Feedback dopo la registrazione (mockup 20) ----
@@ -232,6 +456,8 @@
       if (!(await this.confermaUscitaFormCliente())) return;
       this.venditaEconomicaForm = formVenditaEconomicaVuoto();
       this.modalitaEconomia = modalita;
+      this.passoVendita = 1;
+      this.dettaglioVenditaAperto = false;
       this.venditaInSostituzioneId = null;
       this.venditaEconomicaAttiva = null;
 
@@ -888,7 +1114,7 @@
         .slice(0, 8);
     },
 
-    async selezionaClienteEconomia(cliente, { senzaAvviso = false } = {}) {
+    async selezionaClienteEconomia(cliente, { senzaAvviso = false, restaNelPasso = false } = {}) {
       if (this.modalitaEconomia === 'incasso') {
         return this.apriPagamentoCliente(cliente);
       }
@@ -913,6 +1139,7 @@
       this.clienteEconomiaSelezionato = cliente;
       this.venditaEconomicaForm.clienteId = cliente.id;
       this.azzeraRicercaClienteEconomia();
+      this.erroreEconomia = '';
 
       /*
        * Una nuova vendita parte dal configuratore corrente.
@@ -920,6 +1147,11 @@
        */
       this.aggiornaConfigurazioneVendita();
       this.aggiornaSnapshotEconomia();
+
+      // Cliente gia scelto altrove (scheda cliente, Nuovo cliente, Modifica
+      // vendita): si parte dal passo Vendita. Dalla lista del passo 1 si resta
+      // li, a vedere il cliente scelto, finche non si preme Avanti.
+      if (!restaNelPasso) this.passoVendita = 2;
     },
 
     async registraVenditaPerClienteEconomia() {

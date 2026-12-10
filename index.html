@@ -210,7 +210,7 @@
     @touchend.passive="swipeEnd($event)"
     @touchcancel.passive="swipeCancel()"
     x-effect="
-      document.body.style.overflow = (confermaEliminazione || schedaFoglio) ? 'hidden' : '';
+      document.body.style.overflow = (confermaEliminazione || schedaFoglio || dettaglioVenditaAperto) ? 'hidden' : '';
       view;
       modalitaEconomia;
       clienteSelezionatoId;
@@ -301,7 +301,7 @@
     </div>
 
     <!-- TOAST: feedback non bloccante per azioni che oggi salvano senza alcun riscontro visivo -->
-    <div class="toast-stack" aria-live="polite" aria-atomic="true">
+    <div class="toast-stack" :class="{ 'toast-sopra-barra': view === 'economia' && modalitaEconomia === 'vendita' }" aria-live="polite" aria-atomic="true">
       <template x-for="toast in toasts" :key="toast.id">
         <div class="toast" :class="[toast.tipo, toast.uscita ? 'toast-leaving' : '']">
           <span class="toast-icon" x-text="toast.tipo === 'success' ? '✓' : '!'"></span>
@@ -2364,7 +2364,11 @@
         </div>
       </div>
 
-      <div class="content economy-content" :class="{ 'economy-content-incasso': modalitaEconomia === 'incasso' }">
+      <div
+        class="content economy-content"
+        :class="{ 'economy-content-incasso': modalitaEconomia === 'incasso', 'economy-content-passi': modalitaEconomia === 'vendita' }"
+        @touchstart.passive="inizioSwipePassoVendita($event)"
+        @touchend.passive="fineSwipePassoVendita($event)">
 
         <p
           id="errore-economia"
@@ -2391,52 +2395,28 @@
           style="margin-bottom:14px">
         </p>
 
-        <div
-          class="economy-workflow"
+        <nav
+          class="vendita-jump vendita-no-swipe"
           x-show="modalitaEconomia === 'vendita'"
-          aria-label="Flusso registrazione vendita">
-
-          <div
-            class="economy-workflow-item active"
-            :class="{ completed: !!clienteEconomiaSelezionato }">
-            <span x-text="clienteEconomiaSelezionato ? '✓' : '1'"></span>
-            <strong>Cliente</strong>
-          </div>
-
-          <i :class="{ completed: !!clienteEconomiaSelezionato }"></i>
-
-          <div
-            class="economy-workflow-item"
-            :class="{
-              active: !!clienteEconomiaSelezionato,
-              current: !!clienteEconomiaSelezionato
-            }">
-            <span>2</span>
-            <strong>Offerta</strong>
-          </div>
-
-          <i></i>
-
-          <div
-            class="economy-workflow-item"
-            :class="{ active: !!clienteEconomiaSelezionato }">
-            <span>3</span>
-            <strong>Ripartizione</strong>
-          </div>
-
-          <i></i>
-
-          <div
-            class="economy-workflow-item"
-            :class="{ active: !!clienteEconomiaSelezionato }">
-            <span>4</span>
-            <strong>Incasso</strong>
-          </div>
-
-        </div>
+          aria-label="Passi della vendita">
+          <template x-for="(nome, i) in passiVendita()" :key="'passo-' + i">
+            <button
+              type="button"
+              class="vendita-jump-item"
+              :class="{
+                current: passoVendita === i + 1,
+                done: passoVendita > i + 1 && (i > 0 || clienteEconomiaSelezionato)
+              }"
+              :aria-current="passoVendita === i + 1 ? 'step' : null"
+              @click="vaiAlPassoVendita(i + 1)">
+              <i x-text="passoVendita > i + 1 && (i > 0 || clienteEconomiaSelezionato) ? '✓' : i + 1"></i>
+              <span x-text="nome"></span>
+            </button>
+          </template>
+        </nav>
 
         <!-- CLIENTE -->
-        <section class="economy-card economy-card-client">
+        <section class="economy-card economy-card-client" x-show="inPassoVendita(1)">
           <div class="economy-section-head">
             <span>1</span>
             <div>
@@ -2492,7 +2472,7 @@
 
                 <button
                   type="button"
-                  @click="selezionaClienteEconomia(cliente)">
+                  @click="selezionaClienteEconomia(cliente, { restaNelPasso: true })">
                   <strong x-text="cliente.nome"></strong>
                   <small
                     x-text="[
@@ -2582,7 +2562,7 @@
 
         <section
           class="economy-card economy-card-purchase economy-sale-builder"
-          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita'">
+          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita' && passoVendita === 2">
 
           <div class="economy-section-head">
             <span>2</span>
@@ -3423,7 +3403,7 @@
         <!-- COSTI -->
         <section
           class="economy-card economy-card-costs"
-          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita'">
+          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita' && passoVendita === 3">
 
           <div class="economy-section-head">
             <span>3</span>
@@ -3510,7 +3490,7 @@
         <!-- PERSONE -->
         <section
           class="economy-card economy-card-split"
-          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita'">
+          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita' && passoVendita === 4">
 
           <div class="economy-section-head">
             <span>4</span>
@@ -3998,6 +3978,7 @@
           class="economy-card economy-card-payment payment-entry-panel"
           x-show="
             clienteEconomiaSelezionato &&
+            inPassoVendita(5) &&
             (modalitaEconomia !== 'incasso' || venditaEconomicaAttiva)
           ">
 
@@ -4457,7 +4438,7 @@
         <!-- RIEPILOGO VENDITA -->
         <section
           class="economy-summary economy-sale-final-summary"
-          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita'">
+          x-show="clienteEconomiaSelezionato && modalitaEconomia === 'vendita' && passoVendita === 6">
 
           <div class="economy-sale-summary-title">
             <span>Riepilogo vendita</span>
@@ -4561,12 +4542,16 @@
             </strong>
           </div>
 
+          <p class="economy-preview-note">
+            Le quote vengono salvate come snapshot storico.
+          </p>
         </section>
 
         <div
           x-show="
+            modalitaEconomia !== 'vendita' &&
             clienteEconomiaSelezionato &&
-            (modalitaEconomia !== 'incasso' || venditaEconomicaAttiva)
+            venditaEconomicaAttiva
           ">
           <button
             type="button"
@@ -4590,9 +4575,6 @@
             Annulla modifica
           </button>
 
-          <p class="economy-preview-note" x-show="modalitaEconomia === 'vendita'">
-            Le quote vengono salvate come snapshot storico.
-          </p>
         </div>
 
       </div>
@@ -6705,6 +6687,208 @@
 
 
 
+    <!-- REGISTRA VENDITA: barra fissa in basso (Indietro, Totale, Avanti) -->
+    <div
+      class="vendita-bar"
+      x-show="view === 'economia' && modalitaEconomia === 'vendita' && !dettaglioVenditaAperto"
+      x-cloak>
+      <div class="vendita-bar-in">
+        <button
+          type="button"
+          class="vendita-bar-prev"
+          x-show="passoVendita > 1"
+          @click="indietroVendita()"
+          aria-label="Passo precedente">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+
+        <button
+          type="button"
+          class="vendita-bar-tot"
+          :disabled="!clienteEconomiaSelezionato"
+          @click="apriDettaglioVendita()"
+          aria-label="Apri il dettaglio del totale">
+          <small>Totale</small>
+          <strong x-text="formattaEuroEconomia(venditaEconomicaForm.importoVendita)"></strong>
+          <em x-show="clienteEconomiaSelezionato">Vedi dettagli</em>
+        </button>
+
+        <button
+          type="button"
+          class="vendita-bar-cta"
+          :class="{ final: passoVendita === 6 }"
+          :disabled="salvandoVenditaEconomica"
+          @click="avantiVendita()"
+          x-text="passoVendita < 6
+            ? 'Avanti'
+            : (salvandoVenditaEconomica
+                ? 'Salvataggio...'
+                : (venditaInSostituzioneId ? 'Salva modifiche' : 'Registra vendita'))">
+        </button>
+      </div>
+    </div>
+
+    <!-- REGISTRA VENDITA: pop-up Dettaglio vendita (7 blocchi) -->
+    <div
+      class="economy-modal-overlay"
+      x-show="dettaglioVenditaAperto && view === 'economia' && modalitaEconomia === 'vendita'"
+      x-cloak
+      @click.self="chiudiDettaglioVendita()"
+      @keydown.escape.window="chiudiDettaglioVendita()">
+      <template x-if="dettaglioVenditaAperto">
+        <div
+          class="economy-modal vendita-dettaglio"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Dettaglio vendita"
+          x-data="{ d: dettaglioVendita() }">
+
+          <div class="economy-modal-head">
+            <div>
+              <span>DETTAGLIO VENDITA</span>
+              <h2 x-text="clienteEconomiaSelezionato?.nome"></h2>
+            </div>
+            <button type="button" @click="chiudiDettaglioVendita()" aria-label="Chiudi">×</button>
+          </div>
+
+          <div class="vd-total">
+            <span>Totale vendita</span>
+            <strong x-text="formattaEuroEconomia(d.totale)"></strong>
+          </div>
+
+          <section class="vd-block">
+            <h3>1 · Canone di listino</h3>
+            <template x-for="riga in d.listino" :key="riga.etichetta">
+              <div class="vd-row">
+                <span x-text="riga.etichetta"></span>
+                <b x-text="formattaEuroEconomia(riga.importo) + d.suffisso"></b>
+              </div>
+            </template>
+            <div class="vd-row vd-sum">
+              <span>Canone di listino</span>
+              <b x-text="formattaEuroEconomia(d.canoneListino) + d.suffisso"></b>
+            </div>
+          </section>
+
+          <section class="vd-block">
+            <h3>2 · Sconto</h3>
+            <div class="vd-row" x-show="!d.sconto.attivo"><span>Nessuno sconto</span><b>-</b></div>
+            <template x-if="d.sconto.attivo">
+              <div>
+                <div class="vd-row">
+                  <span x-text="d.sconto.automatico ? 'Automatico per durata' : 'Manuale'"></span>
+                  <b x-text="d.sconto.tipo"></b>
+                </div>
+                <div class="vd-row">
+                  <span>Si applica a</span>
+                  <b x-text="d.sconto.anni >= d.sconto.durataContratto
+                    ? 'Tutto il contratto'
+                    : (d.sconto.anni === 1 ? 'Solo il 1° anno' : 'Primi ' + d.sconto.anni + ' anni')"></b>
+                </div>
+                <div class="vd-row">
+                  <span>Canone scontato</span>
+                  <b x-text="formattaEuroEconomia(d.sconto.canoneScontato) + d.suffisso"></b>
+                </div>
+                <div class="vd-row vd-sum">
+                  <span>Risparmio del cliente</span>
+                  <b x-text="formattaEuroEconomia(d.sconto.risparmio)"></b>
+                </div>
+              </div>
+            </template>
+          </section>
+
+          <section class="vd-block">
+            <h3>3 · Contratto</h3>
+            <div class="vd-row">
+              <span>Durata</span>
+              <b x-text="d.contratto.durata + (d.contratto.durata === 1 ? ' anno' : ' anni')"></b>
+            </div>
+            <div class="vd-row" x-show="d.contratto.dataInizio">
+              <span>Data inizio</span>
+              <b x-text="d.contratto.dataInizio.split('-').reverse().join('/')"></b>
+            </div>
+            <div class="vd-row vd-sum">
+              <span>Canone per tutta la durata</span>
+              <b x-text="formattaEuroEconomia(d.contratto.canoneContratto)"></b>
+            </div>
+          </section>
+
+          <section class="vd-block">
+            <h3>4 · Extra fuori canone</h3>
+            <div class="vd-row" x-show="!d.extra.righe.length"><span>Nessun extra</span><b>-</b></div>
+            <template x-for="riga in d.extra.righe" :key="riga.descrizione">
+              <div class="vd-row">
+                <span x-text="riga.descrizione"></span>
+                <b x-text="formattaEuroEconomia(riga.importo)"></b>
+              </div>
+            </template>
+            <div class="vd-row vd-sum">
+              <span>Totale extra</span>
+              <b x-text="formattaEuroEconomia(d.extra.totale)"></b>
+            </div>
+          </section>
+
+          <section class="vd-block">
+            <h3>5 · Costi e margine</h3>
+            <div class="vd-row" x-show="!d.costi.righe.length"><span>Nessun costo</span><b>-</b></div>
+            <template x-for="costo in d.costi.righe" :key="costo.id">
+              <div class="vd-row">
+                <span x-text="costo.descrizione"></span>
+                <b x-text="'-' + formattaEuroEconomia(costo.importo)"></b>
+              </div>
+            </template>
+            <div class="vd-row vd-neg">
+              <span>Totale costi</span>
+              <b x-text="'-' + formattaEuroEconomia(d.costi.totale)"></b>
+            </div>
+            <div class="vd-row vd-sum">
+              <span>Margine da dividere</span>
+              <b x-text="formattaEuroEconomia(d.costi.margine)"></b>
+            </div>
+          </section>
+
+          <section class="vd-block">
+            <h3>6 · Tasse e quote</h3>
+            <div class="vd-row vd-neg">
+              <span x-text="'Tasse (' + d.quote.percentualeTasse + '% sulla parte fatturata)'"></span>
+              <b x-text="'-' + formattaEuroEconomia(d.quote.tasse)"></b>
+            </div>
+            <div class="vd-row">
+              <span>Netto distribuibile</span>
+              <b x-text="formattaEuroEconomia(d.quote.netto)"></b>
+            </div>
+            <template x-for="persona in d.quote.persone" :key="persona.id">
+              <div class="vd-row vd-sum">
+                <span x-text="persona.nome + (persona.venditore ? ' · venditore' : '')"></span>
+                <b x-text="formattaEuroEconomia(persona.quota)"></b>
+              </div>
+            </template>
+          </section>
+
+          <section class="vd-block">
+            <h3>7 · Pagamento</h3>
+            <template x-if="d.pagamento.rateizzato">
+              <div>
+                <template x-for="(rata, i) in d.pagamento.rate" :key="'rata-' + i">
+                  <div class="vd-row">
+                    <span x-text="'Rata ' + (i + 1) + (rata.data ? ' · ' + rata.data.split('-').reverse().join('/') : '')"></span>
+                    <b x-text="formattaEuroEconomia(rata.importo)"></b>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <div class="vd-row" x-show="!d.pagamento.rateizzato">
+              <span>Pagamento unico</span>
+              <b x-text="d.pagamento.incassato > 0
+                ? 'Incassati ' + formattaEuroEconomia(d.pagamento.incassato)
+                : 'Nessun incasso iniziale'"></b>
+            </div>
+          </section>
+
+        </div>
+      </template>
+    </div>
+
     <!-- ANAGRAFICA COMPLETA CLIENTE -->
     <div
       x-show="anagraficaEconomiaAperta && clienteEconomiaSelezionato"
@@ -8111,7 +8295,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=244', {
+      navigator.serviceWorker.register('./service-worker.js?v=245', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
