@@ -55,6 +55,19 @@ function clientiHomeProfilo(clienti = [], utenteId = '', accessoGlobale = false)
   return accessoGlobale ? clienti : filtraClientiVenditore(clienti, utenteId);
 }
 
+function clientiConVenditoreDellaVendita(clienti = [], venditeAttive = []) {
+  const venditorePerCliente = {};
+  venditeAttive.forEach(vendita => {
+    if (vendita.cliente_id && vendita.venditore_id) {
+      venditorePerCliente[vendita.cliente_id] ||= vendita.venditore_id;
+    }
+  });
+  return clienti.map(cliente => ({
+    ...cliente,
+    venditore_id: venditorePerCliente[cliente.id] || cliente.venditore_id
+  }));
+}
+
 function nomeVenditoreCliente(cliente = {}, venditori = []) {
   return venditori.find(venditore => venditore.id === cliente.venditore_id)?.nome || 'Non assegnato';
 }
@@ -3110,9 +3123,24 @@ costiPerMotoreRataEconomia(
         return;
       }
       const idsAttribuiti = new Set(this.adminClientiPerVenditore[venditoreId] || []);
-      this.clienti = usaAttribuzioneCondivisa
+      const clientiCaricati = usaAttribuzioneCondivisa
         ? data.filter(cliente => idsAttribuiti.has(cliente.id))
         : data;
+      let venditeAttive = [];
+      if (clientiCaricati.length) {
+        const { data: vendite, error: erroreVendite } = await window.supabaseClient
+          .from('vendite')
+          .select('cliente_id,venditore_id')
+          .eq('stato', 'attiva')
+          .in('cliente_id', clientiCaricati.map(cliente => cliente.id));
+        if (erroreVendite) {
+          this.erroreClienti = 'Errore nel caricare i venditori delle vendite: ' + erroreVendite.message;
+          this.caricandoClienti = false;
+          return;
+        }
+        venditeAttive = vendite || [];
+      }
+      this.clienti = clientiConVenditoreDellaVendita(clientiCaricati, venditeAttive);
       this.caricandoClienti = false;
       await Promise.all([
         this.caricaIndiceNoteRicerca(),
@@ -4790,6 +4818,7 @@ if (typeof module !== 'undefined') {
     profiloHaAccessoGlobaleClienti,
     clientiHomeProfilo,
     nomeVenditoreCliente,
+    clientiConVenditoreDellaVendita,
     normalizzaClientePerSalvataggio,
     prezzoRicorrenteDaForm,
     etichettaDurataScontoForm,

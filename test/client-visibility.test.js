@@ -8,6 +8,7 @@ const {
   profiloVedeTuttiPerDefault,
   profiloHaAccessoGlobaleClienti,
   nomeVenditoreCliente,
+  clientiConVenditoreDellaVendita,
   clientiHomeProfilo,
   appState
 } = require('../js/app.js');
@@ -141,4 +142,18 @@ test('il filtro separa i clienti diretti da quelli del team', () => {
     filtraClientiVenditore(clienti, '', ['alessandro', 'nicholas', 'selim']).map(c => c.id),
     ['a', 'n', 's']
   );
+});
+
+test('il venditore del cliente e quello segnato nella vendita attiva, non chi ha creato il cliente', () => {
+  const clienti = [
+    { id: 'c1', nome: 'Pizzeria', venditore_id: 'alessandro' },
+    { id: 'c2', nome: 'Senza vendita', venditore_id: 'alessandro' }
+  ];
+  const vendite = [{ cliente_id: 'c1', venditore_id: 'tomas' }];
+
+  const risultato = clientiConVenditoreDellaVendita(clienti, vendite);
+
+  assert.strictEqual(risultato[0].venditore_id, 'tomas');
+  assert.strictEqual(risultato[1].venditore_id, 'alessandro');
+  assert.strictEqual(clienti[0].venditore_id, 'alessandro');
 });
