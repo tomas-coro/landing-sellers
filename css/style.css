@@ -17691,3 +17691,10 @@ html[data-theme="dark"] .hl-vuoto button,
 html[data-theme="dark"] .fb-pop-ck{
   color:var(--on-lime);
 }
+
+html[data-theme="dark"] .client-quick-action.is-on{
+  background:var(--lime);
+  border-color:var(--lime-deep);
+  color:var(--on-lime);
+}
+.scheda-vendita-nuova.is-sola small{color:var(--on-lime)}
