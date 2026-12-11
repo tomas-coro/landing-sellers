@@ -17707,3 +17707,10 @@ html[data-theme="dark"] .sk-it-btn,html[data-theme="dark"] .scheda-vendita-cta,h
 .sk-it-btn,.scheda-vendita-nuova,.client-quick-action,.client-copy-actions button,.stato-chip{border-radius:var(--r-btn)}
 .scheda-vendita-cta,.sk-todo,.sk-tile,.accordion-section,.stato-current{border-radius:var(--r-card)}
 .sk-it-btn:active,.scheda-vendita-nuova:active,.client-quick-action.is-on:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - Home */
+.hl-hero,.hl-trend,.hl-clienti,.home-quotes-hero{border-radius:var(--r-card)}
+.hl-rete,.home-quotes-hero-action button,.hl-vuoto button{border-radius:var(--r-btn);border:2px solid #111;box-shadow:var(--sh-btn)}
+.home-quotes-hero-action button,.hl-vuoto button{border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+html[data-theme="dark"] .hl-rete{border-color:var(--lime-deep)}
+.hl-rete:active,.home-quotes-hero-action button:active,.hl-vuoto button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.home-quotes-hero-action button:active,.hl-vuoto button:active{box-shadow:1px 1px 0 rgba(200,255,61,.3)}
