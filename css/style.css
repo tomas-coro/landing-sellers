@@ -17673,3 +17673,9 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 .hl-vuoto button{background:var(--lime);color:#111;border:0;border-radius:999px;font:inherit;font-weight:800;font-size:14px;min-height:48px;padding:0 22px;cursor:pointer}
 .hl-rete span{display:inline;margin:0}
 .hl-dett-chiudi{margin-top:16px;width:100%;min-height:50px;border-radius:999px;border:0;background:#111;color:var(--lime);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.hl-inc{width:100%;margin-top:10px;display:flex;align-items:center;gap:10px;background:#111;color:#fff;border:0;border-radius:16px;padding:12px 14px;min-height:56px;cursor:pointer;text-align:left;font:inherit}
+.hl-inc span{flex:1}
+.hl-inc b{display:block;font-size:14px;font-weight:700}
+.hl-inc small{font-size:12px;color:#9a9c92;font-weight:600}
+.hl-inc strong{font-size:20px;font-weight:800;color:var(--lime);font-variant-numeric:tabular-nums}
+.hl-inc i{font-style:normal;font-size:20px;color:#9a9c92}

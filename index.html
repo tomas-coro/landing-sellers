@@ -614,7 +614,7 @@
               </div>
             </div>
 
-            <div class="hl-clienti" x-data="{ n: conteggiLavoro() }" x-effect="n = conteggiLavoro()">
+            <div class="hl-clienti" x-data="{ n: conteggiLavoro(), p: riepilogoPagamentiLavoro() }" x-effect="n = conteggiLavoro(); p = riepilogoPagamentiLavoro()">
               <button type="button" class="hl-tot" @click="clientiApriFiltrati('tutti')">
                 <strong x-text="n.totale"></strong>
                 <span><b x-text="n.totale === 1 ? 'cliente gestito' : 'clienti gestiti'"></b><small>Tocca per vederli tutti</small></span>
@@ -623,15 +623,20 @@
               <div class="hl-stack" aria-hidden="true">
                 <i class="hl-pub" :style="{ flex: n.pubblicati }"></i>
                 <i class="hl-lav" :style="{ flex: n.lavorazione }"></i>
-                <i class="hl-fer" :style="{ flex: n.fermi }"></i>
-                <i class="hl-alt" :style="{ flex: Math.max(0, n.totale - n.pubblicati - n.lavorazione - n.fermi) }"></i>
+                <i class="hl-fer" :style="{ flex: n.attesa }"></i>
+                <i class="hl-alt" :style="{ flex: Math.max(0, n.totale - n.pubblicati - n.lavorazione - n.attesa) }"></i>
               </div>
               <div class="hl-stati">
                 <button type="button" class="hl-st" @click="clientiApriFiltrati(5)"><span><i class="hl-pub"></i>Pubblicati</span><b x-text="n.pubblicati"></b></button>
                 <button type="button" class="hl-st" @click="clientiApriFiltrati('lavorazione')"><span><i class="hl-lav"></i>In lavorazione</span><b x-text="n.lavorazione"></b></button>
-                <button type="button" class="hl-st hl-st-fermi" @click="clientiApriFiltrati(3)"><span><i class="hl-fer"></i>Fermi</span><b x-text="n.fermi"></b></button>
+                <button type="button" class="hl-st hl-st-fermi" @click="clientiApriFiltrati('attesa')"><span><i class="hl-fer"></i>Attesa pagamento</span><b x-text="n.attesa"></b></button>
               </div>
-              <p class="hl-nota"><b>Fermi</b> = brief inviato, il sito non è online perché manca il pagamento.</p>
+              <button type="button" class="hl-inc" x-show="p.daIncassareClienti > 0" @click="clientiApriFiltrati('incassare')">
+                <span><b>Da incassare</b><small x-text="p.daIncassareClienti + (p.daIncassareClienti === 1 ? ' cliente con un residuo' : ' clienti con un residuo')"></small></span>
+                <strong x-text="formattaEuro(p.daIncassareTotale)"></strong>
+                <i aria-hidden="true">›</i>
+              </button>
+              <p class="hl-nota"><b>Attesa pagamento</b> = venduto, ma non hai ancora incassato nulla e il sito non è online.</p>
             </div>
 
             <div class="hl-trend">
@@ -8455,7 +8460,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=256', {
+      navigator.serviceWorker.register('./service-worker.js?v=257', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

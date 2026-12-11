@@ -69,3 +69,75 @@ test('confrontoPeriodoTrend senza dati prima non inventa una percentuale', () =>
   assert.equal(r.totale, 480);
   assert.equal(r.percento, null);
 });
+
+const { __puri } = require('../js/app-clienti.js');
+const { rigaCliente, filtraRighe, sezioniPerFiltro } = __puri;
+
+const OGGI = '2026-12-11';
+
+function riga(cliente, scheda) {
+  return rigaCliente({ id: 'c', nome: 'Cliente', stato: 'vinto', ...cliente }, { haVenditaAttiva: true, ...scheda }, OGGI);
+}
+
+test('vendita senza incassi e sito non online: in attesa da N giorni, residuo = totale', () => {
+  const r = riga({ stato_produzione: 'da_avviare' }, { totalePagamento: 450, incassato: 0, dataVendita: '2026-11-29' });
+
+  assert.equal(r.inAttesa, true);
+  assert.equal(r.residuo, 450);
+  assert.equal(r.giorniAttesa, 12);
+});
+
+test('con un incasso parziale il cliente non e in attesa ma ha un residuo', () => {
+  const r = riga({ stato_produzione: 'in_lavorazione' }, { totalePagamento: 900, incassato: 300, dataVendita: '2026-10-01' });
+
+  assert.equal(r.inAttesa, false);
+  assert.equal(r.residuo, 600);
+});
+
+test('sito pubblicato: non e in attesa anche se non ha incassato nulla', () => {
+  const r = riga({ stato_produzione: 'pubblicato' }, { totalePagamento: 300, incassato: 0, dataVendita: '2026-12-01' });
+
+  assert.equal(r.inAttesa, false);
+  assert.equal(r.residuo, 300);
+});
+
+test('senza vendita attiva o con cliente perso non c e residuo ne attesa', () => {
+  const senzaVendita = rigaCliente({ id: 'c', stato: 'brief_mandato' }, { haVenditaAttiva: false, totalePagamento: 0, incassato: 0 }, OGGI);
+  const perso = riga({ stato: 'perso' }, { totalePagamento: 500, incassato: 0, dataVendita: '2026-11-01' });
+
+  assert.equal(senzaVendita.inAttesa, false);
+  assert.equal(senzaVendita.residuo, 0);
+  assert.equal(perso.inAttesa, false);
+  assert.equal(perso.residuo, 0);
+});
+
+test('saldato: nessun residuo', () => {
+  const r = riga({}, { totalePagamento: 400, incassato: 400, dataVendita: '2026-09-01' });
+
+  assert.equal(r.residuo, 0);
+  assert.equal(r.inAttesa, false);
+});
+
+test('filtri attesa e incassare e ordine degli elenchi', () => {
+  const righe = [
+    riga({ id: 'a', nome: 'A', stato_produzione: 'da_avviare' }, { totalePagamento: 320, incassato: 0, dataVendita: '2026-12-07' }),
+    riga({ id: 'b', nome: 'B', stato_produzione: 'da_avviare' }, { totalePagamento: 450, incassato: 0, dataVendita: '2026-11-29' }),
+    riga({ id: 'c', nome: 'C', stato_produzione: 'in_lavorazione' }, { totalePagamento: 900, incassato: 300, dataVendita: '2026-10-01' }),
+    riga({ id: 'd', nome: 'D', stato_produzione: 'pubblicato' }, { totalePagamento: 200, incassato: 200, dataVendita: '2026-09-01' })
+  ];
+
+  assert.deepEqual(filtraRighe(righe, 'attesa').map(r => r.nome), ['A', 'B']);
+  assert.deepEqual(filtraRighe(righe, 'incassare').map(r => r.nome), ['A', 'B', 'C']);
+
+  const attesa = sezioniPerFiltro(filtraRighe(righe, 'attesa'), 'attesa');
+  assert.deepEqual(attesa[0].righe.map(r => r.nome), ['B', 'A']);
+  assert.equal(attesa[0].righe[0].azione, 'In attesa da 12 giorni');
+  assert.equal(attesa[0].righe[0].valore, 450);
+
+  const incassare = sezioniPerFiltro(filtraRighe(righe, 'incassare'), 'incassare');
+  assert.deepEqual(incassare[0].righe.map(r => r.nome), ['C', 'B', 'A']);
+  assert.equal(incassare[0].righe[0].azione, 'Residuo da incassare');
+
+  assert.equal(sezioniPerFiltro(righe, 'tutti'), null);
+  assert.deepEqual(sezioniPerFiltro([], 'attesa'), []);
+});

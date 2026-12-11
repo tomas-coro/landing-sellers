@@ -3980,6 +3980,12 @@ costiPerMotoreRataEconomia(
             validators.classeUrgenza(prossima.data) === 'ritardo'
           ),
 
+        haVenditaAttiva:
+          Boolean(c.haVenditaAttiva),
+
+        dataVendita:
+          this.pacchettoVenditaPerCliente[c.id]?.dataVendita || null,
+
         incassato,
 
         totalePagamento,
@@ -4614,14 +4620,14 @@ costiPerMotoreRataEconomia(
 
     // --- Home "Il tuo lavoro": numeri del cruscotto ---
     // Ogni numero coincide con il filtro che si apre in Clienti
-    // (Pubblicati = tappa 5, In lavorazione = produzione, Fermi = tappa 3 "Mandato brief").
+    // (Pubblicati = tappa 5, In lavorazione = produzione, Attesa pagamento = vendita senza incassi e sito non online).
     conteggiLavoro() {
       const diretti = this.clientiDiretti();
       return {
         totale: diretti.length,
         pubblicati: diretti.filter(c => this.tappaHomeCliente(c) === 5).length,
         lavorazione: this.clientiProduzione('in_lavorazione').length,
-        fermi: diretti.filter(c => this.tappaHomeCliente(c) === 3).length
+        attesa: this.riepilogoPagamentiLavoro().attesa
       };
     },
 

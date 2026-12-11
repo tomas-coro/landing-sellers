@@ -136,6 +136,11 @@
     const scadenza = scheda?.prossimaScadenza || null;
     const azioneScritta = String(cliente.prossima_azione || '').trim();
     const ritardo = tappa !== 6 && Boolean(scheda?.prossimaScadenzaInRitardo);
+    const totalePagamento = Number(scheda?.totalePagamento) || 0;
+    const incassato = Number(scheda?.incassato) || 0;
+    const residuo = scheda?.haVenditaAttiva && tappa !== 6 ? Math.max(0, totalePagamento - incassato) : 0;
+    const inAttesa = residuo > 0 && incassato <= 0 && cliente.stato_produzione !== 'pubblicato';
+    const giorniDaVendita = inAttesa && scheda?.dataVendita ? giorniTra(scheda.dataVendita, oggiIso) : null;
 
     return {
       id: cliente.id,
@@ -153,7 +158,10 @@
       data: scadenza?.data || '',
       quando: scadenza ? frasePerScadenza(scadenza.data, oggiIso) : '',
       giorniAllaData: scadenza ? giorniTra(oggiIso, scadenza.data) : null,
-      ritardo
+      ritardo,
+      residuo,
+      inAttesa,
+      giorniAttesa: giorniDaVendita === null ? null : Math.max(0, giorniDaVendita)
     };
   }
 
@@ -195,6 +203,30 @@
     }).filter(s => s.righe.length);
   }
 
+  function fraseAttesa(riga) {
+    if (riga.giorniAttesa === null) return 'In attesa di pagamento';
+    if (riga.giorniAttesa === 0) return 'In attesa da oggi';
+    return 'In attesa da ' + riga.giorniAttesa + (riga.giorniAttesa === 1 ? ' giorno' : ' giorni');
+  }
+
+  // Filtri "In attesa di pagamento" e "Da incassare": un solo elenco, non per urgenza.
+  // Attesa: i piu' fermi in alto. Da incassare: il residuo piu' alto in alto.
+  function sezioniPerFiltro(righe, filtro) {
+    if (filtro !== 'attesa' && filtro !== 'incassare') return null;
+    const ordinate = [...righe].sort((a, b) => filtro === 'attesa'
+      ? (b.giorniAttesa ?? -1) - (a.giorniAttesa ?? -1) || b.residuo - a.residuo
+      : b.residuo - a.residuo);
+    const decorate = ordinate.map(r => ({
+      ...r,
+      azione: r.inAttesa ? fraseAttesa(r) : 'Residuo da incassare',
+      quando: '',
+      valore: r.residuo
+    }));
+    return decorate.length
+      ? [{ chiave: filtro, titolo: filtro === 'attesa' ? 'In attesa di pagamento' : 'Da incassare', righe: decorate }]
+      : [];
+  }
+
   // Stesso calcolo del numero "Pubblicati nel mese" della Home admin: mese locale di oggi.
   function pubblicatoQuestoMese(iso, adesso = new Date()) {
     if (!iso) return false;
@@ -211,6 +243,8 @@
       if (filtro === 'ritardo' && !r.ritardo) return false;
       if (filtro === 'lavorazione' && r.produzione !== 'in_lavorazione') return false;
       if (filtro === 'pubblicati_mese' && !(r.produzione === 'pubblicato' && pubblicatoQuestoMese(r.pubblicatoIl))) return false;
+      if (filtro === 'attesa' && !r.inAttesa) return false;
+      if (filtro === 'incassare' && !(r.residuo > 0)) return false;
       if (filtro === 'mancati' && r.tappa !== 6) return false;
       if (typeof filtro === 'number' && r.tappa !== filtro) return false;
       return !cerca || r.nome.toLowerCase().includes(cerca) || r.referente.toLowerCase().includes(cerca);
@@ -332,6 +366,18 @@
       return this.clienti.filter(c => !ids || ids.has(c.venditore_id));
     },
 
+    // Home: quanti clienti aspettano il primo pagamento e quanto resta da incassare in tutto.
+    riepilogoPagamentiLavoro() {
+      const oggi = this.dataISOOggi();
+      const righe = this.clientiDiretti().map(c => rigaCliente(c, this.schedaClienteCompleta(c), oggi));
+      const conResiduo = righe.filter(r => r.residuo > 0);
+      return {
+        attesa: righe.filter(r => r.inAttesa).length,
+        daIncassareClienti: conResiduo.length,
+        daIncassareTotale: conResiduo.reduce((somma, r) => somma + r.residuo, 0)
+      };
+    },
+
     // --- Home: elenco "Ultimi clienti" con riga che si apre ---
     tappaHomeCliente(cliente) {
       return tappaCliente(cliente);
@@ -423,9 +469,16 @@
       const pillole = filtriDisponibili(righe);
       const extra = {
         lavorazione: { etichetta: 'In lavorazione', n: filtraRighe(righe, 'lavorazione').length },
-        pubblicati_mese: { etichetta: 'Pubblicati nel mese', n: filtraRighe(righe, 'pubblicati_mese').length }
+        pubblicati_mese: { etichetta: 'Pubblicati nel mese', n: filtraRighe(righe, 'pubblicati_mese').length },
+        attesa: { etichetta: 'In attesa di pagamento', n: filtraRighe(righe, 'attesa').length },
+        incassare: { etichetta: 'Da incassare', n: filtraRighe(righe, 'incassare').length }
       }[this.clientiFiltro];
-      if (extra) pillole.push({ chiave: this.clientiFiltro, ...extra });
+      if (extra) {
+        const pillola = { chiave: this.clientiFiltro, ...extra };
+        // Attesa e Da incassare stanno subito dopo "Tutti", cosi' la pillola attiva si vede senza scorrere.
+        if (this.clientiFiltro === 'attesa' || this.clientiFiltro === 'incassare') pillole.splice(1, 0, pillola);
+        else pillole.push(pillola);
+      }
       return pillole;
     },
 
@@ -440,7 +493,9 @@
     },
 
     clientiVistaSezioni() {
-      return sezioniUrgenza(filtraRighe(this.clientiRighe(), this.clientiFiltroEffettivo(), this.clientiTesto));
+      const filtro = this.clientiFiltroEffettivo();
+      const righe = filtraRighe(this.clientiRighe(), filtro, this.clientiTesto);
+      return sezioniPerFiltro(righe, filtro) || sezioniUrgenza(righe);
     },
 
     clientiMarkup() {
@@ -553,7 +608,7 @@
   // Funzioni pure per i test: non enumerabili, cosi Object.assign(appState, mixin)
   // non le copia nello stato di Alpine.
   Object.defineProperty(mixin, '__puri', {
-    value: { tappaCliente, giorniTra, quandoFa, frasePerScadenza, daFareCliente, rigaCliente, ordinaRighe, sezioniUrgenza, filtraRighe, pubblicatoQuestoMese, filtriDisponibili, perimetroClienti, markupSezioni, TAPPE }
+    value: { tappaCliente, giorniTra, quandoFa, frasePerScadenza, daFareCliente, rigaCliente, ordinaRighe, sezioniUrgenza, filtraRighe, sezioniPerFiltro, pubblicatoQuestoMese, filtriDisponibili, perimetroClienti, markupSezioni, TAPPE }
   });
 
   return mixin;
