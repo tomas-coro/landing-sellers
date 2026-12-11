@@ -1090,12 +1090,14 @@
     /* Pagine prodotto del cliente: lotti del contratto e delle aggiunte,
        con quanto pagheranno al prossimo rinnovo (mesi interi, prezzo bloccato). */
     riepilogoPagineProdottoCliente() {
+      const idAggiunte = new Set((this.venditePagineCliente || []).map(v => v.id));
       const vendite = [
         ...(this.venditeClienteElenco || []),
         ...(this.venditePagineCliente || [])
       ];
       const lotti = vendite
-        .flatMap(v => v.configurazione_commerciale?.pagine_prodotto_lotti || [])
+        .flatMap(v => (v.configurazione_commerciale?.pagine_prodotto_lotti || [])
+          .map(lotto => ({ ...lotto, venditaId: v.id, aggiunta: idAggiunte.has(v.id) })))
         .filter(lotto => Number(lotto.pagine) > 0)
         .sort((a, b) => String(a.data).localeCompare(String(b.data)));
 
@@ -1108,6 +1110,8 @@
         lotti: lotti.map(lotto => ({
           data: lotto.data,
           pagine: lotto.pagine,
+          venditaId: lotto.venditaId,
+          aggiunta: lotto.aggiunta,
           prezzi: (lotto.segmenti || [])
             .map(s => `${s.pagine} a ${this.formattaNumeroEuro(s.prezzoMensile)}`)
             .join(' + '),

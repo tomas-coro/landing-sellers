@@ -3223,15 +3223,17 @@
 
     // Annulla una vendita del cliente (solo se senza incassi: lo verifica
     // la funzione SQL, che controlla anche i permessi). Senza argomento
-    // annulla la vendita corrente della scheda.
-    async annullaVenditaCliente(venditaScelta = null) {
+    // annulla la vendita corrente della scheda. Con testoConferma serve
+    // per annullare un'aggiunta di pagine prodotto.
+    async annullaVenditaCliente(venditaScelta = null, testoConferma = null) {
       const vendita = venditaScelta || this.venditaClienteAttiva;
       const clienteId = this.clienteSelezionatoId;
       if (!vendita?.id || !clienteId || this.annullandoVendita) return;
 
       const confermato = await this.chiediConferma(
-        `Annullare la vendita di ${formattaEuro(vendita.importo_vendita)}? Le rate previste vengono eliminate e potrai registrarne una nuova.`,
-        'Annulla vendita'
+        testoConferma ||
+          `Annullare la vendita di ${formattaEuro(vendita.importo_vendita)}? Le rate previste vengono eliminate e potrai registrarne una nuova.`,
+        testoConferma ? 'Annulla aggiunta' : 'Annulla vendita'
       );
       if (!confermato) return;
 
@@ -3244,11 +3246,11 @@
         );
 
         if (error) {
-          this.mostraToast('error', 'Vendita non annullata', error.message);
+          this.mostraToast('error', testoConferma ? 'Aggiunta non annullata' : 'Vendita non annullata', error.message);
           return;
         }
 
-        this.mostraToast('success', 'Vendita annullata');
+        this.mostraToast('success', testoConferma ? 'Aggiunta annullata' : 'Vendita annullata');
 
         if (this.isAdmin) {
           await this.caricaDashboardAdmin();

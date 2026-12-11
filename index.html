@@ -6137,6 +6137,11 @@
                   <div class="scheda-kv">
                     <span x-text="l.pagine + ' pagine · ' + formattaData(l.data) + ' · ' + l.prezzi"></span>
                     <b class="num" x-text="r.dataRinnovo ? formattaEuro(l.rinnovo) + ' (' + l.mesi + ' mesi)' : ''"></b>
+                    <button type="button" class="btn btn-danger" x-show="isAdmin && l.aggiunta"
+                      :disabled="annullandoVendita"
+                      @click="annullaVenditaCliente({ id: l.venditaId }, 'Annullare l\'aggiunta di ' + l.pagine + ' pagine prodotto del ' + formattaData(l.data) + '? Sparisce dal riepilogo e dal calcolo del rinnovo.')">
+                      Annulla aggiunta
+                    </button>
                   </div>
                 </template>
                 <p class="pdf-nota">Al rinnovo ogni pagina paga i mesi trascorsi dalla sua creazione, al prezzo bloccato alla creazione.</p>
@@ -8356,7 +8361,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=250', {
+      navigator.serviceWorker.register('./service-worker.js?v=251', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
