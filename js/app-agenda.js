@@ -424,8 +424,11 @@
       if (evento.tipo === 'contatto' && evento.ora && !evento.scaduto) {
         testo += ' · ' + evento.ora;
       }
-      const fa = evento.scaduto ? this.etichettaGiorniFaAgenda(evento.data) : '';
-      return fa ? testo + ' · ' + fa : testo;
+      return testo;
+    },
+
+    ritardoEventoAgenda(evento) {
+      return evento.scaduto ? this.etichettaGiorniFaAgenda(evento.data) : '';
     },
 
     contatoriAgenda() {

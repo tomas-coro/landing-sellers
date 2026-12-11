@@ -6620,6 +6620,7 @@
                       <b x-show="isAdmin && evento.venditoreNome" x-text="evento.venditoreNome"></b>
                       <span x-text="(isAdmin && evento.venditoreNome ? '· ' : '') + sottotitoloEventoAgenda(evento)"></span>
                     </small>
+                    <small class="ag2-ritardo" x-show="ritardoEventoAgenda(evento)" x-text="ritardoEventoAgenda(evento)"></small>
                   </div>
 
                   <button
@@ -8475,7 +8476,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=274', {
+      navigator.serviceWorker.register('./service-worker.js?v=275', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

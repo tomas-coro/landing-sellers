@@ -47,11 +47,13 @@ test('Mese: un solo gruppo col giorno scelto, nessun contatore', () => {
   assert.deepEqual(s.contatoriAgenda(), []);
 });
 
-test('sottotitolo: ora per i contatti di oggi, giorni fa per quelli in ritardo', () => {
+test('sottotitolo: ora per i contatti di oggi; anzianita separata per quelli in ritardo', () => {
   const s = statoConEventi('oggi', []);
   assert.equal(s.sottotitoloEventoAgenda(oggiContatto), 'Bozza · 15:30');
-  assert.equal(s.sottotitoloEventoAgenda(ritardoContatto), 'Richiamare · 2 giorni fa');
-  assert.equal(s.sottotitoloEventoAgenda({ ...ritardoContatto, data: '2026-12-10' }), 'Richiamare · ieri');
+  assert.equal(s.sottotitoloEventoAgenda(ritardoContatto), 'Richiamare');
+  assert.equal(s.ritardoEventoAgenda(ritardoContatto), '2 giorni fa');
+  assert.equal(s.ritardoEventoAgenda({ ...ritardoContatto, data: '2026-12-10' }), 'ieri');
+  assert.equal(s.ritardoEventoAgenda(oggiContatto), '');
 });
 
 test('stato vuoto: Oggi propone il mese, le altre viste no', () => {

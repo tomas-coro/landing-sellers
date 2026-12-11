@@ -17789,6 +17789,7 @@ html[data-theme="dark"] .profile-name-editor .profile-name-save,html[data-theme=
 .ag2-txt strong{display:block;font-size:14.5px}
 .ag2-txt small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
 .ag2-txt small b{color:var(--ink);font-weight:800}
+.ag2-txt .ag2-ritardo{margin-top:2px;color:#b3261e;font-weight:800}
 .ag2-btn{grid-area:act;min-width:84px;min-height:44px;padding:0 12px;border:2px solid #111;border-radius:var(--r-btn);background:var(--lime);color:var(--on-lime);box-shadow:var(--sh-btn);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .ag2-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 .ag2-go{grid-area:act;padding:0 10px;font-size:22px;font-weight:800}
@@ -17811,3 +17812,4 @@ html[data-theme="dark"] .ag2-btn{border-color:var(--lime-deep)}
   .agenda-content:not(.agenda-mode-month) .ag2-list{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}
   .agenda-content:not(.agenda-mode-month) .ag2-empty{grid-column:1 / -1}
 }
+html[data-theme="dark"] .ag2-txt .ag2-ritardo{color:#ff8a7a}
