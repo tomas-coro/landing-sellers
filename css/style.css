@@ -17733,3 +17733,11 @@ html[data-theme="dark"] .cli-view .cli-apply{border-color:var(--lime-deep)}
 html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-lime,html[data-theme="dark"] .btn-danger{border-color:var(--lime-deep)}
 .btn-primary:active,.btn-lime:active,.btn-danger:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 .btn:disabled{box-shadow:none}
+/* Stile unico - Vedi tutti, Vedi agenda, Da fare oggi */
+.home-recent-head button,.home-section-title > button{min-height:44px;padding:0 14px;border:2px solid #111;border-radius:var(--r-btn);box-shadow:var(--sh-btn);white-space:nowrap}
+html[data-theme="dark"] .home-recent-head button,html[data-theme="dark"] .home-section-title > button{border-color:var(--lime-deep)}
+.home-recent-head button:active,.home-section-title > button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.home-attention,.home-dashboard-v3 .home-attention{border-radius:var(--r-card)}
+.event-done-action{min-height:44px;border:2px solid #111;border-radius:var(--r-btn);background:var(--lime);color:var(--on-lime);box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .event-done-action{background:var(--lime);border-color:var(--lime-deep);color:var(--on-lime)}
+.event-done-action:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
