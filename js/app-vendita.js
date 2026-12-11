@@ -18,6 +18,12 @@
 
   const SCONTO_PER_ANNI = { 2: 5, 3: 10, 4: 15 };
 
+  function euro(valore) {
+    if (typeof formattaEuro === 'function') return formattaEuro(valore);
+    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' })
+      .format(Number(valore) || 0);
+  }
+
   return {
     configurazioneVendita() {
       return this.venditaEconomicaForm.configurazioneCommerciale;
@@ -392,9 +398,9 @@
         cfg.pagine_prodotto
       );
       const fasce = segmenti
-        .map(s => `${s.pagine} a ${this.formattaEuro(s.prezzoMensile)}`)
+        .map(s => `${s.pagine} a ${euro(s.prezzoMensile)}`)
         .join(' + ');
-      return `${fasce} al mese = ${this.formattaEuro(this.costoPagineProdottoVendita())} per 12 mesi`;
+      return `${fasce} al mese = ${euro(this.costoPagineProdottoVendita())} per 12 mesi`;
     },
 
     totaleUnaTantumVendita() {
@@ -687,8 +693,8 @@
 
       const valore = Number(cfg.sconto_valore);
       if (cfg.sconto_tipo === 'percentuale') return '-' + valore + '%';
-      if (cfg.sconto_tipo === 'fisso') return '-' + this.formattaEuro(valore);
-      return 'Prezzo concordato ' + this.formattaEuro(valore);
+      if (cfg.sconto_tipo === 'fisso') return '-' + euro(valore);
+      return 'Prezzo concordato ' + euro(valore);
     },
 
     riassuntoSezioneVendita(id) {

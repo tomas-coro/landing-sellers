@@ -216,7 +216,7 @@
     // di doppia registrazione gia' documentato altrove in questo file) che
     // scrivono direttamente sullo stato Alpine via Alpine.$data(...).
     trendMarkupVenditore() {
-      const punti = this.trendVisibile(this.trendDatiVenditore, this.trendRangeVenditore);
+      const punti = this.trendVisibile(this.trendSerieVenditoreAttiva(), this.trendRangeVenditore);
       return this.disegnaMarkupBarreMensili(punti, 'trendHoverVenditore', {
         dark: true,
         colore: 'var(--lime)'

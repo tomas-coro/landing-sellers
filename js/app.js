@@ -402,6 +402,38 @@ function incassatoPerVenditaAnnoCorrente(righeQuotePagamenti = [], anno) {
   return risultato;
 }
 
+// Serie degli ultimi 12 mesi da righe { data: 'YYYY-MM-DD', valore }.
+// Serve ai grafici Guadagno e Incassato della Home (stessa forma di serieMensileValore).
+function serieMensileDaRighe(righe = []) {
+  const mesi = ultimiMesiTrend(12);
+  const somme = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
+  righe.forEach(riga => {
+    const chiave = String(riga?.data || '').slice(0, 7);
+    if (chiave in somme) somme[chiave] += Number(riga.valore) || 0;
+  });
+  return mesi.map(m => ({ ...m, valore: somme[m.chiave], numero: 0 }));
+}
+
+// Quota incassata di sempre (tutti gli anni), per "Gia' incassato" e "Ancora da ricevere".
+function sommaQuoteIncassate(righeQuotePagamenti = []) {
+  return righeQuotePagamenti.reduce((somma, r) => somma + (Number(r?.quota_effettiva) || 0), 0);
+}
+
+// Totale degli ultimi `mesi` mesi e confronto con i `mesi` precedenti.
+// Con 12 mesi non c'e' un periodo precedente in memoria: percento resta null.
+function confrontoPeriodoTrend(serie = [], mesi = 6) {
+  const somma = punti => punti.reduce((t, p) => t + (Number(p.valore) || 0), 0);
+  const corrente = serie.slice(-mesi);
+  const precedenti = serie.slice(-2 * mesi, -mesi);
+  const totale = somma(corrente);
+  const precedente = precedenti.length === mesi ? somma(precedenti) : null;
+  return {
+    totale,
+    precedente,
+    percento: precedente ? Math.round((totale - precedente) / precedente * 100) : null
+  };
+}
+
 function calcolaStatisticheVenditore(
   vendite = [],
   pagamenti = [],
@@ -877,7 +909,12 @@ function appState() {
     // grafici: trend vendite mensile (sempre 12 mesi in memoria, la vista
     // mostra uno slice di 6 o 12 - vedi trendRangeVenditore/trendRangeAdmin)
     trendDatiVenditore: [],
-    trendRangeVenditore: 12,
+    trendRangeVenditore: 6,
+    trendMetricaVenditore: 'venduto',
+    trendSerieGuadagnoVenditore: [],
+    trendSerieIncassatoVenditore: [],
+    incassatoTotaleVenditore: 0,
+    dettaglioLavoroAperto: false,
     trendHoverVenditore: null,
 
     trendDatiAdmin: [], // [{ id, nome, color, punti: [{chiave,label,valore}] }]
@@ -4122,6 +4159,9 @@ costiPerMotoreRataEconomia(
         numeroVendite: 0
       };
       this.trendDatiVenditore = [];
+      this.trendSerieGuadagnoVenditore = [];
+      this.trendSerieIncassatoVenditore = [];
+      this.incassatoTotaleVenditore = 0;
       // In parallelo: non allunga il caricamento dei numeri personali.
       this.caricaVendutoReteHome();
 
@@ -4187,6 +4227,16 @@ costiPerMotoreRataEconomia(
             this.sessione.user.id,
             clientiPerId,
             incassatoPerVendita
+          );
+
+          this.incassatoTotaleVenditore = sommaQuoteIncassate(quotePagamenti.data || []);
+          this.trendSerieGuadagnoVenditore = serieMensileDaRighe(
+            (vendite.data || [])
+              .filter(v => v.stato === 'attiva' && v.data_vendita)
+              .map(v => ({ data: v.data_vendita, valore: quotePerVendita[v.id] }))
+          );
+          this.trendSerieIncassatoVenditore = serieMensileDaRighe(
+            (quotePagamenti.data || []).map(r => ({ data: r.pagamenti?.data_pagamento, valore: r.quota_effettiva }))
           );
 
           if (!accessoGlobale) {
@@ -4560,6 +4610,74 @@ costiPerMotoreRataEconomia(
     // --- statistiche venditore (home) ---
     clientiPubblicati() {
       return this.clientiDiretti().filter(c => c.stato_produzione === 'pubblicato');
+    },
+
+    // --- Home "Il tuo lavoro": numeri del cruscotto ---
+    // Ogni numero coincide con il filtro che si apre in Clienti
+    // (Pubblicati = tappa 5, In lavorazione = produzione, Fermi = tappa 3 "Mandato brief").
+    conteggiLavoro() {
+      const diretti = this.clientiDiretti();
+      return {
+        totale: diretti.length,
+        pubblicati: diretti.filter(c => this.tappaHomeCliente(c) === 5).length,
+        lavorazione: this.clientiProduzione('in_lavorazione').length,
+        fermi: diretti.filter(c => this.tappaHomeCliente(c) === 3).length
+      };
+    },
+
+    daRicevereVenditore() {
+      return Math.max(0, (Number(this.statisticheVenditore.generato) || 0) - this.incassatoTotaleVenditore);
+    },
+
+    percentualeIncassataVenditore() {
+      const generato = Number(this.statisticheVenditore.generato) || 0;
+      if (generato <= 0) return 0;
+      return Math.min(100, Math.round(this.incassatoTotaleVenditore / generato * 100));
+    },
+
+    metricheTrendVenditore() {
+      const tutte = [
+        { valore: 'venduto', label: 'Venduto' },
+        { valore: 'guadagno', label: 'Guadagno' },
+        { valore: 'incassato', label: 'Incassato' }
+      ];
+      return this.profilo.ruolo === 'developer' ? tutte.filter(m => m.valore !== 'venduto') : tutte;
+    },
+
+    trendMetricaEffettivaVenditore() {
+      const scelte = this.metricheTrendVenditore();
+      return scelte.some(m => m.valore === this.trendMetricaVenditore)
+        ? this.trendMetricaVenditore
+        : scelte[0].valore;
+    },
+
+    trendSerieVenditoreAttiva() {
+      const metrica = this.trendMetricaEffettivaVenditore();
+      if (metrica === 'guadagno') return this.trendSerieGuadagnoVenditore;
+      if (metrica === 'incassato') return this.trendSerieIncassatoVenditore;
+      return this.trendDatiVenditore;
+    },
+
+    trendRiepilogoVenditore() {
+      return confrontoPeriodoTrend(this.trendSerieVenditoreAttiva(), this.trendRangeVenditore);
+    },
+
+    trendVuotoVenditore() {
+      return !this.trendSerieVenditoreAttiva().some(p => p.valore > 0);
+    },
+
+    impostaMetricaTrendVenditore(metrica) {
+      this.trendMetricaVenditore = metrica;
+      this.trendHoverVenditore = null;
+    },
+
+    impostaPeriodoTrendVenditore(mesi) {
+      this.trendRangeVenditore = mesi;
+      this.trendHoverVenditore = null;
+    },
+
+    mostraReteVendita() {
+      return Boolean(this.vendutoReteHome?.haTeam) || this.profilo.ruolo === 'developer';
     },
 
     conteggiPerStato() {
@@ -4995,6 +5113,9 @@ if (typeof module !== 'undefined') {
     appState,
     calcolaStatisticheVenditore,
     incassatoPerVenditaAnnoCorrente,
+    serieMensileDaRighe,
+    sommaQuoteIncassate,
+    confrontoPeriodoTrend,
     valoreContrattoVendita,
     valoreAnnualeCliente,
     clientiAttribuitiAlProfilo,

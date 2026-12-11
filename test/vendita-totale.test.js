@@ -143,3 +143,10 @@ test('scadenza contratto: inizio piu anni di durata, 29/02 diventa 28/02', () =>
 test('oggiIsoLocale restituisce una data AAAA-MM-GG', () => {
   assert.match(mixin.oggiIsoLocale(), /^\d{4}-\d{2}-\d{2}$/);
 });
+
+test('il testo dello sconto fisso e del prezzo concordato non dipende da this.formattaEuro', () => {
+  const fisso = { ...mixin, configurazioneVendita: () => ({ sconto_tipo: 'fisso', sconto_valore: 12.5 }) };
+  assert.match(fisso.scontoAttivoTestoVendita(), /^-12,50\s?€$/);
+  const concordato = { ...mixin, configurazioneVendita: () => ({ sconto_tipo: 'prezzo_fisso', sconto_valore: 30 }) };
+  assert.match(concordato.scontoAttivoTestoVendita(), /^Prezzo concordato 30,00\s?€$/);
+});

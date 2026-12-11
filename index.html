@@ -578,94 +578,98 @@
         </p>
 
         <div class="home-dashboard home-dashboard-v3" x-show="!isAdmin && view === 'lista' && clientiDiretti().length > 0">
-          <section class="home-performance home-performance-v4">
-            <div class="home-performance-head">
+          <section class="hl" aria-label="Il tuo lavoro">
+            <div class="hl-head">
               <div>
                 <span>IL TUO LAVORO</span>
                 <strong x-text="profilo.username || profilo.nome || 'Venditore'"></strong>
               </div>
-
-              <button type="button" @click="apriRete()">
+              <button type="button" class="hl-rete" x-show="mostraReteVendita()" @click="apriRete()">
                 Rete vendita <span aria-hidden="true">›</span>
               </button>
             </div>
 
-            <div class="home-work-summary">
-              <div class="home-work-count">
-                <strong x-text="clientiDiretti().length"></strong>
-                <div>
-                  <b x-text="clientiDiretti().length === 1 ? 'cliente gestito' : 'clienti gestiti'"></b>
-                  <small>
-                    <span x-text="clientiPubblicati().length"></span>
-                    pubblicati ·
-                    <span x-text="clientiProduzione('in_lavorazione').length"></span>
-                    in lavorazione
-                  </small>
-                </div>
+            <div class="hl-hero">
+              <button type="button" class="hl-hero-top" @click="dettaglioLavoroAperto = true" aria-haspopup="dialog">
+                <span class="hl-k" x-text="profilo.ruolo === 'developer' ? 'LA TUA PARTE' : 'IL TUO GUADAGNO'"></span>
+                <span class="hl-vedi">Dettaglio ›</span>
+                <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(statisticheVenditore.generato)"></span>
+                <span class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></span>
+                <span class="hl-sub">Quota maturata</span>
+              </button>
+              <div class="hl-split">
+                <button type="button" class="hl-box" @click="apriIncassato()">
+                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(incassatoTotaleVenditore)"></b>
+                  <span>Già incassato</span>
+                </button>
+                <button type="button" class="hl-box" @click="apriIncassato()">
+                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(daRicevereVenditore())"></b>
+                  <span>Ancora da ricevere</span>
+                </button>
               </div>
-
-              <div class="home-work-progress">
-                <span
-                  :style="{ width: (clientiDiretti().length ? clientiPubblicati().length / clientiDiretti().length * 100 : 0) + '%' }">
-                </span>
-              </div>
-            </div>
-
-            <div class="home-contract-metrics" :class="{ 'is-developer': profilo.ruolo === 'developer' }">
-              <div class="home-contract-metric" x-show="profilo.ruolo !== 'developer'">
-                <span>Venduto</span>
-                <strong x-show="!caricandoStatistiche" x-text="formattaEuro(vendutoReteHome?.haTeam ? vendutoReteHome.rete : statisticheVenditore.venduto)"></strong>
-                <div class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></div>
-                <small x-text="vendutoReteHome?.haTeam ? 'Di rete · di cui tuo diretto ' + formattaEuro(statisticheVenditore.venduto) : 'Valore contratti'"></small>
-              </div>
-
-              <div class="home-contract-metric">
-                <span x-text="profilo.ruolo === 'developer' ? 'La tua parte' : 'Generato'"></span>
-                <strong x-show="!caricandoStatistiche" x-text="formattaEuro(statisticheVenditore.generato)"></strong>
-                <div class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></div>
-                <small>Quota maturata</small>
-              </div>
-
-              <div class="home-contract-metric">
-                <span>Incassato</span>
-                <strong x-show="!caricandoStatistiche" x-text="formattaEuro(statisticheVenditore.incassato)"></strong>
-                <div class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></div>
-                <small>Quota ricevuta quest'anno</small>
-              </div>
-
-              <div class="home-contract-metric" x-show="profilo.ruolo !== 'developer'">
-                <span>Media vendita</span>
-                <strong x-show="!caricandoStatistiche" x-text="formattaEuro(vendutoReteHome?.haTeam ? vendutoReteHome.mediaVendita : statisticheVenditore.mediaVendita)"></strong>
-                <div class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></div>
-                <small x-text="vendutoReteHome?.haTeam ? 'Per contratto, di rete' : 'Per contratto'"></small>
+              <div class="hl-track" aria-hidden="true"><i :style="{ width: percentualeIncassataVenditore() + '%' }"></i></div>
+              <div class="hl-track-cap">
+                <span x-text="'Incassato ' + percentualeIncassataVenditore() + '%'"></span>
+                <span x-text="'Da ricevere ' + (statisticheVenditore.generato > 0 ? 100 - percentualeIncassataVenditore() : 0) + '%'"></span>
               </div>
             </div>
 
-            <div class="metrics-trend metrics-trend-venditore">
-              <div class="metrics-trend-head">
-                <div>
-                  <span>TREND</span>
-                  <strong>Venduto per mese</strong>
-                </div>
-                <div class="metrics-trend-chips">
-                  <button type="button" :class="{ active: trendRangeVenditore === 3 }" @click="trendRangeVenditore = 3">3 mesi</button>
-                  <button type="button" :class="{ active: trendRangeVenditore === 6 }" @click="trendRangeVenditore = 6">6 mesi</button>
-                  <button type="button" :class="{ active: trendRangeVenditore === 12 }" @click="trendRangeVenditore = 12">12 mesi</button>
-                </div>
+            <div class="hl-clienti" x-data="{ n: conteggiLavoro() }" x-effect="n = conteggiLavoro()">
+              <button type="button" class="hl-tot" @click="clientiApriFiltrati('tutti')">
+                <strong x-text="n.totale"></strong>
+                <span><b x-text="n.totale === 1 ? 'cliente gestito' : 'clienti gestiti'"></b><small>Tocca per vederli tutti</small></span>
+                <i aria-hidden="true">›</i>
+              </button>
+              <div class="hl-stack" aria-hidden="true">
+                <i class="hl-pub" :style="{ flex: n.pubblicati }"></i>
+                <i class="hl-lav" :style="{ flex: n.lavorazione }"></i>
+                <i class="hl-fer" :style="{ flex: n.fermi }"></i>
+                <i class="hl-alt" :style="{ flex: Math.max(0, n.totale - n.pubblicati - n.lavorazione - n.fermi) }"></i>
+              </div>
+              <div class="hl-stati">
+                <button type="button" class="hl-st" @click="clientiApriFiltrati(5)"><span><i class="hl-pub"></i>Pubblicati</span><b x-text="n.pubblicati"></b></button>
+                <button type="button" class="hl-st" @click="clientiApriFiltrati('lavorazione')"><span><i class="hl-lav"></i>In lavorazione</span><b x-text="n.lavorazione"></b></button>
+                <button type="button" class="hl-st hl-st-fermi" @click="clientiApriFiltrati(3)"><span><i class="hl-fer"></i>Fermi</span><b x-text="n.fermi"></b></button>
+              </div>
+              <p class="hl-nota"><b>Fermi</b> = brief inviato, il sito non è online perché manca il pagamento.</p>
+            </div>
+
+            <div class="hl-trend">
+              <span class="hl-k">ANDAMENTO</span>
+              <div class="hl-seg" role="group" aria-label="Cosa vedere">
+                <template x-for="m in metricheTrendVenditore()" :key="m.valore">
+                  <button type="button" :aria-pressed="trendMetricaEffettivaVenditore() === m.valore" @click="impostaMetricaTrendVenditore(m.valore)" x-text="m.label"></button>
+                </template>
               </div>
 
               <div class="skeleton-block skeleton-trend" x-show="caricandoStatistiche" aria-hidden="true"></div>
 
               <template x-if="!caricandoStatistiche">
                 <div>
-                  <div class="metrics-trend-empty" x-show="!trendDatiVenditore.some(p => p.valore > 0)">
-                    <span x-text="'Nessuna vendita registrata negli ultimi ' + trendRangeVenditore + ' mesi.'"></span>
+                  <div class="hl-kpi" x-data="{ r: trendRiepilogoVenditore() }" x-effect="r = trendRiepilogoVenditore()">
+                    <b x-text="formattaEuro(r.totale)"></b>
+                    <em x-show="r.percento !== null" :class="{ giu: r.percento < 0 }" x-text="(r.percento > 0 ? '+' : '') + r.percento + '%'"></em>
+                    <small x-text="r.percento !== null
+                      ? 'Ultimi ' + trendRangeVenditore + ' mesi · rispetto ai ' + trendRangeVenditore + ' mesi prima (' + formattaEuro(r.precedente) + ')'
+                      : 'Ultimi ' + trendRangeVenditore + ' mesi · nessun periodo precedente da confrontare'"></small>
                   </div>
-                  <div class="metrics-chart-area" x-show="trendDatiVenditore.some(p => p.valore > 0)">
+
+                  <div class="hl-vuoto" x-show="trendVuotoVenditore()">
+                    <b>Ancora niente in questo periodo</b>
+                    <p>Il grafico parte con la prima vendita.</p>
+                    <button type="button" @click="apriEconomia('vendita')">Registra vendita</button>
+                  </div>
+                  <div class="metrics-chart-area hl-chart" x-show="!trendVuotoVenditore()">
                     <svg viewBox="0 0 640 248" preserveAspectRatio="xMidYMid meet" x-html="trendMarkupVenditore()"></svg>
                   </div>
                 </div>
               </template>
+
+              <div class="hl-seg hl-periodo" role="group" aria-label="Periodo">
+                <button type="button" :aria-pressed="trendRangeVenditore === 3" @click="impostaPeriodoTrendVenditore(3)">3 mesi</button>
+                <button type="button" :aria-pressed="trendRangeVenditore === 6" @click="impostaPeriodoTrendVenditore(6)">6 mesi</button>
+                <button type="button" :aria-pressed="trendRangeVenditore === 12" @click="impostaPeriodoTrendVenditore(12)">12 mesi</button>
+              </div>
             </div>
           </section>
 
@@ -2542,7 +2546,7 @@
                 <div class="economy-client-summary-riga">
                   <span>
                     <span x-text="v.titolo"></span>
-                    <small x-show="v.data" x-text="'registrata il ' + formattaData(v.data)"></small>
+                    <small x-show="v.data" x-text="'registrata il ' + formattaDataCompleta(v.data)"></small>
                   </span>
                   <b x-text="formattaEuro(v.importo)"></b>
                 </div>
@@ -2550,7 +2554,7 @@
               <p class="economy-client-summary-vuoto" x-show="!r.vendite.length">Nessuna vendita attiva: si parte da zero.</p>
               <div class="economy-client-summary-riga" x-show="r.rinnovo">
                 <span>Prossimo rinnovo</span>
-                <b x-text="formattaData(r.rinnovo)"></b>
+                <b x-text="formattaDataCompleta(r.rinnovo)"></b>
               </div>
             </div>
 
@@ -2895,7 +2899,7 @@
 
                 <div class="sale-scade" x-show="dataScadenzaContrattoVendita()">
                   <span>Scade il</span>
-                  <b x-text="formattaData(dataScadenzaContrattoVendita())"></b>
+                  <b x-text="formattaDataCompleta(dataScadenzaContrattoVendita())"></b>
                 </div>
               </div>
 
@@ -2903,13 +2907,13 @@
 
             <div class="sale-control-card sale-control-name">
               <div class="sale-control-copy">
-                <span>CONTRATTO</span>
+                <span>CONTRATTO · FACOLTATIVO</span>
                 <strong>Nome vendita</strong>
               </div>
               <input
                 type="text"
                 maxlength="80"
-                placeholder="Es. Sito shop - dominio.it (facoltativo)"
+                placeholder="Es. Sito shop - dominio.it"
                 x-model="venditaEconomicaForm.configurazioneCommerciale.nome_vendita">
             </div>
 
@@ -6171,16 +6175,16 @@
                    x-data="{ get r() { return riepilogoPagineProdottoCliente(); } }">
                 <div class="scheda-kv"><span>Pagine prodotto</span><b class="num" x-text="r.totale"></b></div>
                 <div class="scheda-kv" x-show="r.dataRinnovo">
-                  <span x-text="'Al rinnovo del ' + formattaData(r.dataRinnovo)"></span>
+                  <span x-text="'Al rinnovo del ' + formattaDataCompleta(r.dataRinnovo)"></span>
                   <b class="num" x-text="formattaEuro(r.rinnovoTotale)"></b>
                 </div>
                 <template x-for="(l, i) in r.lotti" :key="'lotto-' + i">
                   <div class="scheda-kv">
-                    <span x-text="l.pagine + ' pagine · ' + formattaData(l.data) + ' · ' + l.prezzi"></span>
+                    <span x-text="l.pagine + ' pagine · ' + formattaDataCompleta(l.data) + ' · ' + l.prezzi"></span>
                     <b class="num" x-text="r.dataRinnovo ? formattaEuro(l.rinnovo) + ' (' + l.mesi + ' mesi)' : ''"></b>
                     <button type="button" class="btn btn-danger" x-show="isAdmin && l.aggiunta"
                       :disabled="annullandoVendita"
-                      @click="annullaVenditaCliente({ id: l.venditaId }, 'Annullare l\'aggiunta di ' + l.pagine + ' pagine prodotto del ' + formattaData(l.data) + '? Sparisce dal riepilogo e dal calcolo del rinnovo.')">
+                      @click="annullaVenditaCliente({ id: l.venditaId }, 'Annullare l\'aggiunta di ' + l.pagine + ' pagine prodotto del ' + formattaDataCompleta(l.data) + '? Sparisce dal riepilogo e dal calcolo del rinnovo.')">
                       Annulla aggiunta
                     </button>
                   </div>
@@ -6844,6 +6848,55 @@
                 ? 'Salvataggio...'
                 : (venditaInSostituzioneId ? 'Salva modifiche' : 'Registra vendita'))">
         </button>
+      </div>
+    </div>
+
+    <!-- HOME: pop-up Dettaglio del tuo lavoro -->
+    <div
+      class="economy-modal-overlay"
+      x-show="dettaglioLavoroAperto && view === 'lista'"
+      x-cloak
+      @click.self="dettaglioLavoroAperto = false"
+      @keydown.escape.window="dettaglioLavoroAperto = false">
+      <div class="economy-modal vendita-dettaglio" role="dialog" aria-modal="true" aria-label="Dettaglio del tuo lavoro">
+        <div class="economy-modal-head">
+          <div>
+            <span>DETTAGLIO</span>
+            <h2>Il tuo lavoro</h2>
+          </div>
+          <button type="button" @click="dettaglioLavoroAperto = false" aria-label="Chiudi">×</button>
+        </div>
+        <section class="vd-block">
+          <div class="vd-row" x-show="profilo.ruolo !== 'developer'">
+            <span x-text="vendutoReteHome?.haTeam ? 'Venduto di rete' : 'Venduto'"></span>
+            <b x-text="formattaEuro(vendutoReteHome?.haTeam ? vendutoReteHome.rete : statisticheVenditore.venduto)"></b>
+          </div>
+          <div class="vd-row" x-show="profilo.ruolo !== 'developer' && vendutoReteHome?.haTeam">
+            <span>Di cui tuo diretto</span>
+            <b x-text="formattaEuro(statisticheVenditore.venduto)"></b>
+          </div>
+          <div class="vd-row" x-show="profilo.ruolo !== 'developer'">
+            <span>Media vendita</span>
+            <b x-text="formattaEuro(vendutoReteHome?.haTeam ? vendutoReteHome.mediaVendita : statisticheVenditore.mediaVendita)"></b>
+          </div>
+          <div class="vd-row">
+            <span>Guadagno maturato</span>
+            <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
+          </div>
+          <div class="vd-row">
+            <span>Già incassato, in totale</span>
+            <b x-text="formattaEuro(incassatoTotaleVenditore)"></b>
+          </div>
+          <div class="vd-row">
+            <span>Incassato quest'anno</span>
+            <b x-text="formattaEuro(statisticheVenditore.incassato)"></b>
+          </div>
+          <div class="vd-row vd-sum">
+            <span>Ancora da ricevere</span>
+            <b x-text="formattaEuro(daRicevereVenditore())"></b>
+          </div>
+        </section>
+        <button type="button" class="hl-dett-chiudi" @click="dettaglioLavoroAperto = false; apriIncassato()">Apri i tuoi incassi</button>
       </div>
     </div>
 
@@ -8402,7 +8455,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=253', {
+      navigator.serviceWorker.register('./service-worker.js?v=256', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
