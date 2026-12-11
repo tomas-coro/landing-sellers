@@ -591,11 +591,15 @@
 
             <div class="hl-hero">
               <button type="button" class="hl-hero-top" @click="dettaglioLavoroAperto = true" aria-haspopup="dialog">
-                <span class="hl-k" x-text="profilo.ruolo === 'developer' ? 'LA TUA PARTE' : 'IL TUO GUADAGNO'"></span>
+                <span class="hl-k" x-text="profilo.ruolo === 'developer' ? 'GENERATO' : 'IL TUO GUADAGNO'"></span>
                 <span class="hl-vedi">Dettaglio ›</span>
-                <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(statisticheVenditore.generato)"></span>
+                <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(profilo.ruolo === 'developer' ? valoreContrattiVenditore : statisticheVenditore.generato)"></span>
                 <span class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></span>
-                <span class="hl-sub">Quota maturata</span>
+                <span class="hl-sub" x-show="profilo.ruolo !== 'developer'">Quota maturata</span>
+                <span class="hl-sub" x-show="profilo.ruolo === 'developer'">Valore dei contratti venduti</span>
+                <span class="hl-quota" x-show="profilo.ruolo === 'developer' && !caricandoStatistiche">
+                  La tua quota maturata <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
+                </span>
               </button>
               <div class="hl-split">
                 <button type="button" class="hl-box" @click="apriIncassato()">
@@ -636,7 +640,7 @@
                 <strong x-text="formattaEuro(p.daIncassareTotale)"></strong>
                 <i aria-hidden="true">›</i>
               </button>
-              <p class="hl-nota"><b>Attesa pagamento</b> = venduto, ma non hai ancora incassato nulla e il sito non è online.</p>
+              <p class="hl-nota"><b>Attesa pagamento</b> = cliente convertito che non ha ancora pagato nulla e il sito non è online.</p>
             </div>
 
             <div class="hl-trend">
@@ -6884,8 +6888,12 @@
             <span>Media vendita</span>
             <b x-text="formattaEuro(vendutoReteHome?.haTeam ? vendutoReteHome.mediaVendita : statisticheVenditore.mediaVendita)"></b>
           </div>
+          <div class="vd-row" x-show="profilo.ruolo === 'developer'">
+            <span>Generato (valore contratti)</span>
+            <b x-text="formattaEuro(valoreContrattiVenditore)"></b>
+          </div>
           <div class="vd-row">
-            <span>Guadagno maturato</span>
+            <span x-text="profilo.ruolo === 'developer' ? 'Quota maturata' : 'Guadagno maturato'"></span>
             <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
           </div>
           <div class="vd-row">
@@ -8460,7 +8468,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=257', {
+      navigator.serviceWorker.register('./service-worker.js?v=260', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

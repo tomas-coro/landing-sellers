@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   serieMensileDaRighe,
   sommaQuoteIncassate,
+  sommaValoreContratti,
   confrontoPeriodoTrend
 } = require('../js/app.js');
 
@@ -101,6 +102,15 @@ test('sito pubblicato: non e in attesa anche se non ha incassato nulla', () => {
   assert.equal(r.residuo, 300);
 });
 
+test('solo i clienti convertiti sono in attesa: brief mandato con residuo no', () => {
+  const brief = riga({ stato: 'brief_mandato', stato_produzione: 'da_avviare' }, { totalePagamento: 450, incassato: 0, dataVendita: '2026-11-29' });
+  const acquisito = riga({ stato: 'acquisito' }, { totalePagamento: 450, incassato: 0, dataVendita: '2026-11-29' });
+
+  assert.equal(brief.inAttesa, false);
+  assert.equal(brief.residuo, 450);
+  assert.equal(acquisito.inAttesa, false);
+});
+
 test('senza vendita attiva o con cliente perso non c e residuo ne attesa', () => {
   const senzaVendita = rigaCliente({ id: 'c', stato: 'brief_mandato' }, { haVenditaAttiva: false, totalePagamento: 0, incassato: 0 }, OGGI);
   const perso = riga({ stato: 'perso' }, { totalePagamento: 500, incassato: 0, dataVendita: '2026-11-01' });
@@ -140,4 +150,13 @@ test('filtri attesa e incassare e ordine degli elenchi', () => {
 
   assert.equal(sezioniPerFiltro(righe, 'tutti'), null);
   assert.deepEqual(sezioniPerFiltro([], 'attesa'), []);
+});
+
+test('sommaValoreContratti somma il contratto intero delle sole vendite attive', () => {
+  assert.equal(sommaValoreContratti([
+    { id: 'a', stato: 'attiva', importo_vendita: '1000' },
+    { id: 'b', stato: 'annullata', importo_vendita: '500' },
+    { id: 'c', stato: 'attiva', importo_vendita: 250 }
+  ]), 1250);
+  assert.equal(sommaValoreContratti(), 0);
 });

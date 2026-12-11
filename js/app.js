@@ -419,6 +419,12 @@ function sommaQuoteIncassate(righeQuotePagamenti = []) {
   return righeQuotePagamenti.reduce((somma, r) => somma + (Number(r?.quota_effettiva) || 0), 0);
 }
 
+function sommaValoreContratti(vendite = [], clientiPerId = {}) {
+  return vendite
+    .filter(v => v.stato === 'attiva')
+    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId), 0);
+}
+
 // Totale degli ultimi `mesi` mesi e confronto con i `mesi` precedenti.
 // Con 12 mesi non c'e' un periodo precedente in memoria: percento resta null.
 function confrontoPeriodoTrend(serie = [], mesi = 6) {
@@ -914,6 +920,7 @@ function appState() {
     trendSerieGuadagnoVenditore: [],
     trendSerieIncassatoVenditore: [],
     incassatoTotaleVenditore: 0,
+    valoreContrattiVenditore: 0,
     dettaglioLavoroAperto: false,
     trendHoverVenditore: null,
 
@@ -4168,6 +4175,7 @@ costiPerMotoreRataEconomia(
       this.trendSerieGuadagnoVenditore = [];
       this.trendSerieIncassatoVenditore = [];
       this.incassatoTotaleVenditore = 0;
+      this.valoreContrattiVenditore = 0;
       // In parallelo: non allunga il caricamento dei numeri personali.
       this.caricaVendutoReteHome();
 
@@ -4236,6 +4244,7 @@ costiPerMotoreRataEconomia(
           );
 
           this.incassatoTotaleVenditore = sommaQuoteIncassate(quotePagamenti.data || []);
+          this.valoreContrattiVenditore = sommaValoreContratti(vendite.data || [], clientiPerId);
           this.trendSerieGuadagnoVenditore = serieMensileDaRighe(
             (vendite.data || [])
               .filter(v => v.stato === 'attiva' && v.data_vendita)
@@ -5121,6 +5130,7 @@ if (typeof module !== 'undefined') {
     incassatoPerVenditaAnnoCorrente,
     serieMensileDaRighe,
     sommaQuoteIncassate,
+    sommaValoreContratti,
     confrontoPeriodoTrend,
     valoreContrattoVendita,
     valoreAnnualeCliente,
