@@ -160,3 +160,23 @@ test('sommaValoreContratti somma il contratto intero delle sole vendite attive',
   ]), 1250);
   assert.equal(sommaValoreContratti(), 0);
 });
+
+test('il totale di Landing lo vedono solo developer e referente, non un venditore normale', () => {
+  const { profiloHaAccessoGlobaleClienti } = require('../js/app.js');
+
+  assert.equal(profiloHaAccessoGlobaleClienti({ ruolo: 'developer' }), true);
+  assert.equal(profiloHaAccessoGlobaleClienti({ ruolo: 'venditore', ruolo_economico: 'referente' }), true);
+  assert.equal(profiloHaAccessoGlobaleClienti({ ruolo: 'venditore', ruolo_economico: 'venditore' }), false);
+  assert.equal(profiloHaAccessoGlobaleClienti({ ruolo: 'venditore' }), false);
+});
+
+test('somma dei contratti di tutta Landing conta solo le vendite attive', () => {
+  const { sommaValoreContratti } = require('../js/app.js');
+  const vendite = [
+    { id: 'v1', cliente_id: 'c1', importo_vendita: 3000, stato: 'attiva' },
+    { id: 'v2', cliente_id: 'c2', importo_vendita: 5000, stato: 'attiva' },
+    { id: 'v3', cliente_id: 'c3', importo_vendita: 9999, stato: 'annullata' }
+  ];
+
+  assert.equal(sommaValoreContratti(vendite, {}), 8000);
+});

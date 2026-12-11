@@ -921,6 +921,7 @@ function appState() {
     trendSerieIncassatoVenditore: [],
     incassatoTotaleVenditore: 0,
     valoreContrattiVenditore: 0,
+    valoreContrattiLanding: 0,
     dettaglioLavoroAperto: false,
     trendHoverVenditore: null,
 
@@ -4038,6 +4039,10 @@ costiPerMotoreRataEconomia(
       };
     },
 
+    vedeTotaleLanding() {
+      return profiloHaAccessoGlobaleClienti(this.profilo);
+    },
+
     clientiDiretti() {
       return clientiHomeProfilo(
         this.clienti,
@@ -4176,6 +4181,7 @@ costiPerMotoreRataEconomia(
       this.trendSerieIncassatoVenditore = [];
       this.incassatoTotaleVenditore = 0;
       this.valoreContrattiVenditore = 0;
+      this.valoreContrattiLanding = 0;
       // In parallelo: non allunga il caricamento dei numeri personali.
       this.caricaVendutoReteHome();
 
@@ -4273,6 +4279,7 @@ costiPerMotoreRataEconomia(
             return;
           }
 
+          this.valoreContrattiLanding = sommaValoreContratti(venditeGenerali.data || [], clientiPerId);
           this.trendDatiVenditore = serieMensileValore(
             venditeGenerali.data || [],
             clientiPerId,
