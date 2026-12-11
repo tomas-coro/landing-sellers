@@ -6047,7 +6047,7 @@ html[data-theme="dark"] .mobile-add-circle{border-color:var(--lime-deep);box-sha
   font-weight:800;
   cursor:pointer;
 }
-.home-recent-head button span{font-size:19px;vertical-align:-1px}
+.home-recent-head button span{display:inline;margin:0;font-size:19px;letter-spacing:0;color:inherit;vertical-align:-1px}
 .home-clients-load-more{margin:4px 0 12px}
 .client-filter-dock{
   position:sticky;top:calc(74px + env(safe-area-inset-top));z-index:19;
