@@ -17628,6 +17628,8 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 .hl-vedi{position:absolute;right:0;top:0;font-size:12px;font-weight:700;color:#9a9c92}
 .hl-big{display:block;font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:6px 0 2px;color:var(--lime);font-variant-numeric:tabular-nums}
 .hl-sub{display:block;font-size:13px;color:#9a9c92;font-weight:600}
+.hl-quota{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #2a2d27;font-size:13px;font-weight:600;color:#9a9c92}
+.hl-quota b{color:#fff;font-weight:800;font-variant-numeric:tabular-nums}
 .hl-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .hl-box{text-align:left;border:0;border-radius:16px;background:#272a24;padding:12px 14px;color:inherit;font:inherit;cursor:pointer;min-height:44px}
 .hl-box b{display:block;font-size:19px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
@@ -17684,6 +17686,8 @@ html[data-theme="dark"] .sk-it-btn,
 html[data-theme="dark"] .discount-duration-choice.on,
 html[data-theme="dark"] .renewal-notice-grid button.on,
 html[data-theme="dark"] .home-flow-stages button:last-child,
-html[data-theme="dark"] .scheda-vendita-nuova.is-sola{
+html[data-theme="dark"] .scheda-vendita-nuova.is-sola,
+html[data-theme="dark"] .hl-vuoto button,
+html[data-theme="dark"] .fb-pop-ck{
   color:var(--on-lime);
 }
