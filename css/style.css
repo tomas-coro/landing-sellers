@@ -17762,3 +17762,6 @@ html[data-theme="dark"] .rete-view .rete-apply{border-color:var(--lime-deep)}
 .profile-name-editor .profile-name-save,.avatar-crop-save{border:2px solid #111;box-shadow:var(--sh-btn)}
 html[data-theme="dark"] .profile-name-editor .profile-name-save,html[data-theme="dark"] .avatar-crop-save{border-color:var(--lime-deep)}
 .profile-name-editor .profile-name-save:active,.avatar-crop-save:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - campi, login, card cliente, schermate secondarie */
+.field input,.field textarea,.search-row input{border-radius:var(--r-btn)}
+.login-card,.card-cliente,.skeleton-card,.price-legacy{border-radius:var(--r-card)}
