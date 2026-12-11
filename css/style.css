@@ -17306,7 +17306,7 @@ html .cons-card .btn-primary,html[data-theme] .cons-card .btn-primary{background
 .sk-it-t small{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted)}
 .sk-it.late .sk-it-t small{color:var(--danger);font-weight:700}
 .sk-it-vuoto .sk-it-t b{color:var(--ink-soft)}
-.sk-it-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:76px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--lime);color:var(--on-lime);font:inherit;font-size:13.5px;font-weight:800;text-decoration:none;cursor:pointer}
+.sk-it-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:92px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--lime);color:var(--on-lime);font:inherit;font-size:13.5px;font-weight:800;text-decoration:none;cursor:pointer}
 
 .sk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sk-tile{display:flex;flex-direction:column;gap:3px;min-height:92px;padding:12px 13px;background:var(--card);border:1px solid var(--line);border-radius:16px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;min-width:0}
