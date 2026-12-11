@@ -69,3 +69,21 @@ test('senza pagine prodotto nulla cambia', () => {
   assert.strictEqual(c.costoPagineProdottoVendita(), 0);
   assert.strictEqual(c.totaleExtraVendita(), 200);
 });
+
+test('aggiunta di sole pagine prodotto: niente canone ne setup, fasce sul totale del cliente', () => {
+  const c = {
+    ...contesto({
+      tipo: 'pagine_prodotto', formula: 'mensile', cliente_ha_dominio: true,
+      pagine_prodotto: 10, pagine_prodotto_esistenti: 20
+    }),
+    valoreCanoneContrattoVendita: mixin.valoreCanoneContrattoVendita
+  };
+  assert.strictEqual(c.valoreCanoneContrattoVendita(), 0);
+  // 5 pagine a 1 euro e 5 a 0,75, per 12 mesi
+  assert.strictEqual(c.costoPagineProdottoVendita(), 105);
+  assert.strictEqual(c.totaleExtraVendita(), 105);
+  assert.strictEqual(c.valoreTotaleContrattoStimatoVendita(), 105);
+  assert.deepStrictEqual(c.righeUnaTantumVendita(), [
+    { descrizione: 'Pagine prodotto x10 (12 mesi)', importo: 105 }
+  ]);
+});

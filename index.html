@@ -2573,7 +2573,7 @@
             </div>
           </div>
 
-          <div class="vs-top">
+          <div class="vs-top" x-show="!inModalitaPagineProdotto()">
             <div class="vs-top-canone">
               <span>Canone</span>
               <strong>
@@ -2587,7 +2587,35 @@
             </div>
           </div>
 
-          <div class="vs-elenco">
+          <div class="vs-elenco" x-show="inModalitaPagineProdotto()">
+            <div class="upgrade-qty-card">
+              <div>
+                <strong>Quante pagine prodotto</strong>
+                <small x-text="'Il cliente ne ha già ' + (venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto_esistenti || 0)"></small>
+                <small x-show="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto > 0"
+                  x-text="testoPagineProdottoVendita()"></small>
+              </div>
+              <div class="qty-stepper">
+                <button type="button"
+                  @click="setQuantitaExtraVendita('pagine_prodotto', -1, 500)"
+                  :disabled="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto <= 1">−</button>
+                <input type="number" min="1" max="500"
+                  x-model.number="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto"
+                  @change="normalizzaQuantitaExtraVendita('pagine_prodotto',500)">
+                <button type="button"
+                  @click="setQuantitaExtraVendita('pagine_prodotto', 1, 500)"
+                  :disabled="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto >= 500">+</button>
+              </div>
+            </div>
+            <label class="sale-builder-label">Data in cui sono state fatte</label>
+            <input type="date"
+              x-model="venditaEconomicaForm.configurazioneCommerciale.data_pagine_prodotto"
+              :max="dataISOOggi()"
+              @change="aggiornaConfigurazioneVendita()">
+            <p class="pdf-nota">12 mesi si pagano subito. Al rinnovo si pagano solo i mesi trascorsi dalla data indicata, al prezzo di oggi.</p>
+          </div>
+
+          <div class="vs-elenco" x-show="!inModalitaPagineProdotto()">
 
           <div class="vs-sez" :class="{ open: sezioneVendita === 'pacchetto', mod: sezioneVenditaModificata('pacchetto') }">
             <button type="button" class="vs-sez-head" :aria-expanded="sezioneVendita === 'pacchetto'" @click="apriSezioneVendita('pacchetto')">
@@ -6098,6 +6126,25 @@
                   </button>
                 </div>
               </template>
+              <div class="scheda-contratto-blocco" x-show="riepilogoPagineProdottoCliente().totale > 0"
+                   x-data="{ get r() { return riepilogoPagineProdottoCliente(); } }">
+                <div class="scheda-kv"><span>Pagine prodotto</span><b class="num" x-text="r.totale"></b></div>
+                <div class="scheda-kv" x-show="r.dataRinnovo">
+                  <span x-text="'Al rinnovo del ' + formattaData(r.dataRinnovo)"></span>
+                  <b class="num" x-text="formattaEuro(r.rinnovoTotale)"></b>
+                </div>
+                <template x-for="(l, i) in r.lotti" :key="'lotto-' + i">
+                  <div class="scheda-kv">
+                    <span x-text="l.pagine + ' pagine · ' + formattaData(l.data) + ' · ' + l.prezzi"></span>
+                    <b class="num" x-text="r.dataRinnovo ? formattaEuro(l.rinnovo) + ' (' + l.mesi + ' mesi)' : ''"></b>
+                  </div>
+                </template>
+                <p class="pdf-nota">Al rinnovo ogni pagina paga i mesi trascorsi dalla sua creazione, al prezzo bloccato alla creazione.</p>
+              </div>
+              <button type="button" class="btn btn-ghost" x-show="venditeClienteElenco.length"
+                @click="chiudiFoglioScheda(); iniziaAggiuntaPagineProdotto()">
+                Aggiungi pagine prodotto
+              </button>
               <div class="scheda-kv"><span>Pacchetto</span><b x-text="s.pacchetto"></b></div>
               <div class="scheda-kv"><span>Durata</span><b x-text="s.durataContrattoLabel"></b></div>
               <div class="scheda-kv"><span>Periodicità</span><b x-text="s.periodicitaContrattoLabel"></b></div>
@@ -8309,7 +8356,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=249', {
+      navigator.serviceWorker.register('./service-worker.js?v=250', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

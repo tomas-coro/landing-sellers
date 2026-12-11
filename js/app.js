@@ -1033,6 +1033,7 @@ function appState() {
     venditaClienteAttiva: null,
     // Tutte le vendite attive del cliente aperto in scheda (blocchi Contratto).
     venditeClienteElenco: [],
+    venditePagineCliente: [],
     pagamentiCliente: [],
     trasferimentiDaConfermare: [],
     quoteReteDaConfermare: [],
@@ -3374,13 +3375,19 @@ costiPerMotoreRataEconomia(
       // mai nome_pacchetto/periodicita_contratto valorizzati sulla sua riga.
       // Ordine crescente per data: con piu vendite attive sullo stesso cliente
       // vince l'ultima (la piu recente), in modo deterministico.
+      // Le vendite di sole pagine prodotto sono un'aggiunta, non un contratto:
+      // niente rinnovo proprio e non diventano "il pacchetto" del cliente.
+      const venditeContratto = (vendite || []).filter(
+        vendita => vendita.configurazione_commerciale?.tipo !== 'pagine_prodotto'
+      );
+
       this.venditeAttivePerCliente = {};
-      (vendite || []).forEach(vendita => {
+      venditeContratto.forEach(vendita => {
         (this.venditeAttivePerCliente[vendita.cliente_id] ||= []).push(vendita);
       });
 
       this.pacchettoVenditaPerCliente = Object.fromEntries(
-        (vendite || []).map(vendita => [
+        venditeContratto.map(vendita => [
           vendita.cliente_id,
           {
             venditaId: vendita.id,

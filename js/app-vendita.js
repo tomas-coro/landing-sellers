@@ -239,8 +239,34 @@
       );
     },
 
+    /* Aggiunta di sole pagine prodotto a un cliente che ha gia un contratto:
+       niente canone, niente setup, niente costi di gestione. */
+    inModalitaPagineProdotto() {
+      return this.configurazioneVendita()?.tipo === 'pagine_prodotto';
+    },
+
+    async iniziaAggiuntaPagineProdotto() {
+      const cliente = this.clienti.find(c => c.id === this.clienteSelezionatoId);
+      if (!cliente) return;
+
+      const esistenti = this.riepilogoPagineProdottoCliente().totale;
+
+      await this.apriEconomia('vendita');
+      await this.selezionaClienteEconomia(cliente, { senzaAvviso: true });
+
+      Object.assign(this.configurazioneVendita(), {
+        tipo: 'pagine_prodotto',
+        pagine_prodotto: 1,
+        pagine_prodotto_esistenti: esistenti,
+        data_pagine_prodotto: this.dataISOOggi()
+      });
+      this.aggiornaConfigurazioneVendita();
+      this.aggiornaSnapshotEconomia();
+    },
+
     valoreCanoneContrattoVendita() {
       const cfg = this.configurazioneVendita();
+      if (cfg.tipo === 'pagine_prodotto') return 0;
 
       const durata = Math.max(
         1,
@@ -296,13 +322,19 @@
     /* Pagine prodotto: 12 mesi pagati subito, fuori dal canone. */
     costoPagineProdottoVendita() {
       const cfg = this.configurazioneVendita();
-      const segmenti = PagineProdotto.segmentiPagine(0, cfg.pagine_prodotto);
+      const segmenti = PagineProdotto.segmentiPagine(
+        Number(cfg.pagine_prodotto_esistenti) || 0,
+        cfg.pagine_prodotto
+      );
       return PagineProdotto.costoCreazione(segmenti);
     },
 
     testoPagineProdottoVendita() {
       const cfg = this.configurazioneVendita();
-      const segmenti = PagineProdotto.segmentiPagine(0, cfg.pagine_prodotto);
+      const segmenti = PagineProdotto.segmentiPagine(
+        Number(cfg.pagine_prodotto_esistenti) || 0,
+        cfg.pagine_prodotto
+      );
       const fasce = segmenti
         .map(s => `${s.pagine} a ${this.formattaEuro(s.prezzoMensile)}`)
         .join(' + ');
@@ -311,6 +343,7 @@
 
     totaleUnaTantumVendita() {
       const cfg = this.configurazioneVendita();
+      if (cfg.tipo === 'pagine_prodotto') return this.costoPagineProdottoVendita();
       const catalogo = this.catalogoPrezzi();
 
       const formula =
@@ -352,7 +385,7 @@
       const catalogo = this.catalogoPrezzi();
       const formula = catalogo.formule[cfg.formula] || catalogo.formule.mensile;
       const righe = [];
-      const setup = Number(formula.setup) || 0;
+      const setup = cfg.tipo === 'pagine_prodotto' ? 0 : Number(formula.setup) || 0;
       if (setup > 0) righe.push({ descrizione: 'Realizzazione', importo: setup });
       if (cfg.pacchetto_sicurezza) {
         righe.push({
@@ -553,6 +586,11 @@
     },
 
     nomePacchettoVendita() {
+      const cfg = this.configurazioneVendita();
+      if (cfg?.tipo === 'pagine_prodotto') {
+        const n = Number(cfg.pagine_prodotto) || 0;
+        return n > 0 ? `Pagine prodotto x${n}` : 'Pagine prodotto';
+      }
       return this.descrizioneConfigurazioneCommerciale(
         this.configurazioneVendita(),
         '',
@@ -649,9 +687,11 @@
 
       cfg.pagine_prodotto_lotti = Number(cfg.pagine_prodotto) > 0
         ? [PagineProdotto.creaLotto(
-            0,
+            Number(cfg.pagine_prodotto_esistenti) || 0,
             cfg.pagine_prodotto,
-            cfg.data_attivazione || this.dataISOOggi()
+            (cfg.tipo === 'pagine_prodotto'
+              ? cfg.data_pagine_prodotto
+              : cfg.data_attivazione) || this.dataISOOggi()
           )]
         : [];
 
@@ -672,9 +712,10 @@
         this.ridistribuisciRateVendita();
       }
 
-      const automatici = costiGestioneCliente(
-        cfg,
-        false
+      const automatici = (
+        cfg.tipo === 'pagine_prodotto'
+          ? []
+          : costiGestioneCliente(cfg, false)
       ).map((costo, indice) => ({
         id: `automatico-${indice}-${costo.descrizione}`,
         descrizione: costo.descrizione,

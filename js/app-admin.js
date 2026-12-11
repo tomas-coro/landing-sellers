@@ -53,7 +53,7 @@
 
         window.supabaseClient
           .from('vendite')
-          .select('id,cliente_id,venditore_id,importo_vendita,stato,data_vendita'),
+          .select('id,cliente_id,venditore_id,importo_vendita,stato,data_vendita,configurazione_commerciale'),
 
         window.supabaseClient
           .from('vendita_partecipanti')
@@ -110,7 +110,9 @@
       // Serve all'agenda per sapere su quale vendita registrare un incasso
       // "al volo" quando manca del tutto la rata (vedi mesiNonRegistratiCliente).
       this.venditaIdPerClienteAdmin = Object.fromEntries(
-        venditeAttive.map(vendita => [vendita.cliente_id, vendita.id])
+        venditeAttive
+          .filter(vendita => vendita.configurazione_commerciale?.tipo !== 'pagine_prodotto')
+          .map(vendita => [vendita.cliente_id, vendita.id])
       );
 
       // Un pagamento previsto o incassato "copre" il suo mese: senza questa

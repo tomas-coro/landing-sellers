@@ -3,7 +3,7 @@
 // azioni rapide, note, cestino, contatti, totali di pagamento per singolo cliente).
 // Estratto meccanicamente da js/app.js, stesso pattern UMD-lite di js/economic-engine.js.
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root);
 
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
@@ -12,7 +12,11 @@
   if (root) {
     root.appClienteMixin = api;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+  const PagineProdotto = typeof require === 'function'
+    ? require('./pagine-prodotto.js')
+    : root.PagineProdotto;
+
   return {
     totaleIncassatoCliente() {
       return this.pagamentiCliente
@@ -1083,8 +1087,41 @@
       );
     },
 
+    /* Pagine prodotto del cliente: lotti del contratto e delle aggiunte,
+       con quanto pagheranno al prossimo rinnovo (mesi interi, prezzo bloccato). */
+    riepilogoPagineProdottoCliente() {
+      const vendite = [
+        ...(this.venditeClienteElenco || []),
+        ...(this.venditePagineCliente || [])
+      ];
+      const lotti = vendite
+        .flatMap(v => v.configurazione_commerciale?.pagine_prodotto_lotti || [])
+        .filter(lotto => Number(lotto.pagine) > 0)
+        .sort((a, b) => String(a.data).localeCompare(String(b.data)));
+
+      const dataRinnovo = String(this.clienteSelezionato()?.data_rinnovo || '').slice(0, 10);
+
+      return {
+        totale: PagineProdotto.totalePagine(lotti),
+        dataRinnovo,
+        rinnovoTotale: dataRinnovo ? PagineProdotto.costoRinnovo(lotti, dataRinnovo) : 0,
+        lotti: lotti.map(lotto => ({
+          data: lotto.data,
+          pagine: lotto.pagine,
+          prezzi: (lotto.segmenti || [])
+            .map(s => `${s.pagine} a ${this.formattaNumeroEuro(s.prezzoMensile)}`)
+            .join(' + '),
+          mesi: dataRinnovo ? PagineProdotto.mesiTrascorsi(lotto.data, dataRinnovo) : 0,
+          rinnovo: dataRinnovo ? PagineProdotto.costoRinnovoLotto(lotto, dataRinnovo) : 0
+        }))
+      };
+    },
+
     totaleVenditeAttiveCliente() {
-      return (this.venditeClienteElenco || []).reduce(
+      return [
+        ...(this.venditeClienteElenco || []),
+        ...(this.venditePagineCliente || [])
+      ].reduce(
         (totale, v) => totale + (Number(v.importo_vendita) || 0),
         0
       );
@@ -1361,6 +1398,7 @@
     ) {
       this.venditaClienteAttiva = null;
       this.venditeClienteElenco = [];
+      this.venditePagineCliente = [];
       this.pagamentiCliente = [];
       this.errorePagamentiCliente = '';
 
@@ -1378,7 +1416,10 @@
       if (elencoError) {
         this.errorePagamentiCliente = elencoError.message;
       } else {
-        this.venditeClienteElenco = elenco || [];
+        const tutte = elenco || [];
+        const eAggiuntaPagine = v => v.configurazione_commerciale?.tipo === 'pagine_prodotto';
+        this.venditeClienteElenco = tutte.filter(v => !eAggiuntaPagine(v));
+        this.venditePagineCliente = tutte.filter(eAggiuntaPagine);
       }
 
       this.caricandoPagamentiCliente = true;
@@ -1416,14 +1457,16 @@
               .eq('stato', 'attiva')
               .order('data_vendita', { ascending: false })
               .order('creato_il', { ascending: false })
-              .limit(1);
+              .limit(50);
 
           if (error) {
             this.errorePagamentiCliente = error.message;
             return;
           }
 
-          vendita = (data || [])[0] || null;
+          vendita = (data || []).find(
+            v => v.configurazione_commerciale?.tipo !== 'pagine_prodotto'
+          ) || null;
         }
 
         this.venditaClienteAttiva = vendita;
