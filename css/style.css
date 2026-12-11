@@ -17741,3 +17741,13 @@ html[data-theme="dark"] .home-recent-head button,html[data-theme="dark"] .home-s
 .event-done-action{min-height:44px;border:2px solid #111;border-radius:var(--r-btn);background:var(--lime);color:var(--on-lime);box-shadow:var(--sh-btn)}
 html[data-theme="dark"] .event-done-action{background:var(--lime);border-color:var(--lime-deep);color:var(--on-lime)}
 .event-done-action:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - Rete */
+.rete-view .rete-field,.rete-view .rete-crumb button,.rete-view .rete-link,.rete-view .rete-cancel,.rete-view .rete-apply,.rete-view .rete-search,.rete-view .rete-quick button,.rete-view .rete-x{border-radius:var(--r-btn)}
+.rete-view .rete-mini div,.rete-view .rete-node,.rete-view .rete-sheet{border-radius:var(--r-card)}
+.rete-view .rete-apply{border:2px solid #111;box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .rete-view .rete-apply{border-color:var(--lime-deep)}
+.rete-view .rete-apply:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - I tuoi incassi */
+.inc-card,.quote-summary-card{border-radius:var(--r-card)}
+/* Stile unico - Agenda */
+.agenda-calendar,.agenda-overview,.agenda-event,.agenda-content .agenda-event{border-radius:var(--r-card)}
