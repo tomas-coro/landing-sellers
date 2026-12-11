@@ -17714,3 +17714,22 @@ html[data-theme="dark"] .sk-it-btn,html[data-theme="dark"] .scheda-vendita-cta,h
 html[data-theme="dark"] .hl-rete{border-color:var(--lime-deep)}
 .hl-rete:active,.home-quotes-hero-action button:active,.hl-vuoto button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 .home-quotes-hero-action button:active,.hl-vuoto button:active{box-shadow:1px 1px 0 rgba(200,255,61,.3)}
+/* Stile unico - Registra vendita */
+.economy-card,.economy-summary,.sale-control-card,.sale-domain-card,.sale-security-row,.sale-builder-section,.price-choice{border-radius:var(--r-card)}
+.economy-invoice-choice button,.vendita-bar-prev,.vendita-bar-cta{border-radius:var(--r-btn)}
+.vendita-bar-prev{box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .vendita-bar-prev{box-shadow:var(--sh-btn)}
+.vendita-bar-prev:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - Clienti */
+.cli-view .cli-srch,.cli-view .cli-field,.cli-view .cli-cancel,.cli-view .cli-mo,.cli-view .cli-apply{border-radius:var(--r-btn)}
+.cli-view .cli-sheet{border-radius:var(--r-card) var(--r-card) 0 0}
+.cli-view .cli-sheet-venditori{border-radius:var(--r-card)}
+.cli-view .cli-apply{border:2px solid #111;box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .cli-view .cli-apply{border-color:var(--lime-deep)}
+.cli-view .cli-apply:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - tasti .btn (foglio Pagamenti e contratto, admin) */
+.btn{border-radius:var(--r-btn)}
+.btn-primary,.btn-lime,.btn-danger{border:2px solid #111;box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .btn-lime,html[data-theme="dark"] .btn-danger{border-color:var(--lime-deep)}
+.btn-primary:active,.btn-lime:active,.btn-danger:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.btn:disabled{box-shadow:none}
