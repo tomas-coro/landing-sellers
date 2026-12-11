@@ -392,6 +392,103 @@
       return eventi.filter(e => e.data === this.agendaDataSelezionata);
     },
 
+    giorniFaAgenda(iso) {
+      const [a1, m1, g1] = iso.split('-').map(Number);
+      const [a2, m2, g2] = this.dataISOOggi().split('-').map(Number);
+      return Math.round((Date.UTC(a2, m2 - 1, g2) - Date.UTC(a1, m1 - 1, g1)) / 86400000);
+    },
+
+    etichettaGiorniFaAgenda(iso) {
+      const n = this.giorniFaAgenda(iso);
+      if (n <= 0) return '';
+      return n === 1 ? 'ieri' : `${n} giorni fa`;
+    },
+
+    etichettaTipoEventoAgenda(evento) {
+      if (evento.tipo === 'contatto') return evento.brief ? 'Brief' : 'Contatto';
+      if (evento.tipo === 'rata') return 'Rata';
+      if (evento.tipo === 'mancante') return 'Pagamento';
+      if (evento.tipo === 'quota') return 'Quota';
+      return 'Rinnovo';
+    },
+
+    sottotitoloEventoAgenda(evento) {
+      let testo;
+      if (evento.tipo === 'quota') {
+        testo = evento.rete
+          ? (evento.sottotitolo ? evento.sottotitolo + ' · ' : '') + evento.titolo
+          : (evento.controparteNome ? 'Da ' + evento.controparteNome : evento.titolo);
+      } else {
+        testo = evento.titolo;
+      }
+      if (evento.tipo === 'contatto' && evento.ora && !evento.scaduto) {
+        testo += ' · ' + evento.ora;
+      }
+      const fa = evento.scaduto ? this.etichettaGiorniFaAgenda(evento.data) : '';
+      return fa ? testo + ' · ' + fa : testo;
+    },
+
+    contatoriAgenda() {
+      const eventi = this.eventiAgendaVisibili();
+      const conta = fn => eventi.filter(fn).length;
+
+      if (this.agendaVista === 'oggi') {
+        return [
+          { etichetta: 'in ritardo', valore: conta(e => e.scaduto), rosso: conta(e => e.scaduto) > 0 },
+          { etichetta: 'oggi', valore: conta(e => !e.scaduto), rosso: false },
+          { etichetta: 'da registrare', valore: conta(e => e.tipo === 'mancante'), rosso: false }
+        ];
+      }
+
+      if (this.agendaVista === 'non_completate') {
+        return [
+          { etichetta: 'in ritardo', valore: eventi.length, rosso: eventi.length > 0 },
+          { etichetta: 'contatti', valore: conta(e => e.tipo === 'contatto'), rosso: false },
+          { etichetta: 'pagamenti', valore: conta(e => e.tipo === 'rata' || e.tipo === 'mancante'), rosso: false }
+        ];
+      }
+
+      return [];
+    },
+
+    gruppiAgenda() {
+      const eventi = this.eventiAgendaVisibili();
+      let gruppi;
+
+      if (this.agendaVista === 'oggi') {
+        gruppi = [
+          { titolo: 'In ritardo', rosso: true, eventi: eventi.filter(e => e.scaduto) },
+          { titolo: 'Oggi', rosso: false, eventi: eventi.filter(e => !e.scaduto) }
+        ];
+      } else if (this.agendaVista === 'non_completate') {
+        gruppi = [
+          { titolo: 'Ultimi 7 giorni', rosso: true, eventi: eventi.filter(e => this.giorniFaAgenda(e.data) <= 7) },
+          { titolo: 'Più vecchi', rosso: true, eventi: eventi.filter(e => this.giorniFaAgenda(e.data) > 7) }
+        ];
+      } else {
+        const [anno, mese, giorno] = this.agendaDataSelezionata.split('-').map(Number);
+        const titolo = new Intl.DateTimeFormat('it-IT', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          timeZone: 'UTC'
+        }).format(new Date(Date.UTC(anno, mese - 1, giorno)));
+        gruppi = [{ titolo: titolo.charAt(0).toUpperCase() + titolo.slice(1), rosso: false, eventi }];
+      }
+
+      return gruppi.filter(gruppo => gruppo.eventi.length > 0);
+    },
+
+    statoVuotoAgenda() {
+      if (this.agendaVista === 'oggi') {
+        return { titolo: 'Giornata libera', testo: 'Niente da fare oggi e nessun arretrato.', azione: 'Vai al mese' };
+      }
+      if (this.agendaVista === 'non_completate') {
+        return { titolo: 'Nessun arretrato', testo: 'Tutto è in regola.', azione: '' };
+      }
+      return { titolo: 'Giorno libero', testo: 'Nessuna attività in questo giorno.', azione: '' };
+    },
+
     giorniCalendarioAgenda() {
       const [anno, mese] = this.agendaMese.split('-').map(Number);
       const primo = new Date(Date.UTC(anno, mese - 1, 1));

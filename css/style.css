@@ -17765,3 +17765,49 @@ html[data-theme="dark"] .profile-name-editor .profile-name-save,html[data-theme=
 /* Stile unico - campi, login, card cliente, schermate secondarie */
 .field input,.field textarea,.search-row input{border-radius:var(--r-btn)}
 .login-card,.card-cliente,.skeleton-card,.price-legacy{border-radius:var(--r-card)}
+/* Agenda - gruppi e priorita */
+.ag2-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;margin-bottom:11px}
+.ag2-seg button{min-height:44px;padding:0 4px;border:2px solid #111;border-radius:var(--r-btn);background:var(--card);color:var(--ink);box-shadow:var(--sh-btn);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+.ag2-seg button.on{background:var(--lime)}
+.ag2-seg button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.ag2-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.ag2-chips div{padding:9px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ag2-chips b{display:block;font-size:22px;line-height:1.1}
+.ag2-chips span{font-size:11px;font-weight:700;color:var(--muted)}
+.ag2-chips .rosso{border-color:#cf5a51;background:#fff1ee}
+.ag2-chips .rosso b{color:#b3261e}
+.ag2-list{display:grid;gap:0}
+.ag2-group{display:grid;gap:8px;margin-top:10px}
+.ag2-group-head{display:flex;align-items:center;gap:8px;margin:0 3px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ag2-group-head i{min-width:20px;height:20px;display:grid;place-items:center;border-radius:99px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;letter-spacing:0}
+.ag2-group-head.rosso{color:#b3261e}
+.ag2-group-head.rosso i{background:#e5322d}
+.ag2-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tag tag" "txt act";gap:5px 10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);cursor:pointer}
+.ag2-row.brief{border-color:#4aa3e8;background:#eef6fd}
+.ag2-tag{grid-area:tag;justify-self:start;padding:2px 9px;border:1px solid var(--line);border-radius:99px;background:var(--paper);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.ag2-txt{grid-area:txt;min-width:0}
+.ag2-txt strong{display:block;font-size:14.5px}
+.ag2-txt small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.ag2-txt small b{color:var(--ink);font-weight:800}
+.ag2-btn{grid-area:act;min-width:84px;min-height:44px;padding:0 12px;border:2px solid #111;border-radius:var(--r-btn);background:var(--lime);color:var(--on-lime);box-shadow:var(--sh-btn);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.ag2-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.ag2-go{grid-area:act;padding:0 10px;font-size:22px;font-weight:800}
+.ag2-empty{display:grid;justify-items:center;gap:8px;margin-top:10px;padding:26px 16px;border:1px dashed #111;border-radius:var(--r-card);background:var(--card);text-align:center}
+.ag2-empty strong{font-size:17px}
+.ag2-empty p{margin:0;font-size:13px;font-weight:600;color:var(--muted)}
+.ag2-empty .ag2-btn{padding:0 18px}
+.agenda-days button.selected{background:var(--lime);color:var(--ink);border:2px solid #111;box-shadow:2px 2px 0 #111}
+html[data-theme="dark"] .ag2-seg button{background:var(--card);color:#f4f1ea;border-color:var(--lime-deep)}
+html[data-theme="dark"] .ag2-seg button.on{background:var(--lime);color:#111}
+html[data-theme="dark"] .ag2-chips div,html[data-theme="dark"] .ag2-row,html[data-theme="dark"] .ag2-empty{background:var(--card);border-color:#3a3a36;color:#f4f1ea}
+html[data-theme="dark"] .ag2-chips .rosso,html[data-theme="dark"] .ag2-row.rosso{background:#3a1d19;border-color:#e0786c}
+html[data-theme="dark"] .ag2-row.brief{background:#14283a;border-color:#5aaff0}
+html[data-theme="dark"] .ag2-tag{background:#2a2a27;border-color:#3a3a36;color:#f4f1ea}
+html[data-theme="dark"] .ag2-txt small b,html[data-theme="dark"] .ag2-txt small{color:#cfcfc6}
+html[data-theme="dark"] .ag2-group-head i{background:#f4f1ea;color:#111}
+html[data-theme="dark"] .ag2-btn{border-color:var(--lime-deep)}
+@media(min-width:1000px){
+  .agenda-content .ag2-seg,.agenda-content .ag2-chips{grid-column:1 / -1}
+  .agenda-content:not(.agenda-mode-month) .ag2-list{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}
+  .agenda-content:not(.agenda-mode-month) .ag2-empty{grid-column:1 / -1}
+}

@@ -6553,21 +6553,19 @@
       <div
         class="content crm-content agenda-content"
         :class="{ 'agenda-mode-month': agendaVista === 'mese' }">
-        <section class="agenda-overview">
-          <div>
-            <span x-text="agendaVista === 'oggi' ? 'Da fare oggi' : agendaVista === 'non_completate' ? 'Non completate' : titoloMeseAgenda()"></span>
-            <strong x-text="eventiAgendaVisibili().length"></strong>
-            <small x-text="eventiAgendaVisibili().length === 1 ? 'attività' : 'attività'"></small>
-          </div>
-          <p x-show="eventiAgenda().filter(evento => evento.tipo === 'contatto' && evento.scaduto).length > 0"><strong x-text="eventiAgenda().filter(evento => evento.tipo === 'contatto' && evento.scaduto).length"></strong> contatti in ritardo inclusi</p>
-          <p x-show="eventiAgenda().filter(evento => evento.tipo === 'contatto' && evento.scaduto).length === 0">Nessun contatto arretrato</p>
-          <p x-show="eventiAgenda().filter(evento => evento.tipo === 'mancante').length > 0"><strong x-text="eventiAgenda().filter(evento => evento.tipo === 'mancante').length"></strong> pagamenti non registrati</p>
-        </section>
-
-        <div class="agenda-switch" aria-label="Periodo agenda">
+        <div class="ag2-seg" aria-label="Periodo agenda">
           <button type="button" :class="{ on: agendaVista === 'oggi' }" @click="agendaVista = 'oggi'">Oggi</button>
           <button type="button" :class="{ on: agendaVista === 'non_completate' }" @click="agendaVista = 'non_completate'">Non completate</button>
           <button type="button" :class="{ on: agendaVista === 'mese' }" @click="agendaVista = 'mese'">Mese</button>
+        </div>
+
+        <div class="ag2-chips" x-show="agendaVista !== 'mese'">
+          <template x-for="contatore in contatoriAgenda()" :key="contatore.etichetta">
+            <div :class="{ rosso: contatore.rosso }">
+              <b x-text="contatore.valore"></b>
+              <span x-text="contatore.etichetta"></span>
+            </div>
+          </template>
         </div>
 
         <div x-show="agendaVista === 'mese'" class="agenda-calendar">
@@ -6599,54 +6597,57 @@
           </div>
         </div>
 
-        <div id="agenda-attivita-giorno" class="agenda-list">
-          <template x-for="evento in eventiAgendaVisibili()" :key="evento.id">
-            <button
-              type="button"
-              class="agenda-event"
-              :class="{
-                overdue: evento.scaduto && !evento.brief,
-                'ev-brief': evento.brief,
-                'ev-mancante': evento.tipo === 'mancante'
-              }"
-              @click="evento.tipo === 'quota' ? apriQuote() : (isAdmin ? apriEventoAdmin(evento) : apriScheda(evento.clienteId))">
-              <div class="agenda-event-date">
-                <strong x-text="formattaData(evento.data)"></strong>
-                <span x-text="evento.tipo === 'contatto' ? (evento.brief ? 'Brief' : 'Contatto' + (evento.ora ? ' · ' + evento.ora : '')) : evento.tipo === 'rata' ? 'Rata' : evento.tipo === 'mancante' ? 'Pagamento' : evento.tipo === 'quota' ? 'Quota' : 'Rinnovo'"></span>
+        <div id="agenda-attivita-giorno" class="agenda-list ag2-list">
+          <template x-for="gruppo in gruppiAgenda()" :key="agendaVista + gruppo.titolo">
+            <section class="ag2-group">
+              <div class="ag2-group-head" :class="{ rosso: gruppo.rosso }">
+                <span x-text="gruppo.titolo"></span>
+                <i x-text="gruppo.eventi.length"></i>
               </div>
-              <div>
-                <strong x-text="evento.clienteNome"></strong>
-                <small x-text="evento.tipo === 'quota' ? (evento.rete ? (evento.sottotitolo ? evento.sottotitolo + ' · ' : '') + evento.titolo : (evento.controparteNome ? 'Da ' + evento.controparteNome : evento.titolo)) : (isAdmin && evento.venditoreNome ? evento.venditoreNome + ' - ' + evento.titolo : evento.titolo)"></small>
-              </div>
-              <span
-                x-show="evento.tipo === 'contatto'"
-                class="event-done-action agenda-event-done"
-                role="button"
-                tabindex="0"
-                @click.stop="completaContattoAgenda(evento)"
-                @keydown.enter.stop="completaContattoAgenda(evento)"
-                @keydown.space.prevent.stop="completaContattoAgenda(evento)"
-                x-text="completandoEventoAgendaId === evento.id ? '...' : '✓ Fatto'">
-              </span>
 
-              <span
-                x-show="evento.tipo === 'rata' || evento.tipo === 'mancante'"
-                class="event-done-action agenda-event-done"
-                role="button"
-                tabindex="0"
-                @click.stop="apriIncassoAgenda(evento)"
-                @keydown.enter.stop="apriIncassoAgenda(evento)"
-                @keydown.space.prevent.stop="apriIncassoAgenda(evento)"
-                x-text="evento.tipo === 'mancante' ? 'Registra' : 'Incassa'">
-              </span>
+              <template x-for="evento in gruppo.eventi" :key="evento.id">
+                <div
+                  class="ag2-row"
+                  role="button"
+                  tabindex="0"
+                  :class="{ rosso: evento.scaduto, brief: evento.brief }"
+                  @click="evento.tipo === 'quota' ? apriQuote() : (isAdmin ? apriEventoAdmin(evento) : apriScheda(evento.clienteId))"
+                  @keydown.enter.self="evento.tipo === 'quota' ? apriQuote() : (isAdmin ? apriEventoAdmin(evento) : apriScheda(evento.clienteId))">
+                  <span class="ag2-tag" x-text="etichettaTipoEventoAgenda(evento)"></span>
+                  <div class="ag2-txt">
+                    <strong x-text="evento.clienteNome"></strong>
+                    <small>
+                      <b x-show="isAdmin && evento.venditoreNome" x-text="evento.venditoreNome"></b>
+                      <span x-text="(isAdmin && evento.venditoreNome ? '· ' : '') + sottotitoloEventoAgenda(evento)"></span>
+                    </small>
+                  </div>
 
-              <span x-show="evento.tipo === 'rinnovo'">›</span>
-              <span x-show="evento.tipo === 'quota'">›</span>
-            </button>
+                  <button
+                    type="button"
+                    class="ag2-btn"
+                    x-show="evento.tipo === 'contatto'"
+                    @click.stop="completaContattoAgenda(evento)"
+                    x-text="completandoEventoAgendaId === evento.id ? '...' : '✓ Fatto'">
+                  </button>
+
+                  <button
+                    type="button"
+                    class="ag2-btn"
+                    x-show="evento.tipo === 'rata' || evento.tipo === 'mancante'"
+                    @click.stop="apriIncassoAgenda(evento)"
+                    x-text="evento.tipo === 'mancante' ? 'Registra' : 'Incassa'">
+                  </button>
+
+                  <span class="ag2-go" x-show="evento.tipo === 'rinnovo' || evento.tipo === 'quota'">›</span>
+                </div>
+              </template>
+            </section>
           </template>
 
-          <div x-show="eventiAgendaVisibili().length === 0" class="crm-empty">
-            Nessuna attività in questo periodo.
+          <div x-show="eventiAgendaVisibili().length === 0" class="ag2-empty">
+            <strong x-text="statoVuotoAgenda().titolo"></strong>
+            <p x-text="statoVuotoAgenda().testo"></p>
+            <button type="button" class="ag2-btn" x-show="statoVuotoAgenda().azione" @click="agendaVista = 'mese'" x-text="statoVuotoAgenda().azione"></button>
           </div>
         </div>
       </div>
@@ -8474,7 +8475,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=273', {
+      navigator.serviceWorker.register('./service-worker.js?v=274', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
