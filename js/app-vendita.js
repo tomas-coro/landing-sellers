@@ -2,7 +2,7 @@
 // Mixin di appState() con i metodi del dominio Vendita.
 // Estratto meccanicamente da js/app.js, stesso pattern UMD-lite di js/economic-engine.js.
 (function (root, factory) {
-  const api = factory();
+  const api = factory(root);
 
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
@@ -11,7 +11,11 @@
   if (root) {
     root.appVenditaMixin = api;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+  const PagineProdotto = typeof require === 'function'
+    ? require('./pagine-prodotto.js')
+    : root.PagineProdotto;
+
   const SCONTO_PER_ANNI = { 2: 5, 3: 10, 4: 15 };
 
   return {
@@ -289,6 +293,22 @@
       );
     },
 
+    /* Pagine prodotto: 12 mesi pagati subito, fuori dal canone. */
+    costoPagineProdottoVendita() {
+      const cfg = this.configurazioneVendita();
+      const segmenti = PagineProdotto.segmentiPagine(0, cfg.pagine_prodotto);
+      return PagineProdotto.costoCreazione(segmenti);
+    },
+
+    testoPagineProdottoVendita() {
+      const cfg = this.configurazioneVendita();
+      const segmenti = PagineProdotto.segmentiPagine(0, cfg.pagine_prodotto);
+      const fasce = segmenti
+        .map(s => `${s.pagine} a ${this.formattaEuro(s.prezzoMensile)}`)
+        .join(' + ');
+      return `${fasce} al mese = ${this.formattaEuro(this.costoPagineProdottoVendita())} per 12 mesi`;
+    },
+
     totaleUnaTantumVendita() {
       const cfg = this.configurazioneVendita();
       const catalogo = this.catalogoPrezzi();
@@ -305,6 +325,8 @@
             ? Number(catalogo.sicurezza.prezzo) || 0
             : 0
         )
+        +
+        this.costoPagineProdottoVendita()
       );
     },
 
@@ -336,6 +358,13 @@
         righe.push({
           descrizione: 'Sicurezza',
           importo: Number(catalogo.sicurezza.prezzo) || 0
+        });
+      }
+      const pagineProdotto = Number(cfg.pagine_prodotto) || 0;
+      if (pagineProdotto > 0) {
+        righe.push({
+          descrizione: `Pagine prodotto x${pagineProdotto} (12 mesi)`,
+          importo: this.costoPagineProdottoVendita()
         });
       }
       return righe;
@@ -430,6 +459,19 @@
             pagine === 1
               ? 'pagina extra'
               : 'pagine extra'
+          }`
+        );
+      }
+
+      const pagineProdotto =
+        Number(cfg.pagine_prodotto) || 0;
+
+      if (pagineProdotto > 0) {
+        voci.push(
+          `${pagineProdotto} ${
+            pagineProdotto === 1
+              ? 'pagina prodotto'
+              : 'pagine prodotto'
           }`
         );
       }
@@ -531,6 +573,7 @@
       if (id === 'extra') {
         return (cfg.upgrade || []).length > 0 ||
           Number(cfg.pagine_extra) > 0 ||
+          Number(cfg.pagine_prodotto) > 0 ||
           Number(cfg.lingue_extra) > 0 ||
           !!cfg.pacchetto_sicurezza;
       }
@@ -564,6 +607,7 @@
       if (id === 'extra') {
         const n = (cfg.upgrade || []).length +
           (Number(cfg.pagine_extra) > 0 ? 1 : 0) +
+          (Number(cfg.pagine_prodotto) > 0 ? 1 : 0) +
           (Number(cfg.lingue_extra) > 0 ? 1 : 0) +
           (cfg.pacchetto_sicurezza ? 1 : 0);
         return n === 0 ? 'Nessuno' : n + (n === 1 ? ' scelto' : ' scelti');
@@ -602,6 +646,14 @@
        */
       cfg.descrizione_pacchetto =
         descrizionePacchetto;
+
+      cfg.pagine_prodotto_lotti = Number(cfg.pagine_prodotto) > 0
+        ? [PagineProdotto.creaLotto(
+            0,
+            cfg.pagine_prodotto,
+            cfg.data_attivazione || this.dataISOOggi()
+          )]
+        : [];
 
       this.venditaEconomicaForm.servizio =
         descrizionePacchetto;

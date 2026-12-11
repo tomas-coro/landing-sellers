@@ -537,6 +537,8 @@ function formVenditaEconomicaVuoto() {
       periodicita_contratto: 'mensile',
       pagine_extra: 0,
       lingue_extra: 0,
+      pagine_prodotto: 0,
+      pagine_prodotto_lotti: [],
 
       durata_contratto_anni: 1,
       sconto_tipo: '',

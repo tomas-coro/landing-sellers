@@ -50,3 +50,22 @@ test('se il cliente ha già il dominio non ci sono costi annuali', () => {
   const c = contesto({ formula: 'annuale', cliente_ha_dominio: true });
   assert.deepStrictEqual(c.righeAnnualiClienteVendita(), []);
 });
+
+test('le pagine prodotto: 12 mesi subito, nel totale extra e non nel canone', () => {
+  const c = contesto({
+    formula: 'mensile', pagine_prodotto: 30, cliente_ha_dominio: true, durata_contratto_anni: 1
+  });
+  // realizzazione 200 + 25 pagine a 1 euro e 5 a 0,75, per 12 mesi = 345
+  assert.strictEqual(c.costoPagineProdottoVendita(), 345);
+  assert.strictEqual(c.totaleExtraVendita(), 545);
+  assert.deepStrictEqual(c.righeUnaTantumVendita(), [
+    { descrizione: 'Realizzazione', importo: 200 },
+    { descrizione: 'Pagine prodotto x30 (12 mesi)', importo: 345 }
+  ]);
+});
+
+test('senza pagine prodotto nulla cambia', () => {
+  const c = contesto({ formula: 'mensile', cliente_ha_dominio: true });
+  assert.strictEqual(c.costoPagineProdottoVendita(), 0);
+  assert.strictEqual(c.totaleExtraVendita(), 200);
+});

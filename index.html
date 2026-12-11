@@ -42,6 +42,7 @@
 <script src="js/web-push.js" defer></script>
 <script src="js/catalogo-prezzi.js" defer></script>
 <script src="js/assistente.js" defer></script>
+<script src="js/pagine-prodotto.js" defer></script>
 <script src="js/economic-engine.js" defer></script>
 <script src="js/app-economia.js" defer></script>
 <script src="js/app-vendita.js" defer></script>
@@ -2681,6 +2682,39 @@
                     type="button"
                     @click="setQuantitaExtraVendita('pagine_extra', 1, 15)"
                     :disabled="venditaEconomicaForm.configurazioneCommerciale.pagine_extra >= 15">
+                    +
+                  </button>
+                </div>
+              </div>
+
+
+              <div class="upgrade-qty-card">
+                <div>
+                  <strong>Pagine prodotto</strong>
+                  <small>Per cataloghi. 12 mesi subito, poi al rinnovo solo i mesi usati.</small>
+                  <small x-show="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto > 0"
+                    x-text="testoPagineProdottoVendita()"></small>
+                </div>
+
+                <div class="qty-stepper">
+                  <button
+                    type="button"
+                    @click="setQuantitaExtraVendita('pagine_prodotto', -1, 500)"
+                    :disabled="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto <= 0">
+                    −
+                  </button>
+
+                  <input
+                    type="number"
+                    min="0"
+                    max="500"
+                    x-model.number="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto"
+                    @change="normalizzaQuantitaExtraVendita('pagine_prodotto',500)">
+
+                  <button
+                    type="button"
+                    @click="setQuantitaExtraVendita('pagine_prodotto', 1, 500)"
+                    :disabled="venditaEconomicaForm.configurazioneCommerciale.pagine_prodotto >= 500">
                     +
                   </button>
                 </div>
@@ -8275,7 +8309,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=248', {
+      navigator.serviceWorker.register('./service-worker.js?v=249', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

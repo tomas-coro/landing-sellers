@@ -10,6 +10,10 @@
     root.pdfRiepilogoApi = api;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+  const PagineProdotto = typeof require === 'function'
+    ? require('./pagine-prodotto.js')
+    : root.PagineProdotto;
+
   const LIME = [200, 255, 61];
   const NERO = [17, 17, 17];
   const CARTA = [244, 241, 234];
@@ -209,6 +213,19 @@
         nome: 'Pacchetto sicurezza',
         nota: `${catalogo.sicurezza.nome} · una tantum`,
         importo: Number(catalogo.sicurezza.prezzo) || 0,
+        ricorrente: false
+      });
+    }
+
+    const pagineProdotto = Number(cfg.pagine_prodotto) || 0;
+    if (pagineProdotto > 0) {
+      const segmenti = PagineProdotto.segmentiPagine(0, pagineProdotto);
+      scelte.push({
+        nome: pagineProdotto === 1 ? 'Pagina prodotto' : `Pagine prodotto x${pagineProdotto}`,
+        nota: segmenti
+          .map(s => `${s.pagine} a ${prezzoMese(s.prezzoMensile)}`)
+          .join(' + ') + ' · 12 mesi subito',
+        importo: PagineProdotto.costoCreazione(segmenti),
         ricorrente: false
       });
     }

@@ -1,5 +1,5 @@
 // service-worker.js
-const CACHE_NAME = 'venditori-le-shell-v248';
+const CACHE_NAME = 'venditori-le-shell-v249';
 
 const APP_SHELL = [
   './',
@@ -19,6 +19,7 @@ const APP_SHELL = [
   './js/web-push.js',
   './js/catalogo-prezzi.js',
   './js/assistente.js',
+  './js/pagine-prodotto.js',
   './js/economic-engine.js',
   './js/app-economia.js',
   './js/app-vendita.js',
