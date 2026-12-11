@@ -455,6 +455,7 @@
     async apriEconomia(modalita = 'vendita') {
       if (!(await this.confermaUscitaFormCliente())) return;
       this.venditaEconomicaForm = formVenditaEconomicaVuoto();
+      this.venditaEconomicaForm.configurazioneCommerciale.data_attivazione = this.oggiIsoLocale();
       this.modalitaEconomia = modalita;
       this.passoVendita = 1;
       this.sezioneVendita = 'pacchetto';
@@ -581,11 +582,13 @@
         partecipanti.push(creaPartecipante(utenteCorrente, 'venditore'));
       }
 
-      const venditoreDefault =
-        partecipanti.find(p => p.id === utenteCorrente?.id) ||
-        partecipanti.find(
-          partecipante => partecipante.ruolo === 'referente'
-        );
+      const creaTomas = this.utenteCorrenteETomas();
+      const venditoreDefault = this.venditoreBaseEconomia(
+        partecipanti,
+        utenteCorrente?.id,
+        creaTomas
+      );
+      this.venditaEconomicaForm.applicaBonusVenditore = !creaTomas;
 
       if (venditoreDefault) {
         venditoreDefault.haVenduto = true;
@@ -593,6 +596,29 @@
       }
 
       this.venditaEconomicaForm.partecipanti = partecipanti;
+    },
+
+    // Chi ha venduto di base: l'utente che registra, tranne Tomas, che di
+    // base lascia la vendita ad Alessandro (referente).
+    venditoreBaseEconomia(partecipanti, utenteId, creaTomas) {
+      return (
+        (!creaTomas && partecipanti.find(p => p.id === utenteId)) ||
+        partecipanti.find(p => p.ruolo === 'referente')
+      );
+    },
+
+    // Passo Cliente: vendite attive e prossimo rinnovo del cliente scelto,
+    // per controllare di aver scelto quello giusto.
+    riepilogoClienteEconomia() {
+      const cliente = this.clienteEconomiaSelezionato;
+      if (!cliente?.id) return { vendite: [], rinnovo: '' };
+      const vendite = (this.venditeAttivePerCliente?.[cliente.id] || []).map(v => ({
+        id: v.id,
+        titolo: (v.configurazione_commerciale?.nome_vendita || v.servizio || 'Contratto').trim(),
+        importo: Number(v.importo_vendita) || 0,
+        data: v.data_vendita || ''
+      }));
+      return { vendite, rinnovo: String(cliente.data_rinnovo || '').slice(0, 10) };
     },
 
     venditoriTerziDisponibiliEconomia() {

@@ -2536,6 +2536,24 @@
               </small>
             </div>
 
+            <div class="economy-client-summary" x-data="{ get r() { return riepilogoClienteEconomia(); } }">
+              <span class="economy-client-summary-titolo">Vendite attive</span>
+              <template x-for="v in r.vendite" :key="v.id">
+                <div class="economy-client-summary-riga">
+                  <span>
+                    <span x-text="v.titolo"></span>
+                    <small x-show="v.data" x-text="'registrata il ' + formattaData(v.data)"></small>
+                  </span>
+                  <b x-text="formattaEuro(v.importo)"></b>
+                </div>
+              </template>
+              <p class="economy-client-summary-vuoto" x-show="!r.vendite.length">Nessuna vendita attiva: si parte da zero.</p>
+              <div class="economy-client-summary-riga" x-show="r.rinnovo">
+                <span>Prossimo rinnovo</span>
+                <b x-text="formattaData(r.rinnovo)"></b>
+              </div>
+            </div>
+
             <div class="economy-client-actions economy-client-actions-v2">
 
               <button
@@ -2874,6 +2892,11 @@
                 <input
                   type="date"
                   x-model="venditaEconomicaForm.configurazioneCommerciale.data_attivazione">
+
+                <div class="sale-scade" x-show="dataScadenzaContrattoVendita()">
+                  <span>Scade il</span>
+                  <b x-text="formattaData(dataScadenzaContrattoVendita())"></b>
+                </div>
               </div>
 
             </div>
@@ -3104,6 +3127,24 @@
                       : '€'">
                   </span>
                 </div>
+
+                <div
+                  class="sale-discount-value"
+                  x-show="['percentuale', 'fisso'].includes(venditaEconomicaForm.configurazioneCommerciale.sconto_tipo)">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputmode="decimal"
+                    aria-label="Sconto in euro"
+                    placeholder="0"
+                    :value="scontoEuroPeriodoVendita() || ''"
+                    @change="setScontoEuroVendita($event.target.value)">
+                  <span x-text="scontoEuroSuffissoVendita()"></span>
+                </div>
+                <p class="pdf-nota"
+                  x-show="scontoEuroTotaleContrattoVendita() > 0"
+                  x-text="'Sul contratto: -' + formattaEuro(scontoEuroTotaleContrattoVendita())"></p>
 
                 <select
                   x-show="
@@ -8361,7 +8402,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=251', {
+      navigator.serviceWorker.register('./service-worker.js?v=253', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

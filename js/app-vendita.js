@@ -208,6 +208,62 @@
       );
     },
 
+    oggiIsoLocale() {
+      const d = new Date();
+      const doppia = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${doppia(d.getMonth() + 1)}-${doppia(d.getDate())}`;
+    },
+
+    /* Data di fine contratto: inizio piu durata in anni (29/02 diventa 28/02). */
+    dataScadenzaContrattoVendita() {
+      const cfg = this.configurazioneVendita();
+      const inizio = String(cfg.data_attivazione || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(inizio)) return '';
+      const anni = Math.max(1, Math.min(4, Number(cfg.durata_contratto_anni) || 1));
+      const [a, m, g] = inizio.split('-').map(Number);
+      const fine = new Date(a + anni, m - 1, g);
+      if (fine.getMonth() !== (m - 1 + 12) % 12) fine.setDate(0);
+      const doppia = n => String(n).padStart(2, '0');
+      return `${fine.getFullYear()}-${doppia(fine.getMonth() + 1)}-${doppia(fine.getDate())}`;
+    },
+
+    /* Sconto espresso in euro sul canone del periodo (mese o anno):
+       e l'equivalente dell'eventuale percentuale, oppure l'importo fisso. */
+    scontoEuroPeriodoVendita() {
+      const cfg = this.configurazioneVendita();
+      if (!['percentuale', 'fisso'].includes(cfg.sconto_tipo)) return 0;
+      if (!(Number(cfg.sconto_valore) > 0)) return 0;
+      const euro = this.prezzoLordoRicorrenteVendita() - this.prezzoRicorrenteScontatoVendita();
+      return Math.round(Math.max(0, euro) * 100) / 100;
+    },
+
+    scontoEuroSuffissoVendita() {
+      const cfg = this.configurazioneVendita();
+      const formula = this.catalogoPrezzi().formule[cfg.formula];
+      return formula?.id === 'annuale' ? '€/anno' : '€/mese';
+    },
+
+    scontoEuroTotaleContrattoVendita() {
+      const cfg = this.configurazioneVendita();
+      const formula = this.catalogoPrezzi().formule[cfg.formula];
+      const periodiAnno = formula?.id === 'annuale' ? 1 : 12;
+      return Math.round(
+        this.scontoEuroPeriodoVendita() * periodiAnno * this.anniScontoEffettiviVendita() * 100
+      ) / 100;
+    },
+
+    /* Scrivendo gli euro lo sconto diventa un importo fisso: non si muove
+       piu se poi cambi pacchetto o extra. */
+    setScontoEuroVendita(valore) {
+      const cfg = this.configurazioneVendita();
+      const massimo = this.prezzoLordoRicorrenteVendita();
+      const euro = Math.min(massimo, Math.max(0, Number(valore) || 0));
+      cfg.sconto_tipo = euro > 0 ? 'fisso' : '';
+      cfg.sconto_valore = Math.round(euro * 100) / 100;
+      if (!(euro > 0)) cfg.sconto_durata_anni = null;
+      this.aggiornaConfigurazioneVendita();
+    },
+
     anniScontoEffettiviVendita() {
       const cfg = this.configurazioneVendita();
 

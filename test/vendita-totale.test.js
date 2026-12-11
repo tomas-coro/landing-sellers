@@ -87,3 +87,59 @@ test('aggiunta di sole pagine prodotto: niente canone ne setup, fasce sul totale
     { descrizione: 'Pagine prodotto x10 (12 mesi)', importo: 105 }
   ]);
 });
+
+function contestoSconto(cfg, lordo, formulaId = 'mensile') {
+  const c = {
+    ...mixin,
+    configurazioneVendita: () => cfg,
+    aggiornaConfigurazioneVendita() {},
+    prezzoLordoRicorrenteVendita: () => lordo,
+    catalogoPrezzi: () => ({ formule: { [formulaId]: { id: formulaId } } })
+  };
+  return c;
+}
+
+test('sconto percentuale: gli euro equivalenti sono mostrati sul canone del periodo e sul contratto', () => {
+  const c = contestoSconto(
+    { formula: 'mensile', sconto_tipo: 'percentuale', sconto_valore: 5, durata_contratto_anni: 2 },
+    100
+  );
+  assert.strictEqual(c.scontoEuroPeriodoVendita(), 5);
+  assert.strictEqual(c.scontoEuroSuffissoVendita(), '€/mese');
+  assert.strictEqual(c.scontoEuroTotaleContrattoVendita(), 120);
+});
+
+test('scrivere gli euro rende lo sconto un importo fisso, limitato al canone', () => {
+  const cfg = { formula: 'mensile', sconto_tipo: 'percentuale', sconto_valore: 5, durata_contratto_anni: 1 };
+  const c = contestoSconto(cfg, 100);
+  c.setScontoEuroVendita(12.345);
+  assert.strictEqual(cfg.sconto_tipo, 'fisso');
+  assert.strictEqual(cfg.sconto_valore, 12.35);
+  c.setScontoEuroVendita(500);
+  assert.strictEqual(cfg.sconto_valore, 100);
+  c.setScontoEuroVendita(0);
+  assert.strictEqual(cfg.sconto_tipo, '');
+});
+
+test('formula annuale: suffisso annuo e totale senza moltiplicare per 12', () => {
+  const c = contestoSconto(
+    { formula: 'annuale', sconto_tipo: 'fisso', sconto_valore: 50, durata_contratto_anni: 2 },
+    600,
+    'annuale'
+  );
+  assert.strictEqual(c.scontoEuroSuffissoVendita(), '€/anno');
+  assert.strictEqual(c.scontoEuroTotaleContrattoVendita(), 100);
+});
+
+test('scadenza contratto: inizio piu anni di durata, 29/02 diventa 28/02', () => {
+  const c = { ...mixin, configurazioneVendita: () => ({ data_attivazione: '2026-12-11', durata_contratto_anni: 2 }) };
+  assert.strictEqual(c.dataScadenzaContrattoVendita(), '2028-12-11');
+  const b = { ...mixin, configurazioneVendita: () => ({ data_attivazione: '2028-02-29', durata_contratto_anni: 1 }) };
+  assert.strictEqual(b.dataScadenzaContrattoVendita(), '2029-02-28');
+  const v = { ...mixin, configurazioneVendita: () => ({ data_attivazione: '', durata_contratto_anni: 1 }) };
+  assert.strictEqual(v.dataScadenzaContrattoVendita(), '');
+});
+
+test('oggiIsoLocale restituisce una data AAAA-MM-GG', () => {
+  assert.match(mixin.oggiIsoLocale(), /^\d{4}-\d{2}-\d{2}$/);
+});
