@@ -139,7 +139,7 @@
     const totalePagamento = Number(scheda?.totalePagamento) || 0;
     const incassato = Number(scheda?.incassato) || 0;
     const residuo = scheda?.haVenditaAttiva && tappa !== 6 ? Math.max(0, totalePagamento - incassato) : 0;
-    const inAttesa = residuo > 0 && incassato <= 0 && cliente.stato_produzione !== 'pubblicato';
+    const inAttesa = cliente.stato === 'vinto' && residuo > 0 && incassato <= 0 && cliente.stato_produzione !== 'pubblicato';
     const giorniDaVendita = inAttesa && scheda?.dataVendita ? giorniTra(scheda.dataVendita, oggiIso) : null;
 
     return {
