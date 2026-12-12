@@ -17802,6 +17802,17 @@ html[data-theme="dark"] .profile-view.is-personal-profile .theme-selector>button
 .profile-name-editor .profile-name-cancel{border:2px solid #111;box-shadow:var(--sh-btn);background:var(--card)}
 html[data-theme="dark"] .profile-name-editor .profile-name-cancel{border-color:var(--lime-deep)}
 .profile-name-editor .profile-name-cancel:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - Clienti: selettore, filtri e tasti rapidi (mockup 59) */
+.cli-view .cli-seg{border-radius:var(--r-card)}
+.cli-view .cli-seg button{border:2px solid transparent;border-radius:var(--r-btn)}
+.cli-view .cli-seg button[aria-pressed="true"]{border-color:#111;box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .cli-view .cli-seg button[aria-pressed="true"]{border-color:var(--lime-deep)}
+.cli-view .cli-chip{border-width:2px;border-radius:var(--r-btn)}
+.cli-view .cli-chip[aria-pressed="true"]{box-shadow:3px 3px 0 var(--lime-deep)}
+.cli-view .cli-chip.urgent[aria-pressed="true"]{border-color:#111;box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .cli-view .cli-chip.urgent[aria-pressed="true"]{border-color:var(--lime-deep)}
+.cli-view .cli-quick button{border:2px solid #111;border-radius:var(--r-btn)}
+html[data-theme="dark"] .cli-view .cli-quick button{border-color:var(--lime-deep)}
 /* Stile unico - campi, login, card cliente, schermate secondarie */
 .field input,.field textarea,.search-row input{border-radius:var(--r-btn)}
 .login-card,.card-cliente,.skeleton-card,.price-legacy{border-radius:var(--r-card)}
