@@ -17555,6 +17555,32 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
   .vendita-bar{width:min(calc(100% - 24px),440px);bottom:calc(var(--mobile-tabbar-h) + env(safe-area-inset-bottom) + 6px);border:1px solid var(--line);border-radius:26px;box-shadow:0 8px 24px rgba(20,20,10,.12)}
 }
 
+/* Nav liquid glass (mockup 58): vetro piu trasparente, bordo di luce, capsula-lente che si ingrandisce mentre si trascina */
+@media (max-width:999px){
+  html .mobile-tabbar.crm-tabbar{
+    background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.16) 55%,rgba(255,255,255,.3));
+    border:1px solid rgba(255,255,255,.7);
+    box-shadow:0 18px 40px -10px rgba(20,20,10,.28),0 2px 6px rgba(20,20,10,.08),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(255,255,255,.4),inset 0 0 22px rgba(255,255,255,.28);
+    -webkit-backdrop-filter:blur(14px) saturate(2) brightness(1.06);backdrop-filter:blur(14px) saturate(2) brightness(1.06)}
+  html[data-theme="dark"] .mobile-tabbar.crm-tabbar{
+    background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 55%,rgba(255,255,255,.12));
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:0 18px 40px -10px rgba(0,0,0,.7),inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 -1.5px 0 rgba(255,255,255,.1),inset 0 0 22px rgba(255,255,255,.07);
+    -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(.95);backdrop-filter:blur(14px) saturate(1.8) brightness(.95)}
+  .mobile-tabbar.crm-tabbar .nav-cap{
+    background:linear-gradient(170deg,rgba(255,255,255,.75),rgba(255,255,255,.3));
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 8px 18px -6px rgba(20,20,10,.3),inset 0 1.5px 0 #fff,inset 0 -2px 6px rgba(20,20,10,.08),inset 0 0 14px rgba(255,255,255,.5);
+    -webkit-backdrop-filter:blur(6px) saturate(2.2) brightness(1.1);backdrop-filter:blur(6px) saturate(2.2) brightness(1.1)}
+  html[data-theme="dark"] .mobile-tabbar.crm-tabbar .nav-cap{
+    background:linear-gradient(170deg,rgba(255,255,255,.34),rgba(255,255,255,.1));
+    border-color:rgba(255,255,255,.4);
+    box-shadow:0 8px 18px -6px rgba(0,0,0,.6),inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 0 14px rgba(255,255,255,.12)}
+  .mobile-tabbar.nav-cap-pronta .nav-cap{transition:left .42s cubic-bezier(.3,1.35,.4,1),width .42s cubic-bezier(.3,1.35,.4,1),transform .3s cubic-bezier(.3,1.4,.4,1)}
+  .mobile-tabbar.nav-cap-drag .nav-cap{transition:transform .25s cubic-bezier(.3,1.4,.4,1)!important;transform:scale(1.14,1.1);background:linear-gradient(170deg,rgba(255,255,255,.75),rgba(255,255,255,.3))}
+  html[data-theme="dark"] .mobile-tabbar.nav-cap-drag .nav-cap{background:linear-gradient(170deg,rgba(255,255,255,.34),rgba(255,255,255,.1))}
+  .mobile-tabbar.crm-tabbar>button.nav-drag-sel>svg.f{transform:scale(1.12)}
+}
 @media (prefers-reduced-motion:reduce){
   .nav-cap,.mobile-tabbar .nav-cap,.mobile-tabbar.nav-cap-pronta .nav-cap,.mobile-tabbar.crm-tabbar>button>svg,.mobile-add-circle svg,.mobile-nav-avatar{transition:none!important}
   .plus-menu{animation:none}
@@ -17762,6 +17788,20 @@ html[data-theme="dark"] .rete-view .rete-apply{border-color:var(--lime-deep)}
 .profile-name-editor .profile-name-save,.avatar-crop-save{border:2px solid #111;box-shadow:var(--sh-btn)}
 html[data-theme="dark"] .profile-name-editor .profile-name-save,html[data-theme="dark"] .avatar-crop-save{border-color:var(--lime-deep)}
 .profile-name-editor .profile-name-save:active,.avatar-crop-save:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+/* Stile unico - Scheda venditore (Rete) e Profilo venditore */
+.rete-scheda-page .rs-switch,.rete-scheda-page .rs-tabs,.rete-scheda-page .rs-row{border-radius:var(--r-card)}
+.rete-scheda-page .rs-tabs button{border:2px solid transparent;border-radius:var(--r-btn)}
+.rete-scheda-page .rs-tabs button.on{border-color:#111;box-shadow:var(--sh-btn)}
+html[data-theme="dark"] .rete-scheda-page .rs-tabs button.on{border-color:var(--lime-deep)}
+.rete-scheda-page .rs-tabs button.on:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
+.profile-view.is-personal-profile .stack-card,.profile-view.is-personal-profile .profile-theme-group,.profile-view.is-personal-profile .personal-profile-settings .profile-menu{border-radius:var(--r-card)}
+.profile-view.is-personal-profile .theme-selector>button{border-radius:var(--r-btn);border:2px solid #111}
+html[data-theme="dark"] .profile-view.is-personal-profile .theme-selector>button{border-color:var(--lime-deep)}
+.profile-view.is-personal-profile .theme-selector>button.on{box-shadow:var(--sh-btn)}
+.profile-name-row>button{border-radius:var(--r-btn)}
+.profile-name-editor .profile-name-cancel{border:2px solid #111;box-shadow:var(--sh-btn);background:var(--card)}
+html[data-theme="dark"] .profile-name-editor .profile-name-cancel{border-color:var(--lime-deep)}
+.profile-name-editor .profile-name-cancel:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 /* Stile unico - campi, login, card cliente, schermate secondarie */
 .field input,.field textarea,.search-row input{border-radius:var(--r-btn)}
 .login-card,.card-cliente,.skeleton-card,.price-legacy{border-radius:var(--r-card)}

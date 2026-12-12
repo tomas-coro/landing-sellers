@@ -2511,6 +2511,7 @@ costiPerMotoreRataEconomia(
 
       const posiziona = () => {
         inAttesa = false;
+        if (trascinamento && trascinamento.attivo) return;
         const attivo = [...nav.querySelectorAll('button.on:not(.mobile-tabbar-add)')].find(b => b.offsetWidth > 0);
         if (!attivo) {
           nav.classList.remove('nav-cap-on', 'nav-cap-pronta');
@@ -2575,6 +2576,8 @@ costiPerMotoreRataEconomia(
           if (arrivo) {
             capsula.style.left = (arrivo.offsetLeft - sporgenza / 2) + 'px';
             capsula.style.width = (arrivo.offsetWidth + sporgenza) + 'px';
+          } else {
+            nav.classList.remove('nav-cap-on', 'nav-cap-pronta');
           }
           if (scelta && scelta !== attivo) scelta.click();
           soppressaClick = true;
@@ -2585,7 +2588,7 @@ costiPerMotoreRataEconomia(
       };
 
       nav.addEventListener('pointerdown', (e) => {
-        if (e.button > 0 || e.target.closest('.mobile-tabbar-add')) return;
+        if (e.button > 0) return;
         trascinamento = { id: e.pointerId, x: e.clientX, y: e.clientY, attivo: false, scelta: null };
       });
 
@@ -2597,7 +2600,13 @@ costiPerMotoreRataEconomia(
 
         if (!t.attivo) {
           if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
-          if (!nav.classList.contains('nav-cap-on')) { trascinamento = null; return; }
+          if (!nav.classList.contains('nav-cap-on')) {
+            const partenza = voceVicina(t.x - nav.getBoundingClientRect().left);
+            if (!partenza) { trascinamento = null; return; }
+            capsula.style.left = (partenza.offsetLeft - sporgenza / 2) + 'px';
+            capsula.style.width = (partenza.offsetWidth + sporgenza) + 'px';
+            nav.classList.add('nav-cap-on');
+          }
           t.attivo = true;
           this.terminaPressioneProfilo();
           nav.setPointerCapture(t.id);
@@ -2683,8 +2692,11 @@ costiPerMotoreRataEconomia(
       const isBackView = this.vistaSupportaSwipeIndietro();
       const isForwardView = this.vistaSupportaSwipeAvanti();
 
-      // Lo swipe-back parte dal bordo sinistro, come nelle app native.
-      if (isBackView && touch.clientX > 42) return;
+      // Lo swipe-back parte dal bordo sinistro, come nelle app native. La fascia e' larga 90px:
+      // 42px erano troppo stretti e il gesto non partiva quasi mai. Le righe che scorrono in
+      // orizzontale (chip, filtri) restano libere di scorrere.
+      if (isBackView && touch.clientX > 90) return;
+      if (isBackView && this.dentroScorrimentoOrizzontale(target)) return;
 
       // Home -> Profilo può partire dalla parte destra dello schermo.
       if (isForwardView && touch.clientX < window.innerWidth * 0.55) return;
@@ -2700,6 +2712,15 @@ costiPerMotoreRataEconomia(
       if (this.swipeElement) {
         this.swipeElement.classList.add('gesture-dragging');
       }
+    },
+
+    dentroScorrimentoOrizzontale(elemento) {
+      for (let nodo = elemento; nodo && nodo !== document.body; nodo = nodo.parentElement) {
+        if (nodo.scrollWidth <= nodo.clientWidth + 1) continue;
+        const overflowX = getComputedStyle(nodo).overflowX;
+        if (overflowX === 'auto' || overflowX === 'scroll') return true;
+      }
+      return false;
     },
 
     swipeMove(event) {
