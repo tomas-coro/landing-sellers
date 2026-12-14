@@ -3714,6 +3714,8 @@
                           calcoloPartecipanteEconomia(partecipante).quotaFinale
                         )">
                       </strong>
+                      <small x-show="calcoloPartecipanteEconomia(partecipante).rimborsoCosti > 0"
+                        x-text="'+ ' + formattaEuroEconomia(calcoloPartecipanteEconomia(partecipante).rimborsoCosti) + ' di costi'"></small>
                     </div>
 
                     <button
@@ -4049,6 +4051,8 @@
                         calcoloPartecipanteEconomia(partecipante).quotaFinale
                       )">
                     </strong>
+                    <small x-show="calcoloPartecipanteEconomia(partecipante).rimborsoCosti > 0"
+                      x-text="'+ ' + formattaEuroEconomia(calcoloPartecipanteEconomia(partecipante).rimborsoCosti) + ' di costi'"></small>
                   </div>
 
                 </div>
@@ -4534,6 +4538,7 @@
               <div>
                 <span x-text="partecipante.nome"></span>
                 <strong x-text="formattaEuroEconomia(partecipante.quotaFinale)"></strong>
+                <small x-show="partecipante.rimborsoCosti > 0" x-text="'+ ' + formattaEuroEconomia(partecipante.rimborsoCosti) + ' di costi'"></small>
               </div>
             </template>
           </div>
@@ -6339,6 +6344,10 @@
                   <div class="economy-invoice-choice economy-invoice-choice-readonly">
                     <span>Quota finale</span>
                     <strong x-text="formattaEuro(partecipante.quotaFinale)"></strong>
+                  </div>
+                  <div class="economy-invoice-choice economy-invoice-choice-readonly" x-show="partecipante.rimborsoCosti > 0">
+                    <span>Costi a carico di Alessandro</span>
+                    <strong x-text="'+ ' + formattaEuro(partecipante.rimborsoCosti)"></strong>
                   </div>
                 </div>
               </template>
@@ -8476,7 +8485,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=278', {
+      navigator.serviceWorker.register('./service-worker.js?v=279', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

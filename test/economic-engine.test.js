@@ -431,3 +431,37 @@ test('Adioro: struttura fiscale reale della vendita', () => {
   assert.equal(tomas.quotaFinale, 50);
   assert.equal(nicola.quotaFinale, 50);
 });
+
+test('i costi sono sempre un rimborso a carico del referente, con 2 o 3 partecipanti', () => {
+  const due = calcolaRipartizioneEconomica({
+    importoVendita: 1000,
+    costi: [{ descrizione: 'Dominio', importo: 100 }],
+    partecipanti: partecipanti()
+  });
+  const alessandroDue = due.partecipanti.find(p => p.ruolo === 'referente');
+  const tomasDue = due.partecipanti.find(p => p.id === 'tomas');
+
+  assert.equal(alessandroDue.rimborsoCosti, 100);
+  assert.equal(tomasDue.rimborsoCosti, 0);
+
+  const senzaCosti = calcolaRipartizioneEconomica({
+    importoVendita: 900,
+    partecipanti: partecipanti()
+  });
+  assert.equal(
+    alessandroDue.quotaFinale,
+    senzaCosti.partecipanti.find(p => p.ruolo === 'referente').quotaFinale
+  );
+  assert.equal(due.differenzaQuadratura, 0);
+
+  const tre = calcolaRipartizioneEconomica({
+    importoVendita: 1000,
+    costi: [{ descrizione: 'Dominio', importo: 100 }],
+    partecipanti: [
+      ...partecipanti(),
+      { id: 'terzo', nome: 'Terzo', ruolo: 'venditore', modalitaFatturazione: 'nessuna' }
+    ]
+  });
+  assert.equal(tre.partecipanti.filter(p => p.rimborsoCosti > 0).length, 1);
+  assert.equal(tre.partecipanti.find(p => p.ruolo === 'referente').rimborsoCosti, 100);
+});

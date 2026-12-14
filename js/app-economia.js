@@ -1008,6 +1008,7 @@
           quotaCalcolata: 0,
           quotaFinale: 0,
           quotaEffettiva: 0,
+          rimborsoCosti: 0,
           percentualeRiduzione: 0,
           percentualeTasseEffettiva: 0,
           importoTasse: 0,
@@ -1037,6 +1038,7 @@
         quotaCalcolata: risultato.quotaCalcolata,
         quotaFinale: risultato.quotaFinale,
         quotaEffettiva: risultato.quotaFinale,
+        rimborsoCosti: risultato.rimborsoCosti || 0,
 
         percentualeRiduzione:
           Number(
@@ -1449,6 +1451,14 @@
       );
     },
 
+    conRimborsoCosti(riga) {
+      return {
+        ...riga,
+        quota_effettiva:
+          Number(riga.quota_effettiva || 0) + Number(riga.rimborso_costi || 0)
+      };
+    },
+
     totaleQuote(lista) {
       return (lista || []).reduce(
         (totale, quota) => totale + Number(quota.quota_effettiva || 0),
@@ -1521,6 +1531,7 @@
           id,
           pagamento_id,
           quota_effettiva,
+          rimborso_costi,
           ricevuta_il,
           consegnata_il,
           consegna_gruppo_id,
@@ -1547,7 +1558,7 @@
       await this.caricaMappaNomiVenditori();
 
       const percentuali = await this.caricaPercentualiFatturate((data || []).map(q => q.pagamento_id));
-      const tutte = (data || [])
+      const tutte = (data || []).map(riga => this.conRimborsoCosti(riga))
         .filter(quota => quota.pagamenti?.incassato_da !== profiloId)
         .map(quota => ({
           ...quota,
@@ -1686,6 +1697,7 @@
           pagamento_id,
           profilo_id,
           quota_effettiva,
+          rimborso_costi,
           ricevuta_il,
           consegnata_il,
           consegna_gruppo_id,
@@ -1713,7 +1725,7 @@
       await this.caricaMappaNomiVenditori();
       const percentuali = await this.caricaPercentualiFatturate((data || []).map(q => q.pagamento_id));
 
-      const tutte = (data || []).map(quota => ({
+      const tutte = (data || []).map(riga => this.conRimborsoCosti(riga)).map(quota => ({
         ...quota,
         clienteId: quota.pagamenti?.vendite?.cliente_id || null,
         clienteNome: quota.pagamenti?.vendite?.clienti?.nome || '',
@@ -1759,6 +1771,7 @@
           id,
           pagamento_id,
           quota_effettiva,
+          rimborso_costi,
           ricevuta_il,
           consegna_gruppo_id,
           pagamenti!inner(
@@ -1783,7 +1796,7 @@
       await this.caricaMappaNomiVenditori();
 
       const percentuali = await this.caricaPercentualiFatturate((data || []).map(q => q.pagamento_id));
-      const tutte = (data || [])
+      const tutte = (data || []).map(riga => this.conRimborsoCosti(riga))
         .filter(quota => quota.pagamenti?.incassato_da !== profiloId)
         .map(quota => ({
           ...quota,
@@ -1812,6 +1825,7 @@
           pagamento_id,
           profilo_id,
           quota_effettiva,
+          rimborso_costi,
           ricevuta_il,
           profilo:profili(nome),
           pagamenti!inner(
@@ -1834,7 +1848,7 @@
 
       const percentuali = await this.caricaPercentualiFatturate((data || []).map(q => q.pagamento_id));
 
-      this.quoteAdmin = (data || [])
+      this.quoteAdmin = (data || []).map(riga => this.conRimborsoCosti(riga))
         .filter(quota => quota.pagamenti?.incassato_da !== quota.profilo_id)
         .map(quota => ({
           ...quota,

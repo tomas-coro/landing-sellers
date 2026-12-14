@@ -302,7 +302,11 @@
 
         quotaCalcolata,
         quotaOverride: !!partecipante.quotaOverride,
-        quotaFinale
+        quotaFinale,
+        rimborsoCosti:
+          partecipante.ruolo === 'referente'
+            ? arrotonda(costiTotali)
+            : 0
       };
     });
 
