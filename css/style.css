@@ -17857,7 +17857,8 @@ html[data-theme="dark"] .ag2-row.brief{background:#14283a;border-color:#5aaff0}
 html[data-theme="dark"] .ag2-tag{background:#2a2a27;border-color:#3a3a36;color:#f4f1ea}
 html[data-theme="dark"] .ag2-txt small b,html[data-theme="dark"] .ag2-txt small{color:#cfcfc6}
 html[data-theme="dark"] .ag2-group-head i{background:#f4f1ea;color:#111}
-html[data-theme="dark"] .ag2-btn{border-color:var(--lime-deep)}
+html[data-theme="dark"] .ag2-btn{border-color:var(--lime-deep);color:var(--on-lime)}
+html[data-theme="dark"] .admin-profile-avatar,html[data-theme="dark"] .assistant-avatar,html[data-theme="dark"] .economy-client-check,html[data-theme="dark"] .home-empty-icon,html[data-theme="dark"] .plus-ic-lime,html[data-theme="dark"] .vs-sez-dot{color:var(--on-lime)}
 @media(min-width:1000px){
   .agenda-content .ag2-seg,.agenda-content .ag2-chips{grid-column:1 / -1}
   .agenda-content:not(.agenda-mode-month) .ag2-list{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}
