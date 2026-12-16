@@ -221,11 +221,15 @@
       const clientiPerId = Object.fromEntries(
         clienti.map(cliente => [cliente.id, cliente])
       );
-      const venditeUniche = new Map(
-        venditeAttive.map(vendita => [vendita.cliente_id || vendita.id, vendita])
-      );
-      const volumeVendite = [...venditeUniche.values()].reduce(
-        (totale, vendita) => totale + valoreContrattoVendita(vendita, clientiPerId),
+      // Ogni vendita attiva conta col proprio valore: un cliente con piu'
+      // ordini non deve valere una sola vendita.
+      const venditePerCliente = contaVenditeAttivePerCliente(venditeAttive);
+      const volumeVendite = venditeAttive.reduce(
+        (totale, vendita) => totale + valoreContrattoVendita(
+          vendita,
+          clientiPerId,
+          venditePerCliente[vendita.cliente_id || vendita.id]
+        ),
         0
       );
 

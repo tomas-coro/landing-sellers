@@ -335,11 +335,13 @@
         (clientiResult.data || []).map(c => [c.id, c])
       );
 
+      const venditePerCliente = contaVenditeAttivePerCliente(venditeResult.data || []);
+
       this.fatturatoVenditeRighe = (venditeResult.data || [])
         .filter(v => v.stato === 'attiva' && v.data_vendita)
         .map(v => ({
           data: v.data_vendita,
-          valore: valoreContrattoVendita(v, clientiPerId)
+          valore: valoreContrattoVendita(v, clientiPerId, venditePerCliente[v.cliente_id || v.id])
         }));
 
       const pagamentoPerId = Object.fromEntries(

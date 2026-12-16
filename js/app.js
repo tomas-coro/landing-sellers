@@ -338,9 +338,26 @@ function valoreAnnualeCliente(cliente) {
   return cliente?.periodicita_contratto === 'mensile' ? importo * 12 : importo;
 }
 
-function valoreContrattoVendita(vendita, clientiPerId = {}) {
+// Con una sola vendita attiva il valore e' quello vivo del cliente (canone x
+// periodicita'). Con piu' vendite attive sullo stesso cliente il valore vivo
+// descrive solo l'ultima: ogni vendita vale il proprio importo, altrimenti la
+// stessa cifra verrebbe contata due volte (o una sola vendita su due).
+function valoreContrattoVendita(vendita, clientiPerId = {}, venditeAttiveCliente = 1) {
+  if (venditeAttiveCliente > 1) return Number(vendita?.importo_vendita) || 0;
   const cliente = clientiPerId[vendita?.cliente_id];
   return valoreAnnualeCliente(cliente) || (Number(vendita?.importo_vendita) || 0);
+}
+
+// Quante vendite attive ha ciascun cliente nell'elenco dato.
+function contaVenditeAttivePerCliente(vendite = []) {
+  const conteggi = {};
+  vendite
+    .filter(v => v.stato === 'attiva')
+    .forEach(v => {
+      const chiave = v.cliente_id || v.id;
+      conteggi[chiave] = (conteggi[chiave] || 0) + 1;
+    });
+  return conteggi;
 }
 
 const MESI_LABEL_TREND = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -367,7 +384,9 @@ function serieMensileValore(vendite = [], clientiPerId = {}, filtroVenditoreId =
   const mesi = ultimiMesiTrend(12);
   const somme = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
   const conteggi = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
-  const clientiContatiPerMese = {};
+  // Il conteggio per cliente usa tutte le vendite attive, non solo quelle del
+  // filtro: il valore vivo del cliente vale solo se ha una vendita sola.
+  const venditePerCliente = contaVenditeAttivePerCliente(vendite);
 
   vendite
     .filter(v => v.stato === 'attiva' && v.data_vendita)
@@ -375,11 +394,7 @@ function serieMensileValore(vendite = [], clientiPerId = {}, filtroVenditoreId =
     .forEach(v => {
       const chiaveMese = String(v.data_vendita).slice(0, 7);
       if (!(chiaveMese in somme)) return;
-      const chiaveCliente = v.cliente_id || v.id;
-      const contati = (clientiContatiPerMese[chiaveMese] ||= new Set());
-      if (contati.has(chiaveCliente)) return;
-      contati.add(chiaveCliente);
-      somme[chiaveMese] += valoreContrattoVendita(v, clientiPerId);
+      somme[chiaveMese] += valoreContrattoVendita(v, clientiPerId, venditePerCliente[v.cliente_id || v.id]);
       conteggi[chiaveMese] += 1;
     });
 
@@ -420,9 +435,10 @@ function sommaQuoteIncassate(righeQuotePagamenti = []) {
 }
 
 function sommaValoreContratti(vendite = [], clientiPerId = {}) {
+  const conteggi = contaVenditeAttivePerCliente(vendite);
   return vendite
     .filter(v => v.stato === 'attiva')
-    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId), 0);
+    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId, conteggi[v.cliente_id || v.id]), 0);
 }
 
 // Totale degli ultimi `mesi` mesi e confronto con i `mesi` precedenti.
@@ -449,13 +465,13 @@ function calcolaStatisticheVenditore(
   incassatoPerVendita = {}
 ) {
   const venditeAttive = vendite.filter(v => v.stato === 'attiva');
+  const conteggi = contaVenditeAttivePerCliente(venditeAttive);
 
-  const clientiVenduti = new Set();
   const totali = venditeAttive.reduce((totali, v) => {
     // Vendita condivisa nel team: ognuno vede solo la propria quota (quota_finale),
     // mai l'importo pieno della vendita degli altri partecipanti.
     const quota = Number(quotePerVendita[v.id]) || 0;
-    const importoVendita = valoreContrattoVendita(v, clientiPerId);
+    const importoVendita = valoreContrattoVendita(v, clientiPerId, conteggi[v.cliente_id || v.id]);
 
     totali.generato += quota;
     // Incassato reale: somma di quota_effettiva dal motore economico
@@ -464,11 +480,10 @@ function calcolaStatisticheVenditore(
     // singolo pagamento.
     totali.incassato += Number(incassatoPerVendita[v.id]) || 0;
 
-    // Valore commerciale: conta l'importo pieno solo quando questo profilo
-    // risulta essere il venditore effettivo della vendita.
-    const chiaveCliente = v.cliente_id || v.id;
-    if (v.venditore_id === profiloId && !clientiVenduti.has(chiaveCliente)) {
-      clientiVenduti.add(chiaveCliente);
+    // Valore commerciale: conta l'importo pieno di ogni vendita (anche
+    // piu' vendite dello stesso cliente) quando questo profilo risulta
+    // essere il venditore effettivo.
+    if (v.venditore_id === profiloId) {
       totali.venduto += importoVendita;
       totali.numeroVendite += 1;
     }
@@ -3725,6 +3740,12 @@ costiPerMotoreRataEconomia(
           cliente?.id
         ] || null;
 
+      // Con piu' vendite attive riepilogo.totaleVendite e' la somma di TUTTE
+      // (stessa base di "incassato"): non deve ricadere sull'importo della
+      // sola ultima vendita. Con 0 o 1 vendita resta il comportamento storico.
+      const totaleTutteLeVendite =
+        Number(riepilogo.totaleVendite) || 0;
+
       const totaleVenditaAttiva =
         Number(vendita?.importoVendita) || 0;
 
@@ -3735,9 +3756,10 @@ costiPerMotoreRataEconomia(
         ) || 0;
 
       const totaleVendite =
+        (Number(riepilogo.numeroVendite) > 1 && totaleTutteLeVendite) ||
         totaleVenditaAttiva ||
         totaleAnnualeLegacy ||
-        Number(riepilogo.totaleVendite) ||
+        totaleTutteLeVendite ||
         0;
 
       return {
@@ -4062,6 +4084,13 @@ costiPerMotoreRataEconomia(
 
     vedeTotaleLanding() {
       return profiloHaAccessoGlobaleClienti(this.profilo);
+    },
+
+    // Chi realizza i siti (ruolo economico produzione, es. Nicola) vede come
+    // numero principale il valore dei siti che ha fatto; la sua quota resta
+    // sotto, come per Tomas ("Generato Landing" + "La tua quota maturata").
+    vedeGeneratoSiti() {
+      return !this.vedeTotaleLanding() && this.profilo?.ruolo_economico === 'produzione';
     },
 
     clientiDiretti() {
@@ -5157,10 +5186,12 @@ if (typeof module !== 'undefined') {
     calcolaStatisticheVenditore,
     incassatoPerVenditaAnnoCorrente,
     serieMensileDaRighe,
+    serieMensileValore,
     sommaQuoteIncassate,
     sommaValoreContratti,
     confrontoPeriodoTrend,
     valoreContrattoVendita,
+    contaVenditeAttivePerCliente,
     valoreAnnualeCliente,
     clientiAttribuitiAlProfilo,
     clientiDelVenditoreRiferimento,
