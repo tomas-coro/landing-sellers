@@ -1969,3 +1969,20 @@ test('il trend mensile somma due ordini dello stesso cliente nello stesso mese',
   // Un solo ordine: resta il valore vivo del cliente (20 x 12).
   assert.strictEqual(serieMensileValore([vendite[0]], clienti, null).at(-1).valore, 240);
 });
+
+test('Quote: il riepilogo separa fatturato e cash secondo la percentuale di ogni incasso', () => {
+  const stato = appState();
+  stato.trasferimentiDaConfermare = [
+    { quota_effettiva: 37.33, percentualeFatturata: 100 },
+    { quota_effettiva: 100, percentualeFatturata: 77 }
+  ];
+  stato.consegneInArrivo = [{ righe: [{ quota_effettiva: 50, percentualeFatturata: 0 }, { quota_effettiva: 10, percentualeFatturata: null }] }];
+  assert.deepStrictEqual(stato.riepilogoFatturatoCashDaConfermare(), {
+    fatturato: 114.33,
+    cash: 73,
+    nonDefinito: 10
+  });
+  stato.quoteDaTrasferire = [{ quota_effettiva: 80, percentualeFatturata: 25 }];
+  stato.isAdmin = false;
+  assert.deepStrictEqual(stato.riepilogoFatturatoCashDaTrasferire(), { fatturato: 20, cash: 60, nonDefinito: 0 });
+});

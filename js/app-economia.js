@@ -1470,6 +1470,41 @@
       return this.totaleQuote(this.trasferimentiDaConfermare) + this.totaleConsegneInArrivo();
     },
 
+    // Quanto di un elenco di quote e' fatturato e quanto e' cash, in euro.
+    // Ogni quota pesa per la percentuale fatturata del suo incasso; se la
+    // percentuale non e' nota l'importo va in "nonDefinito", mai nel cash.
+    riepilogoFatturatoCash(righe = []) {
+      const tot = { fatturato: 0, cash: 0, nonDefinito: 0 };
+      (righe || []).forEach(riga => {
+        const importo = Number(riga?.quota_effettiva) || 0;
+        const pct = riga?.percentualeFatturata;
+        if (pct === null || pct === undefined || Number.isNaN(Number(pct))) {
+          tot.nonDefinito += importo;
+          return;
+        }
+        const peso = Math.max(0, Math.min(100, Number(pct))) / 100;
+        tot.fatturato += importo * peso;
+        tot.cash += importo * (1 - peso);
+      });
+      const arrotonda = n => Math.round((n + Number.EPSILON) * 100) / 100;
+      return {
+        fatturato: arrotonda(tot.fatturato),
+        cash: arrotonda(tot.cash),
+        nonDefinito: arrotonda(tot.nonDefinito)
+      };
+    },
+
+    riepilogoFatturatoCashDaConfermare() {
+      return this.riepilogoFatturatoCash([
+        ...(this.trasferimentiDaConfermare || []),
+        ...(this.consegneInArrivo || []).flatMap(g => g.righe || [])
+      ]);
+    },
+
+    riepilogoFatturatoCashDaTrasferire() {
+      return this.riepilogoFatturatoCash(this.isAdmin ? this.quoteAdmin : this.quoteDaTrasferire);
+    },
+
     totaleQuoteDaTrasferire() {
       return this.totaleQuote(this.isAdmin ? this.quoteAdmin : this.quoteDaTrasferire);
     },
