@@ -11,6 +11,7 @@ const {
   percentualeTasseEconomia,
   appState,
   calcolaStatisticheVenditore,
+  sommaValoreContratti,
   valoreContrattoVendita,
   clientiAttribuitiAlProfilo,
   clientiDelVenditoreRiferimento,
@@ -988,7 +989,7 @@ test('la card cliente mostra sempre il valore annuale, anche senza vendita econo
   assert.strictEqual(stato.riepilogoPagamentoListaCliente(cliente).percentualeIncassata, 20 / 240 * 100);
 });
 
-test('il venduto conta ogni cliente una volta e include quelli non pubblicati', () => {
+test('il venduto conta ogni vendita, anche piu\' vendite dello stesso cliente, e include quelli non pubblicati', () => {
   const clienti = {
     a: { id: 'a', importo_abbonamento: 20, periodicita_contratto: 'mensile', stato: 'pubblicato' },
     b: { id: 'b', importo_abbonamento: 20, periodicita_contratto: 'mensile', stato: 'pubblicato' },
@@ -1001,9 +1002,40 @@ test('il venduto conta ogni cliente una volta e include quelli non pubblicati', 
   }));
 
   const statistiche = calcolaStatisticheVenditore(vendite, [], {}, 'alessandro', clienti);
-  assert.strictEqual(statistiche.venduto, 1560);
-  assert.strictEqual(statistiche.numeroVendite, 5);
-  assert.strictEqual(statistiche.mediaVendita, 312);
+  // metrix ha due vendite attive: ognuna vale il proprio importo (360 + 360).
+  assert.strictEqual(statistiche.venduto, 1920);
+  assert.strictEqual(statistiche.numeroVendite, 6);
+  assert.strictEqual(statistiche.mediaVendita, 320);
+});
+
+test('due ordini dello stesso cliente si sommano nel totale dei contratti e nella scheda cliente', () => {
+  const clienti = { x: { id: 'x', importo_abbonamento: 20, periodicita_contratto: 'mensile' } };
+  const vendite = [
+    { id: 'o1', cliente_id: 'x', stato: 'attiva', importo_vendita: 400 },
+    { id: 'o2', cliente_id: 'x', stato: 'attiva', importo_vendita: 1700 }
+  ];
+  assert.strictEqual(sommaValoreContratti(vendite, clienti), 2100);
+  // Una sola vendita attiva: resta il valore vivo del cliente (20 x 12).
+  assert.strictEqual(sommaValoreContratti([vendite[0]], clienti), 240);
+
+  const stato = appState();
+  stato.pacchettoVenditaPerCliente = { x: { venditaId: 'o2', importoVendita: 1700 } };
+  stato.riepilogoPagamentiPerCliente = {
+    x: { numeroVendite: 2, totaleVendite: 2100, incassato: 500, rateIncassate: 2, ratePreviste: 0, percentualeIncassata: 0 }
+  };
+  const riepilogo = stato.riepilogoPagamentoListaCliente(clienti.x);
+  assert.strictEqual(riepilogo.totaleVendite, 2100);
+  assert.strictEqual(riepilogo.percentualeIncassata, 500 / 2100 * 100);
+});
+
+test('chi realizza i siti vede il generato dei siti, non solo la propria quota', () => {
+  const stato = appState();
+  stato.profilo = { ruolo: 'venditore', ruolo_economico: 'produzione' };
+  assert.strictEqual(stato.vedeGeneratoSiti(), true);
+  stato.profilo = { ruolo: 'venditore', ruolo_economico: 'venditore' };
+  assert.strictEqual(stato.vedeGeneratoSiti(), false);
+  stato.profilo = { ruolo: 'developer', ruolo_economico: 'produzione' };
+  assert.strictEqual(stato.vedeGeneratoSiti(), false);
 });
 
 test('il team segue l’ordine operativo concordato', () => {
