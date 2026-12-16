@@ -384,7 +384,9 @@ function serieMensileValore(vendite = [], clientiPerId = {}, filtroVenditoreId =
   const mesi = ultimiMesiTrend(12);
   const somme = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
   const conteggi = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
-  const clientiContatiPerMese = {};
+  // Il conteggio per cliente usa tutte le vendite attive, non solo quelle del
+  // filtro: il valore vivo del cliente vale solo se ha una vendita sola.
+  const venditePerCliente = contaVenditeAttivePerCliente(vendite);
 
   vendite
     .filter(v => v.stato === 'attiva' && v.data_vendita)
@@ -392,11 +394,7 @@ function serieMensileValore(vendite = [], clientiPerId = {}, filtroVenditoreId =
     .forEach(v => {
       const chiaveMese = String(v.data_vendita).slice(0, 7);
       if (!(chiaveMese in somme)) return;
-      const chiaveCliente = v.cliente_id || v.id;
-      const contati = (clientiContatiPerMese[chiaveMese] ||= new Set());
-      if (contati.has(chiaveCliente)) return;
-      contati.add(chiaveCliente);
-      somme[chiaveMese] += valoreContrattoVendita(v, clientiPerId);
+      somme[chiaveMese] += valoreContrattoVendita(v, clientiPerId, venditePerCliente[v.cliente_id || v.id]);
       conteggi[chiaveMese] += 1;
     });
 
@@ -5188,6 +5186,7 @@ if (typeof module !== 'undefined') {
     calcolaStatisticheVenditore,
     incassatoPerVenditaAnnoCorrente,
     serieMensileDaRighe,
+    serieMensileValore,
     sommaQuoteIncassate,
     sommaValoreContratti,
     confrontoPeriodoTrend,

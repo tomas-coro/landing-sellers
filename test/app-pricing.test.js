@@ -12,6 +12,7 @@ const {
   appState,
   calcolaStatisticheVenditore,
   sommaValoreContratti,
+  serieMensileValore,
   valoreContrattoVendita,
   clientiAttribuitiAlProfilo,
   clientiDelVenditoreRiferimento,
@@ -1952,4 +1953,19 @@ test('modifica pagamento usa la configurazione consolidata della vendita', () =>
     migration,
     /Partecipante non coerente con la configurazione consolidata della vendita/
   );
+});
+
+test('il trend mensile somma due ordini dello stesso cliente nello stesso mese', () => {
+  const adesso = new Date();
+  const data = adesso.getFullYear() + '-' + String(adesso.getMonth() + 1).padStart(2, '0') + '-10';
+  const clienti = { x: { id: 'x', importo_abbonamento: 20, periodicita_contratto: 'mensile' } };
+  const vendite = [
+    { id: 'o1', cliente_id: 'x', venditore_id: 'v', stato: 'attiva', data_vendita: data, importo_vendita: 400 },
+    { id: 'o2', cliente_id: 'x', venditore_id: 'v', stato: 'attiva', data_vendita: data, importo_vendita: 1700 }
+  ];
+  const mese = serieMensileValore(vendite, clienti, null).at(-1);
+  assert.strictEqual(mese.valore, 2100);
+  assert.strictEqual(mese.numero, 2);
+  // Un solo ordine: resta il valore vivo del cliente (20 x 12).
+  assert.strictEqual(serieMensileValore([vendite[0]], clienti, null).at(-1).valore, 240);
 });
