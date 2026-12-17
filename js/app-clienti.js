@@ -154,9 +154,12 @@
       valore: Number(scheda?.totalePagamento) > 0
         ? Number(scheda.totalePagamento)
         : Number(scheda?.valoreAnnuale) || 0,
-      azione: azioneScritta || (scadenza ? scheda.prossimaScadenzaLabel : ''),
-      data: scadenza?.data || '',
-      quando: scadenza ? frasePerScadenza(scadenza.data, oggiIso) : '',
+      // Un cliente mancato non ha scadenze: sotto il nome si legge il motivo.
+      azione: tappa === 6
+        ? String(cliente.esito_motivazione || '').trim()
+        : (azioneScritta || (scadenza ? scheda.prossimaScadenzaLabel : '')),
+      data: tappa === 6 ? '' : (scadenza?.data || ''),
+      quando: tappa !== 6 && scadenza ? frasePerScadenza(scadenza.data, oggiIso) : '',
       giorniAllaData: scadenza ? giorniTra(oggiIso, scadenza.data) : null,
       ritardo,
       residuo,
@@ -240,12 +243,13 @@
   function filtraRighe(righe, filtro, testo = '') {
     const cerca = String(testo).trim().toLowerCase();
     return righe.filter(r => {
+      // I mancati stanno in una schermata a parte: solo il filtro 'mancati' li mostra.
+      if ((filtro === 'mancati') !== (r.tappa === 6)) return false;
       if (filtro === 'ritardo' && !r.ritardo) return false;
       if (filtro === 'lavorazione' && r.produzione !== 'in_lavorazione') return false;
       if (filtro === 'pubblicati_mese' && !(r.produzione === 'pubblicato' && pubblicatoQuestoMese(r.pubblicatoIl))) return false;
       if (filtro === 'attesa' && !r.inAttesa) return false;
       if (filtro === 'incassare' && !(r.residuo > 0)) return false;
-      if (filtro === 'mancati' && r.tappa !== 6) return false;
       if (typeof filtro === 'number' && r.tappa !== filtro) return false;
       return !cerca || r.nome.toLowerCase().includes(cerca) || r.referente.toLowerCase().includes(cerca);
     });
@@ -253,12 +257,13 @@
 
   // Pillole con il numero di clienti; quelle a zero non si mostrano.
   function filtriDisponibili(righe) {
-    const pillole = [{ chiave: 'tutti', etichetta: 'Tutti', n: righe.length }];
-    const ritardo = righe.filter(r => r.ritardo).length;
+    const attive = righe.filter(r => r.tappa !== 6);
+    const pillole = [{ chiave: 'tutti', etichetta: 'Tutti', n: attive.length }];
+    const ritardo = attive.filter(r => r.ritardo).length;
     if (ritardo) pillole.push({ chiave: 'ritardo', etichetta: 'In ritardo', n: ritardo, urgente: true });
-    TAPPE.forEach(t => {
-      const n = righe.filter(r => r.tappa === t.n).length;
-      if (n) pillole.push({ chiave: t.n === 6 ? 'mancati' : t.n, etichetta: t.nome, n });
+    TAPPE.filter(t => t.n <= 5).forEach(t => {
+      const n = attive.filter(r => r.tappa === t.n).length;
+      if (n) pillole.push({ chiave: t.n, etichetta: t.nome, n });
     });
     return pillole;
   }
@@ -488,7 +493,12 @@
     },
 
     // Se la pillola scelta non ha piu' clienti si torna a "Tutti".
+    clientiMancati() {
+      return this.clientiRighe().filter(r => r.tappa === 6);
+    },
+
     clientiFiltroEffettivo() {
+      if (this.clientiFiltro === 'mancati') return this.clientiMancati().length ? 'mancati' : 'tutti';
       return this.clientiPillole().some(p => p.chiave === this.clientiFiltro) ? this.clientiFiltro : 'tutti';
     },
 

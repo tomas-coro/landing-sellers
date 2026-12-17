@@ -1100,7 +1100,7 @@
         <button
           type="button"
           class="btn btn-ghost home-clients-load-more"
-          x-show="!isAdmin && view === 'lista' && !mostraTuttiClientiHome && clientiDiretti().length > 5"
+          x-show="!isAdmin && view === 'lista' && !mostraTuttiClientiHome && clientiAttiviDiretti().length > 5"
           @click="mostraTuttiClientiHome = true">
           Carica altri
         </button>
@@ -1182,7 +1182,11 @@
             </button>
           </div>
 
-          <div class="cli-chips" role="group" aria-label="Filtra i clienti">
+          <button type="button" class="cli-torna" x-show="clientiFiltroEffettivo() === 'mancati'" @click="clientiImpostaFiltro('tutti')">
+            <span aria-hidden="true">‹</span> Clienti <b>Mancati</b> <em x-text="clientiMancati().length"></em>
+          </button>
+
+          <div class="cli-chips" x-show="clientiFiltroEffettivo() !== 'mancati'" role="group" aria-label="Filtra i clienti">
             <template x-for="p in clientiPillole()" :key="'cli-pil-' + p.chiave">
               <button type="button" class="cli-chip" :class="{ urgent: p.urgente }" :aria-pressed="clientiFiltroEffettivo() === p.chiave" @click="clientiImpostaFiltro(p.chiave)">
                 <span x-text="p.etichetta"></span><b x-text="p.n"></b>
@@ -1195,6 +1199,10 @@
           </div>
 
           <div x-show="!(caricandoClienti && clienti.length === 0)" x-html="clientiMarkup()" @click="clientiGestisciClick($event)"></div>
+
+          <button type="button" class="cli-mancati-riga" x-show="clientiFiltroEffettivo() !== 'mancati' && clientiMancati().length > 0" @click="clientiImpostaFiltro('mancati')">
+            <span>Clienti mancati</span><b x-text="clientiMancati().length"></b><i aria-hidden="true">›</i>
+          </button>
         </div>
       </div>
 
@@ -8669,7 +8677,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=300', {
+      navigator.serviceWorker.register('./service-worker.js?v=301', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

@@ -188,11 +188,12 @@ test('le pillole contano i clienti, nascondono quelle a zero e filtrano insieme 
     r('Delta', { tappa: 4 }), r('Eco', { tappa: 6 })
   ];
   const pillole = filtriDisponibili(righe);
-  assert.deepStrictEqual(pillole.map(p => [p.chiave, p.n]), [['tutti', 5], ['ritardo', 1], [1, 2], [3, 1], [4, 1], ['mancati', 1]]);
+  assert.deepStrictEqual(pillole.map(p => [p.chiave, p.n]), [['tutti', 4], ['ritardo', 1], [1, 2], [3, 1], [4, 1]]);
   assert.ok(pillole.find(p => p.chiave === 'ritardo').urgente);
   assert.ok(!pillole.some(p => p.chiave === 2 || p.chiave === 5)); // tappe vuote
 
-  assert.deepStrictEqual(filtraRighe(righe, 'tutti').length, 5);
+  assert.deepStrictEqual(filtraRighe(righe, 'tutti').length, 4);
+  assert.ok(!filtraRighe(righe, 'tutti', 'eco').length);
   assert.deepStrictEqual(filtraRighe(righe, 'ritardo').map(x => x.nome), ['Alfa']);
   assert.deepStrictEqual(filtraRighe(righe, 1).map(x => x.nome), ['Alfa', 'Beta']);
   assert.deepStrictEqual(filtraRighe(righe, 1, ' BET ').map(x => x.nome), ['Beta']);
@@ -243,4 +244,13 @@ test('il popup venditori filtra per nome e applica le stesse scorciatoie della r
   assert.deepStrictEqual(stato.clientiFoglioTmp, ['ale']);
   stato.clientiScorciatoia('team');
   assert.deepStrictEqual([...stato.clientiFoglioTmp].sort(), ['ale', 'nho', 'nic', 'sel']);
+});
+
+test('un cliente mancato mostra il motivo e nessuna scadenza', () => {
+  const scheda = { prossimaScadenza: { data: '2026-11-01', tipo: 'contatto' }, prossimaScadenzaLabel: 'Contatto', prossimaScadenzaInRitardo: true };
+  const riga = rigaCliente({ id: 'x', nome: 'Rosa', stato: 'perso', esito_motivazione: 'Ha scelto un altro fornitore' }, scheda, '2026-12-17');
+  assert.equal(riga.azione, 'Ha scelto un altro fornitore');
+  assert.equal(riga.quando, '');
+  assert.equal(riga.data, '');
+  assert.equal(riga.ritardo, false);
 });

@@ -217,3 +217,18 @@ test('Home: riquadri Quota maturata e Ancora da ricevere (caso Nicola: 594 - 207
   const calcolo = new Function('s', 'return Math.max(0, (Number(s.statisticheVenditore.generato) || 0) - (Number(s.ricevutoTotaleVenditore) || 0));');
   assert.equal(calcolo({ statisticheVenditore: { generato: 594 }, ricevutoTotaleVenditore: 207.33 }).toFixed(2), '386.67');
 });
+
+test('Home: i clienti mancati non entrano nei conteggi ne negli ultimi clienti', () => {
+  const { appState } = require('../js/app.js');
+  const stato = appState();
+  stato.sessione = { user: { id: 'u1' } };
+  stato.profilo = { ruolo: 'venditore' };
+  stato.clienti = [
+    { id: 'a', nome: 'Attivo', stato: 'vinto', venditore_id: 'u1', stato_produzione: 'in_lavorazione', creato_il: '2026-12-02' },
+    { id: 'b', nome: 'Perso', stato: 'perso', venditore_id: 'u1', stato_produzione: 'in_lavorazione', creato_il: '2026-12-03' }
+  ];
+  stato.riepilogoPagamentiLavoro = () => ({ attesa: 0, daIncassareClienti: 0, daIncassareTotale: 0 });
+  assert.equal(stato.conteggiLavoro().totale, 1);
+  assert.equal(stato.conteggiLavoro().lavorazione, 1);
+  assert.deepEqual(stato.clientiRecenti().map(c => c.id), ['a']);
+});

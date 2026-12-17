@@ -4150,8 +4150,13 @@ costiPerMotoreRataEconomia(
       return nomeVenditoreCliente(cliente, this.venditoriTeam);
     },
 
+    // Clienti attivi: i mancati stanno a parte (Clienti > Mancati) e non si contano in Home.
+    clientiAttiviDiretti() {
+      return this.clientiDiretti().filter(c => c.stato !== 'perso');
+    },
+
     clientiRecenti() {
-      const clienti = this.clientiDiretti();
+      const clienti = this.clientiAttiviDiretti();
       return ultimiClienti(clienti, this.mostraTuttiClientiHome ? clienti.length : 5);
     },
 
@@ -4384,7 +4389,7 @@ costiPerMotoreRataEconomia(
     },
 
     clientiProduzione(stato) {
-      return this.clientiDiretti().filter(c => c.stato_produzione === stato);
+      return this.clientiAttiviDiretti().filter(c => c.stato_produzione === stato);
     },
 
     statiPipeline() {
@@ -4724,7 +4729,7 @@ costiPerMotoreRataEconomia(
     // Ogni numero coincide con il filtro che si apre in Clienti
     // (Pubblicati = tappa 5, In lavorazione = produzione, Attesa pagamento = vendita senza incassi e sito non online).
     conteggiLavoro() {
-      const diretti = this.clientiDiretti();
+      const diretti = this.clientiAttiviDiretti();
       return {
         totale: diretti.length,
         pubblicati: diretti.filter(c => this.tappaHomeCliente(c) === 5).length,

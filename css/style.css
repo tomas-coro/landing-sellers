@@ -17996,3 +17996,12 @@ html[data-theme="dark"] .pp-quota{border-color:var(--lime-deep)}
 .pp-foot .pp-quota{padding:6px 12px;margin-bottom:6px}
 .pp-foot .pp-quota b{font-size:1.05rem}
 .pp-foot .pp-go{min-height:50px;margin-top:0}
+
+
+.cli-view .cli-mancati-riga{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:14px;padding:0 14px;border:1.5px dashed var(--ink);border-radius:16px;background:none;color:var(--ink);font:inherit;font-size:.85rem;font-weight:800;cursor:pointer}
+.cli-view .cli-mancati-riga b{font-size:.78rem}
+.cli-view .cli-mancati-riga i{margin-left:auto;font-style:normal;font-size:1.3rem}
+.cli-view .cli-torna{display:flex;align-items:center;gap:6px;min-height:44px;margin-bottom:6px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+.cli-view .cli-torna span{font-size:1.4rem;line-height:1}
+.cli-view .cli-torna em{font-style:normal;font-weight:800;opacity:.6}
+.cli-view .cli-it.mancato{opacity:.8}
