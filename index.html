@@ -216,7 +216,6 @@
       modalitaEconomia;
       clienteSelezionatoId;
       agendaVista;
-      agendaDataSelezionata;
       pipelineIndice;
       reteFocusId;
       sincronizzaHistoryNavigazione();
@@ -6762,16 +6761,13 @@
         <h1 style="font-size:21px" x-text="isAdmin ? 'Agenda rete' : 'Agenda'"></h1>
       </div>
 
-      <div
-        class="content crm-content agenda-content"
-        :class="{ 'agenda-mode-month': agendaVista === 'mese' }">
+      <div class="content crm-content agenda-content">
         <div class="ag2-seg" aria-label="Periodo agenda">
-          <button type="button" :class="{ on: agendaVista === 'oggi' }" @click="agendaVista = 'oggi'">Oggi</button>
-          <button type="button" :class="{ on: agendaVista === 'non_completate' }" @click="agendaVista = 'non_completate'">Non completate</button>
-          <button type="button" :class="{ on: agendaVista === 'mese' }" @click="agendaVista = 'mese'">Mese</button>
+          <button type="button" :class="{ on: agendaVista === 'dafare' }" @click="agendaVista = 'dafare'">Da fare</button>
+          <button type="button" :class="{ on: agendaVista === 'programma' }" @click="agendaVista = 'programma'">In programma</button>
         </div>
 
-        <div class="ag2-chips" x-show="agendaVista !== 'mese'">
+        <div class="ag2-chips">
           <template x-for="contatore in contatoriAgenda()" :key="contatore.etichetta">
             <div :class="{ rosso: contatore.rosso }">
               <b x-text="contatore.valore"></b>
@@ -6780,44 +6776,9 @@
           </template>
         </div>
 
-        <div x-show="agendaVista === 'mese'" class="agenda-calendar">
-          <div class="agenda-month-head">
-            <button type="button" @click="cambiaMeseAgenda(-1)" aria-label="Mese precedente">‹</button>
-            <strong x-text="titoloMeseAgenda()"></strong>
-            <button type="button" @click="cambiaMeseAgenda(1)" aria-label="Mese successivo">›</button>
-          </div>
-
-          <div class="agenda-weekdays">
-            <span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span>
-          </div>
-
-          <div class="agenda-days">
-            <template x-for="giorno in giorniCalendarioAgenda()" :key="giorno.iso">
-              <button
-                type="button"
-                :class="{
-                  muted: !giorno.nelMese,
-                  today: giorno.oggi,
-                  selected: agendaDataSelezionata === giorno.iso,
-                  busy: giorno.eventi > 0
-                }"
-                @click="selezionaGiornoAgenda(giorno.iso)">
-                <span x-text="giorno.giorno"></span>
-                <i x-show="giorno.eventi > 0" x-text="giorno.eventi"></i>
-              </button>
-            </template>
-          </div>
-        </div>
-
         <div id="agenda-attivita-giorno" class="agenda-list ag2-list">
-          <template x-for="gruppo in gruppiAgenda()" :key="agendaVista + gruppo.titolo">
-            <section class="ag2-group">
-              <div class="ag2-group-head" :class="{ rosso: gruppo.rosso }">
-                <span x-text="gruppo.titolo"></span>
-                <i x-text="gruppo.eventi.length"></i>
-              </div>
-
-              <template x-for="evento in gruppo.eventi" :key="evento.id">
+          <section class="ag2-group">
+              <template x-for="evento in eventiAgendaVisibili()" :key="evento.id">
                 <div
                   class="ag2-row"
                   role="button"
@@ -6832,7 +6793,7 @@
                       <b x-show="isAdmin && evento.venditoreNome" x-text="evento.venditoreNome"></b>
                       <span x-text="(isAdmin && evento.venditoreNome ? '· ' : '') + sottotitoloEventoAgenda(evento)"></span>
                     </small>
-                    <small class="ag2-ritardo" x-show="ritardoEventoAgenda(evento)" x-text="ritardoEventoAgenda(evento)"></small>
+                    <small class="ag2-data" x-text="dataEventoAgenda(evento)"></small>
                   </div>
 
                   <button
@@ -6854,13 +6815,11 @@
                   <span class="ag2-go" x-show="evento.tipo === 'rinnovo' || evento.tipo === 'quota'">›</span>
                 </div>
               </template>
-            </section>
-          </template>
+          </section>
 
           <div x-show="eventiAgendaVisibili().length === 0" class="ag2-empty">
             <strong x-text="statoVuotoAgenda().titolo"></strong>
             <p x-text="statoVuotoAgenda().testo"></p>
-            <button type="button" class="ag2-btn" x-show="statoVuotoAgenda().azione" @click="agendaVista = 'mese'" x-text="statoVuotoAgenda().azione"></button>
           </div>
         </div>
       </div>
@@ -8710,7 +8669,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=299', {
+      navigator.serviceWorker.register('./service-worker.js?v=300', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

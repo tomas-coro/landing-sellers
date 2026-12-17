@@ -942,9 +942,7 @@ function appState() {
     viewPrecedenteRicerca: 'lista',
 
     // mini CRM
-    agendaVista: 'oggi',
-    agendaMese: new Date().toISOString().slice(0, 7),
-    agendaDataSelezionata: new Date().toISOString().slice(0, 10),
+    agendaVista: 'dafare',
 
     pipelineIndice: 0,
     caricandoStatistiche: true,
@@ -1275,8 +1273,6 @@ function appState() {
         clienteId: this.clienteSelezionatoId || null,
         modalitaEconomia: this.modalitaEconomia || null,
         agendaVista: this.agendaVista || null,
-        agendaData: this.agendaDataSelezionata || null,
-        agendaMese: this.agendaMese || null,
         pipelineIndice: Number(this.pipelineIndice) || 0,
         reteFocusId: this.view === 'rete' ? (this.reteFocusId || null) : null,
         reteSchedaId: this.view === 'rete' ? (this.reteSchedaId || null) : null
@@ -1467,15 +1463,7 @@ function appState() {
       this.view = stato.view || (this.isAdmin ? 'admin' : 'lista');
 
       if (stato.view === 'agenda') {
-        // '7giorni' è una vista rimossa: una sessione salvata prima
-        // del cambio non deve restare senza nessun tab selezionato.
-        this.agendaVista = stato.agendaVista === '7giorni'
-          ? 'non_completate'
-          : (stato.agendaVista || 'oggi');
-        this.agendaDataSelezionata =
-          stato.agendaData || this.dataISOOggi();
-        this.agendaMese =
-          stato.agendaMese || this.dataISOOggi().slice(0, 7);
+        this.agendaVista = stato.agendaVista === 'programma' ? 'programma' : 'dafare';
       }
 
       if (stato.view === 'pipeline') {
@@ -2020,9 +2008,7 @@ function appState() {
 
     async apriAgenda() {
       if (!(await this.confermaUscitaFormCliente())) return;
-      this.agendaVista = 'oggi';
-      this.agendaDataSelezionata = this.dataISOOggi();
-      this.agendaMese = this.dataISOOggi().slice(0, 7);
+      this.agendaVista = 'dafare';
       this.view = 'agenda';
       await this.caricaTrasferimentiDaConfermare();
       await this.caricaQuoteReteDaConfermare();

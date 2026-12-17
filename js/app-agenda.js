@@ -377,19 +377,15 @@
       const oggi = this.dataISOOggi();
       const eventi = this.eventiAgenda();
 
-      if (this.agendaVista === 'oggi') {
-        return eventi.filter(e => e.data === oggi || e.scaduto);
+      // "Da fare" = tutto l'arretrato non gestito piu quello di oggi, senza
+      // finestra temporale: un pagamento mai creato non deve sparire.
+      // "In programma" = da domani in poi. L'ordine e quello di eventiAgenda
+      // (per data, dal piu vecchio al piu lontano).
+      if (this.agendaVista === 'programma') {
+        return eventi.filter(e => e.data > oggi);
       }
 
-      // Nessuna finestra temporale: deve restare visibile tutto l'arretrato
-      // non gestito, anche di mesi passati, finché non viene registrato o
-      // evaso - altrimenti un pagamento mai creato sparisce senza lasciare
-      // traccia (il bug che ha fatto perdere di vista Mr Smoky, Giuly Style...).
-      if (this.agendaVista === 'non_completate') {
-        return eventi.filter(e => e.scaduto);
-      }
-
-      return eventi.filter(e => e.data === this.agendaDataSelezionata);
+      return eventi.filter(e => e.data <= oggi);
     },
 
     giorniFaAgenda(iso) {
@@ -421,137 +417,54 @@
       } else {
         testo = evento.titolo;
       }
-      if (evento.tipo === 'contatto' && evento.ora && !evento.scaduto) {
-        testo += ' · ' + evento.ora;
-      }
       return testo;
-    },
-
-    ritardoEventoAgenda(evento) {
-      return evento.scaduto ? this.etichettaGiorniFaAgenda(evento.data) : '';
     },
 
     contatoriAgenda() {
       const eventi = this.eventiAgendaVisibili();
       const conta = fn => eventi.filter(fn).length;
 
-      if (this.agendaVista === 'oggi') {
+      if (this.agendaVista === 'programma') {
+        const limite = this.aggiungiGiorniISO(this.dataISOOggi(), 7);
         return [
-          { etichetta: 'in ritardo', valore: conta(e => e.scaduto), rosso: conta(e => e.scaduto) > 0 },
-          { etichetta: 'oggi', valore: conta(e => !e.scaduto), rosso: false },
-          { etichetta: 'da registrare', valore: conta(e => e.tipo === 'mancante'), rosso: false }
+          { etichetta: 'entro 7 giorni', valore: conta(e => e.data <= limite), rosso: false },
+          { etichetta: 'più avanti', valore: conta(e => e.data > limite), rosso: false },
+          { etichetta: 'totale', valore: eventi.length, rosso: false }
         ];
       }
 
-      if (this.agendaVista === 'non_completate') {
-        return [
-          { etichetta: 'in ritardo', valore: eventi.length, rosso: eventi.length > 0 },
-          { etichetta: 'contatti', valore: conta(e => e.tipo === 'contatto'), rosso: false },
-          { etichetta: 'pagamenti', valore: conta(e => e.tipo === 'rata' || e.tipo === 'mancante'), rosso: false }
-        ];
-      }
-
-      return [];
+      return [
+        { etichetta: 'scadute', valore: conta(e => e.data < this.dataISOOggi()), rosso: conta(e => e.data < this.dataISOOggi()) > 0 },
+        { etichetta: 'oggi', valore: conta(e => e.data === this.dataISOOggi()), rosso: false },
+        { etichetta: 'totale', valore: eventi.length, rosso: false }
+      ];
     },
 
-    gruppiAgenda() {
-      const eventi = this.eventiAgendaVisibili();
-      let gruppi;
+    dataEventoAgenda(evento) {
+      const oggi = this.dataISOOggi();
+      const [a, m, g] = evento.data.split('-').map(Number);
+      const giorno = new Date(Date.UTC(a, m - 1, g));
+      const breve = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+        .format(giorno).replace('.', '');
+      const ora = evento.tipo === 'contatto' && evento.ora ? ' · ' + evento.ora : '';
 
-      if (this.agendaVista === 'oggi') {
-        gruppi = [
-          { titolo: 'In ritardo', rosso: true, eventi: eventi.filter(e => e.scaduto) },
-          { titolo: 'Oggi', rosso: false, eventi: eventi.filter(e => !e.scaduto) }
-        ];
-      } else if (this.agendaVista === 'non_completate') {
-        gruppi = [
-          { titolo: 'Ultimi 7 giorni', rosso: true, eventi: eventi.filter(e => this.giorniFaAgenda(e.data) <= 7) },
-          { titolo: 'Più vecchi', rosso: true, eventi: eventi.filter(e => this.giorniFaAgenda(e.data) > 7) }
-        ];
-      } else {
-        const [anno, mese, giorno] = this.agendaDataSelezionata.split('-').map(Number);
-        const titolo = new Intl.DateTimeFormat('it-IT', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          timeZone: 'UTC'
-        }).format(new Date(Date.UTC(anno, mese - 1, giorno)));
-        gruppi = [{ titolo: titolo.charAt(0).toUpperCase() + titolo.slice(1), rosso: false, eventi }];
+      if (evento.data < oggi) {
+        const scaduto = evento.tipo === 'rata' || evento.tipo === 'quota' ? 'Scaduta' : 'Scaduto';
+        return `${scaduto} il ${breve} · ${this.etichettaGiorniFaAgenda(evento.data)}`;
       }
+      if (evento.data === oggi) return `Oggi · ${breve}${ora}`;
+      if (evento.data === this.aggiungiGiorniISO(oggi, 1)) return `Domani · ${breve}${ora}`;
 
-      return gruppi.filter(gruppo => gruppo.eventi.length > 0);
+      const settimana = new Intl.DateTimeFormat('it-IT', { weekday: 'short', timeZone: 'UTC' })
+        .format(giorno).replace('.', '');
+      return `${settimana.charAt(0).toUpperCase() + settimana.slice(1)} ${breve}${ora}`;
     },
 
     statoVuotoAgenda() {
-      if (this.agendaVista === 'oggi') {
-        return { titolo: 'Giornata libera', testo: 'Niente da fare oggi e nessun arretrato.', azione: 'Vai al mese' };
+      if (this.agendaVista === 'programma') {
+        return { titolo: 'Niente in programma', testo: 'Nessuna attività da domani in poi.' };
       }
-      if (this.agendaVista === 'non_completate') {
-        return { titolo: 'Nessun arretrato', testo: 'Tutto è in regola.', azione: '' };
-      }
-      return { titolo: 'Giorno libero', testo: 'Nessuna attività in questo giorno.', azione: '' };
-    },
-
-    giorniCalendarioAgenda() {
-      const [anno, mese] = this.agendaMese.split('-').map(Number);
-      const primo = new Date(Date.UTC(anno, mese - 1, 1));
-      const offset = (primo.getUTCDay() + 6) % 7;
-      const start = new Date(Date.UTC(anno, mese - 1, 1 - offset));
-      const oggi = this.dataISOOggi();
-
-      // eventiAgenda() ricalcola anche i mesi non registrati per ogni
-      // cliente: va chiamata una sola volta, non 42 volte (una per giorno).
-      const eventi = this.eventiAgenda();
-      const conteggioPerGiorno = {};
-      eventi.forEach(evento => {
-        conteggioPerGiorno[evento.data] = (conteggioPerGiorno[evento.data] || 0) + 1;
-      });
-
-      return Array.from({ length: 42 }, (_, i) => {
-        const d = new Date(start.getTime() + i * 86400000);
-        const iso = d.toISOString().slice(0, 10);
-        return {
-          iso,
-          giorno: d.getUTCDate(),
-          nelMese: d.getUTCMonth() === mese - 1,
-          oggi: iso === oggi,
-          eventi: conteggioPerGiorno[iso] || 0
-        };
-      });
-    },
-
-    titoloMeseAgenda() {
-      const [anno, mese] = this.agendaMese.split('-').map(Number);
-      return new Intl.DateTimeFormat('it-IT', {
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC'
-      }).format(new Date(Date.UTC(anno, mese - 1, 1)));
-    },
-
-    cambiaMeseAgenda(delta) {
-      const [anno, mese] = this.agendaMese.split('-').map(Number);
-      const d = new Date(Date.UTC(anno, mese - 1 + delta, 1));
-      this.agendaMese = d.toISOString().slice(0, 7);
-      this.agendaDataSelezionata = d.toISOString().slice(0, 10);
-      this.agendaVista = 'mese';
-    },
-
-    selezionaGiornoAgenda(iso) {
-      this.agendaVista = 'mese';
-      this.agendaDataSelezionata = iso;
-      this.agendaMese = iso.slice(0, 7);
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          document
-            .getElementById('agenda-attivita-giorno')
-            ?.scrollIntoView({
-              behavior: 'smooth',
-              block: 'start'
-            });
-        });
-      });
+      return { titolo: 'Tutto fatto', testo: 'Niente da fare oggi e nessun arretrato.' };
     }
   };
 });

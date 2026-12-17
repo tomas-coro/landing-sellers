@@ -17839,7 +17839,7 @@ html[data-theme="dark"] .cli-view .cli-quick button{border-color:var(--lime-deep
 .field input,.field textarea,.search-row input{border-radius:var(--r-btn)}
 .login-card,.card-cliente,.skeleton-card,.price-legacy{border-radius:var(--r-card)}
 /* Agenda - gruppi e priorita */
-.ag2-seg{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;margin-bottom:11px}
+.ag2-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:11px}
 .ag2-seg button{min-height:44px;padding:0 4px;border:2px solid #111;border-radius:var(--r-btn);background:var(--card);color:var(--ink);box-shadow:var(--sh-btn);font:inherit;font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
 .ag2-seg button.on{background:var(--lime)}
 .ag2-seg button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
@@ -17856,13 +17856,15 @@ html[data-theme="dark"] .cli-view .cli-quick button{border-color:var(--lime-deep
 .ag2-group-head.rosso{color:#b3261e}
 .ag2-group-head.rosso i{background:#e5322d}
 .ag2-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tag tag" "txt act";gap:5px 10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);cursor:pointer}
+.ag2-row.rosso{border-color:#cf5a51;background:#fff1ee}
 .ag2-row.brief{border-color:#4aa3e8;background:#eef6fd}
 .ag2-tag{grid-area:tag;justify-self:start;padding:2px 9px;border:1px solid var(--line);border-radius:99px;background:var(--paper);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .ag2-txt{grid-area:txt;min-width:0}
 .ag2-txt strong{display:block;font-size:14.5px}
 .ag2-txt small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
 .ag2-txt small b{color:var(--ink);font-weight:800}
-.ag2-txt .ag2-ritardo{margin-top:2px;color:#b3261e;font-weight:800}
+.ag2-txt .ag2-data{margin-top:2px;color:var(--ink);font-weight:800}
+.ag2-row.rosso .ag2-txt .ag2-data{color:#b3261e}
 .ag2-btn{grid-area:act;min-width:84px;min-height:44px;padding:0 12px;border:2px solid #111;border-radius:var(--r-btn);background:var(--lime);color:var(--on-lime);box-shadow:var(--sh-btn);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .ag2-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 .ag2-go{grid-area:act;padding:0 10px;font-size:22px;font-weight:800}
