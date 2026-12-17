@@ -7,6 +7,7 @@ const {
   mesiTrascorsi,
   costoRinnovo,
   totalePagine,
+  dettaglioScaglioni,
   creaLotto
 } = require('../js/pagine-prodotto.js');
 
@@ -86,10 +87,31 @@ test('creaLotto salva data, pagine, segmenti e importo iniziale', () => {
   assert.deepEqual(creaLotto(20, 10, '2026-06-01'), {
     data: '2026-06-01',
     pagine: 10,
+    esistenti: 20,
     segmenti: [
       { pagine: 5, prezzoMensile: 1 },
       { pagine: 5, prezzoMensile: 0.75 }
     ],
     importoIniziale: 105
   });
+});
+
+test('pagine gia esistenti non registrate restano contate nel totale', () => {
+  const a = creaLotto(20, 30, '2026-12-17');
+  assert.equal(totalePagine([a]), 50);
+  const b = creaLotto(totalePagine([a]), 10, '2026-12-20');
+  assert.equal(totalePagine([a, b]), 60);
+});
+
+test('lotti vecchi senza il campo esistenti: conta solo la somma delle pagine', () => {
+  assert.equal(totalePagine([{ pagine: 20 }, { pagine: 10 }]), 30);
+});
+
+test('dettaglio scaglioni: da quale pagina a quale, prezzo e importo a 12 mesi', () => {
+  assert.deepEqual(dettaglioScaglioni(20, 35), [
+    { da: 21, a: 25, pagine: 5, prezzoMensile: 1, importo: 60 },
+    { da: 26, a: 50, pagine: 25, prezzoMensile: 0.75, importo: 225 },
+    { da: 51, a: 55, pagine: 5, prezzoMensile: 0.5, importo: 30 }
+  ]);
+  assert.deepEqual(dettaglioScaglioni(0, 0), []);
 });

@@ -1097,6 +1097,7 @@ function appState() {
     foglioPagine: {
       aperto: false,
       quantita: 5,
+      esistenti: 0,
       altraData: false,
       data: '',
       fattura: false,

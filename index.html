@@ -5523,6 +5523,17 @@
                 </button>
               </template>
             </div>
+            <div class="pp-esistenti">
+              <span>Il cliente ha già</span>
+              <div>
+                <button type="button" @click="cambiaEsistentiFoglioPagine(-1)" :disabled="esistentiFoglioPagine() <= 0" aria-label="Meno pagine già presenti">−</button>
+                <input type="number" inputmode="numeric" min="0" max="500" x-model.number="foglioPagine.esistenti"
+                  @change="foglioPagine.esistenti = esistentiFoglioPagine()" aria-label="Pagine già presenti">
+                <button type="button" @click="cambiaEsistentiFoglioPagine(1)" aria-label="Più pagine già presenti">+</button>
+              </div>
+              <small>pagine prodotto</small>
+            </div>
+            <p class="pp-lbl">Pagine da aggiungere</p>
             <div class="pp-step">
               <button type="button" @click="cambiaQuantitaFoglioPagine(-1)" :disabled="foglioPagine.quantita <= 1" aria-label="Meno">−</button>
               <input type="number" inputmode="numeric" min="1" max="500" x-model.number="foglioPagine.quantita"
@@ -5530,7 +5541,17 @@
                 aria-label="Numero di pagine">
               <button type="button" @click="cambiaQuantitaFoglioPagine(1)" :disabled="foglioPagine.quantita >= 500" aria-label="Più">+</button>
             </div>
-            <p class="pp-nota" x-text="'Il cliente passa da ' + riepilogoPagineProdottoCliente().totale + ' a ' + (riepilogoPagineProdottoCliente().totale + (Number(foglioPagine.quantita) || 0)) + ' pagine'"></p>
+            <p class="pp-nota" x-text="'Il cliente passa da ' + esistentiFoglioPagine() + ' a ' + (esistentiFoglioPagine() + (Number(foglioPagine.quantita) || 0)) + ' pagine'"></p>
+            <div class="pp-scaglioni">
+              <template x-for="r in dettaglioFoglioPagine()" :key="'sc-' + r.da">
+                <div class="pp-scaglione">
+                  <span x-text="'Pagine ' + (r.da === r.a ? r.da : r.da + ' - ' + r.a)"></span>
+                  <small x-text="r.pagine + ' × ' + formattaEuro(r.prezzoMensile) + ' al mese × 12'"></small>
+                  <b x-text="formattaEuro(r.importo)"></b>
+                </div>
+              </template>
+              <p class="pp-fasce">Ogni pagina costa in base alla sua posizione: dalla 1 alla 25 a 1,00 € al mese, dalla 26 alla 50 a 0,75 €, dalla 51 in poi a 0,50 €. Il prezzo resta bloccato.</p>
+            </div>
             <div class="pp-tot">
               <span>Totale 12 mesi, pagati subito</span>
               <b x-text="formattaEuro(totaleFoglioPagine())"></b>
@@ -8541,7 +8562,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=288', {
+      navigator.serviceWorker.register('./service-worker.js?v=290', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

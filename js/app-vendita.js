@@ -333,6 +333,7 @@
       this.foglioPagine = {
         aperto: true,
         quantita: 5,
+        esistenti: this.riepilogoPagineProdottoCliente().totale,
         altraData: false,
         data: this.dataISOOggi(),
         fattura: false,
@@ -354,12 +355,30 @@
       this.foglioPagine.quantita = quantita;
     },
 
+    cambiaEsistentiFoglioPagine(delta) {
+      this.foglioPagine.esistenti = Math.max(
+        0,
+        Math.min(500, (Number(this.foglioPagine.esistenti) || 0) + delta)
+      );
+    },
+
+    esistentiFoglioPagine() {
+      return Math.max(0, Math.floor(Number(this.foglioPagine.esistenti) || 0));
+    },
+
     totaleFoglioPagine() {
       const segmenti = PagineProdotto.segmentiPagine(
-        this.riepilogoPagineProdottoCliente().totale,
+        this.esistentiFoglioPagine(),
         Number(this.foglioPagine.quantita) || 0
       );
       return PagineProdotto.costoCreazione(segmenti);
+    },
+
+    dettaglioFoglioPagine() {
+      return PagineProdotto.dettaglioScaglioni(
+        this.esistentiFoglioPagine(),
+        Number(this.foglioPagine.quantita) || 0
+      );
     },
 
     // Il venditore resta quello del cliente, chiunque prema il tasto.
@@ -417,7 +436,7 @@
         return;
       }
 
-      const esistenti = this.riepilogoPagineProdottoCliente().totale;
+      const esistenti = this.esistentiFoglioPagine();
       const data = (foglio.altraData && foglio.data) || this.dataISOOggi();
       const fattura = !!foglio.fattura;
       const venditaBaseId = foglio.venditaBaseId;

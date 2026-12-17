@@ -15,7 +15,7 @@ function creaApp({ partecipanti, disponibili = [], esistenti = 20, quantita = 5 
       importoFatturatoAdmin: 0
     },
     modalitaEconomia: 'vendita',
-    foglioPagine: { quantita },
+    foglioPagine: { quantita, esistenti },
     riepilogoPagineProdottoCliente: () => ({ totale: esistenti })
   };
   app.aggiungiVenditoreTerzoEconomia = function (id) {
@@ -109,4 +109,23 @@ test('la quantita resta tra 1 e 500', () => {
   app.foglioPagine.quantita = 500;
   app.cambiaQuantitaFoglioPagine(1);
   assert.equal(app.foglioPagine.quantita, 500);
+});
+
+test('il totale usa le pagine che il cliente ha gia, anche se non registrate', () => {
+  const app = creaApp({ partecipanti: [], esistenti: 0, quantita: 30 });
+  app.foglioPagine.esistenti = 20;
+  assert.equal(app.totaleFoglioPagine(), 285);
+  assert.deepEqual(
+    app.dettaglioFoglioPagine().map(r => [r.da, r.a, r.prezzoMensile, r.importo]),
+    [[21, 25, 1, 60], [26, 50, 0.75, 225]]
+  );
+});
+
+test('le pagine gia presenti non vanno sotto zero ne sopra 500', () => {
+  const app = creaApp({ partecipanti: [], esistenti: 0, quantita: 1 });
+  app.cambiaEsistentiFoglioPagine(-1);
+  assert.equal(app.foglioPagine.esistenti, 0);
+  app.foglioPagine.esistenti = 500;
+  app.cambiaEsistentiFoglioPagine(1);
+  assert.equal(app.foglioPagine.esistenti, 500);
 });

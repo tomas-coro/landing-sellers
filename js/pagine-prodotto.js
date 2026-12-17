@@ -92,8 +92,33 @@
     );
   }
 
+  /* Le pagine che il cliente aveva gia' prima di un lotto (non registrate
+     dall'app) restano contate: il totale e' il piu' alto tra la somma dei
+     lotti e il punto raggiunto da ogni lotto (esistenti + pagine). */
   function totalePagine(lotti) {
-    return (lotti || []).reduce((totale, lotto) => totale + intero(lotto.pagine), 0);
+    const somma = (lotti || []).reduce((totale, lotto) => totale + intero(lotto.pagine), 0);
+    const raggiunto = (lotti || []).reduce(
+      (massimo, lotto) => Math.max(massimo, intero(lotto.esistenti) + intero(lotto.pagine)),
+      0
+    );
+    return Math.max(somma, raggiunto);
+  }
+
+  /* Righe leggibili per le nuove pagine: da quale numero a quale, a che
+     prezzo al mese e quanto fanno per 12 mesi. */
+  function dettaglioScaglioni(esistenti, nuove) {
+    let da = intero(esistenti) + 1;
+    return segmentiPagine(esistenti, nuove).map(s => {
+      const riga = {
+        da,
+        a: da + s.pagine - 1,
+        pagine: s.pagine,
+        prezzoMensile: s.prezzoMensile,
+        importo: arrotonda(s.pagine * s.prezzoMensile * MESI_ANNO)
+      };
+      da += s.pagine;
+      return riga;
+    });
   }
 
   /* Un lotto e' quello che si salva in configurazione_commerciale. */
@@ -102,6 +127,7 @@
     return {
       data,
       pagine: intero(nuove),
+      esistenti: intero(esistenti),
       segmenti,
       importoIniziale: costoCreazione(segmenti)
     };
@@ -115,6 +141,7 @@
     costoRinnovoLotto,
     costoRinnovo,
     totalePagine,
+    dettaglioScaglioni,
     creaLotto
   };
 });
