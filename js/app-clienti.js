@@ -239,7 +239,7 @@
   }
 
   // Filtro a pillola: 'tutti', 'ritardo', una tappa 1..5, 'mancati', oppure
-  // 'lavorazione' e 'pubblicati_mese' (arrivano dai numeri della Home admin).
+  // 'lavorazione', 'da_iniziare' e 'pubblicati_mese' (arrivano dai numeri della Home admin).
   function filtraRighe(righe, filtro, testo = '') {
     const cerca = String(testo).trim().toLowerCase();
     return righe.filter(r => {
@@ -249,6 +249,7 @@
       if (filtro === 'lavorazione' && r.produzione !== 'in_lavorazione') return false;
       if (filtro === 'pubblicati_mese' && !(r.produzione === 'pubblicato' && pubblicatoQuestoMese(r.pubblicatoIl))) return false;
       if (filtro === 'attesa' && !r.inAttesa) return false;
+      if (filtro === 'da_iniziare' && !(r.tappa === 4 && r.produzione !== 'in_lavorazione')) return false;
       if (filtro === 'incassare' && !(r.residuo > 0)) return false;
       if (typeof filtro === 'number' && r.tappa !== filtro) return false;
       return !cerca || r.nome.toLowerCase().includes(cerca) || r.referente.toLowerCase().includes(cerca);
@@ -476,12 +477,13 @@
         lavorazione: { etichetta: 'In lavorazione', n: filtraRighe(righe, 'lavorazione').length },
         pubblicati_mese: { etichetta: 'Pubblicati nel mese', n: filtraRighe(righe, 'pubblicati_mese').length },
         attesa: { etichetta: 'In attesa di pagamento', n: filtraRighe(righe, 'attesa').length },
+        da_iniziare: { etichetta: 'Da iniziare', n: filtraRighe(righe, 'da_iniziare').length },
         incassare: { etichetta: 'Da incassare', n: filtraRighe(righe, 'incassare').length }
       }[this.clientiFiltro];
       if (extra) {
         const pillola = { chiave: this.clientiFiltro, ...extra };
         // Attesa e Da incassare stanno subito dopo "Tutti", cosi' la pillola attiva si vede senza scorrere.
-        if (this.clientiFiltro === 'attesa' || this.clientiFiltro === 'incassare') pillole.splice(1, 0, pillola);
+        if (['attesa', 'incassare', 'da_iniziare'].includes(this.clientiFiltro)) pillole.splice(1, 0, pillola);
         else pillole.push(pillola);
       }
       return pillole;

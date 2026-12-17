@@ -232,3 +232,19 @@ test('Home: i clienti mancati non entrano nei conteggi ne negli ultimi clienti',
   assert.equal(stato.conteggiLavoro().lavorazione, 1);
   assert.deepEqual(stato.clientiRecenti().map(c => c.id), ['a']);
 });
+
+test('Home: Da iniziare = convertiti con il sito non avviato, a prescindere dai pagamenti', () => {
+  const { appState } = require('../js/app.js');
+  const stato = appState();
+  stato.sessione = { user: { id: 'u1' } };
+  stato.profilo = { ruolo: 'venditore' };
+  const base = { venditore_id: 'u1', creato_il: '2026-12-02' };
+  stato.clienti = [
+    { ...base, id: 'a', nome: 'Da fare', stato: 'vinto', stato_produzione: null },
+    { ...base, id: 'b', nome: 'In corso', stato: 'vinto', stato_produzione: 'in_lavorazione' },
+    { ...base, id: 'c', nome: 'Online', stato: 'vinto', stato_produzione: 'pubblicato' },
+    { ...base, id: 'd', nome: 'Brief', stato: 'brief_mandato', stato_produzione: null }
+  ];
+  const n = stato.conteggiLavoro();
+  assert.deepEqual([n.pubblicati, n.lavorazione, n.daIniziare], [1, 1, 1]);
+});

@@ -254,3 +254,13 @@ test('un cliente mancato mostra il motivo e nessuna scadenza', () => {
   assert.equal(riga.data, '');
   assert.equal(riga.ritardo, false);
 });
+
+test('filtro Da iniziare: solo convertiti (tappa 4) con produzione non avviata', () => {
+  const righe = [
+    r('Fermo', { tappa: 4, produzione: '' }),
+    r('Corso', { tappa: 4, produzione: 'in_lavorazione' }),
+    r('Online', { tappa: 5, produzione: 'pubblicato' }),
+    r('Brief', { tappa: 3 })
+  ];
+  assert.deepStrictEqual(filtraRighe(righe, 'da_iniziare').map(x => x.nome), ['Fermo']);
+});

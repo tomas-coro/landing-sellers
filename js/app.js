@@ -4727,14 +4727,15 @@ costiPerMotoreRataEconomia(
 
     // --- Home "Il tuo lavoro": numeri del cruscotto ---
     // Ogni numero coincide con il filtro che si apre in Clienti
-    // (Pubblicati = tappa 5, In lavorazione = produzione, Attesa pagamento = vendita senza incassi e sito non online).
+    // (Pubblicati = tappa 5, In lavorazione = produzione, Da iniziare = convertito con il sito non ancora avviato).
     conteggiLavoro() {
       const diretti = this.clientiAttiviDiretti();
       return {
         totale: diretti.length,
         pubblicati: diretti.filter(c => this.tappaHomeCliente(c) === 5).length,
         lavorazione: this.clientiProduzione('in_lavorazione').length,
-        attesa: this.riepilogoPagamentiLavoro().attesa
+        // Convertiti che il sito non e ancora partito: ne' in lavorazione ne' pubblicato.
+        daIniziare: diretti.filter(c => this.tappaHomeCliente(c) === 4 && c.stato_produzione !== 'in_lavorazione').length
       };
     },
 
