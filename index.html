@@ -8119,8 +8119,8 @@
             <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
             <small x-text="(trasferimentiDaConfermareRaggruppati().length + numeroConsegneInArrivo()) === 1 ? '1 operazione' : (trasferimentiDaConfermareRaggruppati().length + numeroConsegneInArrivo()) + ' operazioni'"></small>
             <div class="quote-split">
-              <span class="quota-colore is-white">FATTURATO</span><b x-text="formattaEuro(riepilogoFatturatoCashDaConfermare().fatturato)"></b>
-              <span class="quota-colore is-black">CASH</span><b x-text="formattaEuro(riepilogoFatturatoCashDaConfermare().cash)"></b>
+              <div class="quote-split-riga"><span class="quota-colore is-white">FATTURATO</span><b x-text="formattaEuro(riepilogoFatturatoCashDaConfermare().fatturato)"></b></div>
+              <div class="quote-split-riga"><span class="quota-colore is-black">CASH</span><b x-text="formattaEuro(riepilogoFatturatoCashDaConfermare().cash)"></b></div>
               <em x-show="riepilogoFatturatoCashDaConfermare().nonDefinito > 0" x-text="'Non definito ' + formattaEuro(riepilogoFatturatoCashDaConfermare().nonDefinito)"></em>
             </div>
           </div>
@@ -8129,8 +8129,8 @@
             <strong x-text="formattaEuro(totaleQuoteDaTrasferire())"></strong>
             <small x-text="(isAdmin ? quoteAdminRaggruppate().length : quoteDaTrasferireRaggruppate().length) === 1 ? '1 operazione' : (isAdmin ? quoteAdminRaggruppate().length : quoteDaTrasferireRaggruppate().length) + ' operazioni'"></small>
             <div class="quote-split">
-              <span class="quota-colore is-white">FATTURATO</span><b x-text="formattaEuro(riepilogoFatturatoCashDaTrasferire().fatturato)"></b>
-              <span class="quota-colore is-black">CASH</span><b x-text="formattaEuro(riepilogoFatturatoCashDaTrasferire().cash)"></b>
+              <div class="quote-split-riga"><span class="quota-colore is-white">FATTURATO</span><b x-text="formattaEuro(riepilogoFatturatoCashDaTrasferire().fatturato)"></b></div>
+              <div class="quote-split-riga"><span class="quota-colore is-black">CASH</span><b x-text="formattaEuro(riepilogoFatturatoCashDaTrasferire().cash)"></b></div>
               <em x-show="riepilogoFatturatoCashDaTrasferire().nonDefinito > 0" x-text="'Non definito ' + formattaEuro(riepilogoFatturatoCashDaTrasferire().nonDefinito)"></em>
             </div>
           </div>
@@ -8495,7 +8495,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=284', {
+      navigator.serviceWorker.register('./service-worker.js?v=285', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
