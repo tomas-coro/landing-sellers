@@ -17906,3 +17906,6 @@ html[data-theme="dark"] .pp-go{border-color:var(--lime-deep);box-shadow:3px 3px 
 html[data-theme="dark"] .scheda-pagine-cta{color:#111;border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
 html .pp-go,html[data-theme] .pp-go,html .pp-fattura button[aria-pressed="true"],html[data-theme] .pp-fattura button[aria-pressed="true"],html .scheda-pagine-cta,html[data-theme] .scheda-pagine-cta{color:#111}
 html .pp-step input,html[data-theme] .pp-step input{background:transparent;border:0;box-shadow:none}
+.pp-data{width:100%;max-width:100%;overflow:hidden}
+html .pp-data input,html[data-theme] .pp-data input{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+.pp-data input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
