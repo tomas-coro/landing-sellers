@@ -6253,7 +6253,7 @@
                 </template>
                 <p class="pdf-nota">Al rinnovo ogni pagina paga i mesi trascorsi dalla sua creazione, al prezzo bloccato alla creazione.</p>
               </div>
-              <button type="button" class="btn btn-ghost" x-show="venditeClienteElenco.length"
+              <button type="button" class="btn scheda-pagine-cta" x-show="venditeClienteElenco.length"
                 @click="chiudiFoglioScheda(); apriFoglioPagineProdotto()">
                 Aggiungi pagine prodotto
               </button>
@@ -8541,7 +8541,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=286', {
+      navigator.serviceWorker.register('./service-worker.js?v=287', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

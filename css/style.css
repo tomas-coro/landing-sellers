@@ -17900,3 +17900,9 @@ html[data-theme="dark"] .pp-fattura button[aria-pressed="true"]{border-color:var
 html[data-theme="dark"] .pp-go{border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
 .pp-foglio{z-index:1503}
 @media (prefers-reduced-motion:reduce){.pp-step button,.pp-go{transition:none}}
+
+.scheda-contratto-blocco .scheda-pagine-cta,.scheda-pagine-cta{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:12px 0;border:2px solid #111;border-radius:14px;background:var(--lime);color:#111;font:inherit;font-size:15px;font-weight:800;box-shadow:3px 3px 0 #111;cursor:pointer}
+.scheda-pagine-cta:active{transform:translate(2px,2px);box-shadow:none}
+html[data-theme="dark"] .scheda-pagine-cta{color:#111;border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+html .pp-go,html[data-theme] .pp-go,html .pp-fattura button[aria-pressed="true"],html[data-theme] .pp-fattura button[aria-pressed="true"],html .scheda-pagine-cta,html[data-theme] .scheda-pagine-cta{color:#111}
+html .pp-step input,html[data-theme] .pp-step input{background:transparent;border:0;box-shadow:none}
