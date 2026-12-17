@@ -448,6 +448,13 @@ function dividiQuoteRicevute(righeQuotePagamenti = []) {
 }
 
 // Percentuali intere che sommano sempre 100 (l'ultima voce assorbe l'arrotondamento).
+// Quanto del generato e gia venduto, in % intera tra 0 e 100 (generato 0 = niente da mostrare).
+function percentualeVendutoGenerato(venduto = 0, generato = 0) {
+  const g = Number(generato) || 0;
+  if (g <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((Number(venduto) || 0) / g * 100)));
+}
+
 function percentualiIncassoVenditore(ricevuto = 0, daRicevereTeam = 0, daPagareClienti = 0) {
   const parti = [ricevuto, daRicevereTeam, daPagareClienti].map(v => Math.max(0, Number(v) || 0));
   const totale = parti.reduce((somma, v) => somma + v, 0);
@@ -4747,6 +4754,19 @@ costiPerMotoreRataEconomia(
       return Math.max(0, (Number(this.statisticheVenditore.generato) || 0) - (Number(this.ricevutoTotaleVenditore) || 0));
     },
 
+    vendutoBarraHome() {
+      return this.vendutoReteHome?.haTeam ? this.vendutoReteHome.diretto : this.statisticheVenditore.venduto;
+    },
+
+    vedeBarraVendutoGenerato() {
+      return !this.vedeTotaleLanding() && !this.vedeGeneratoSiti() && this.profilo?.ruolo !== 'developer' &&
+        Number(this.valoreContrattiVenditore) > 0;
+    },
+
+    percentualeVendutoGeneratoHome() {
+      return percentualeVendutoGenerato(this.vendutoBarraHome(), this.valoreContrattiVenditore);
+    },
+
     percentualiIncassoVenditore() {
       return percentualiIncassoVenditore(
         this.ricevutoTotaleVenditore,
@@ -5243,6 +5263,7 @@ if (typeof module !== 'undefined') {
     serieMensileValore,
     sommaQuoteIncassate,
     dividiQuoteRicevute,
+    percentualeVendutoGenerato,
     percentualiIncassoVenditore,
     sommaValoreContratti,
     confrontoPeriodoTrend,

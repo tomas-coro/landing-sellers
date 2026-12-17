@@ -248,3 +248,11 @@ test('Home: Da iniziare = convertiti con il sito non avviato, a prescindere dai 
   const n = stato.conteggiLavoro();
   assert.deepEqual([n.pubblicati, n.lavorazione, n.daIniziare], [1, 1, 1]);
 });
+
+test('barra Venduto/Generato: percentuale tra 0 e 100, generato zero = 0', () => {
+  const { percentualeVendutoGenerato } = require('../js/app.js');
+  assert.equal(percentualeVendutoGenerato(2150, 2905), 74);
+  assert.equal(percentualeVendutoGenerato(3000, 2905), 100);
+  assert.equal(percentualeVendutoGenerato(100, 0), 0);
+  assert.equal(percentualeVendutoGenerato(undefined, 500), 0);
+});

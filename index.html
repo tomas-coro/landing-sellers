@@ -667,6 +667,12 @@
               <p class="hl-nota"><b>Da iniziare</b> = cliente convertito il cui sito non è ancora stato avviato.</p>
             </div>
 
+            <div class="hl-vg" x-show="vedeBarraVendutoGenerato() && !caricandoStatistiche" x-cloak>
+              <div class="hl-vg-top"><span>Venduto <small x-text="formattaEuro(vendutoBarraHome())"></small></span><span>Generato <b x-text="formattaEuro(valoreContrattiVenditore)"></b></span></div>
+              <div class="hl-vg-bar" aria-hidden="true"><span :style="{ width: percentualeVendutoGeneratoHome() + '%' }"></span><u></u></div>
+              <p x-text="percentualeVendutoGeneratoHome() + '% del generato è già venduto'"></p>
+            </div>
+
             <div class="hl-trend">
               <span class="hl-k">ANDAMENTO</span>
               <div class="hl-seg" role="group" aria-label="Cosa vedere">
@@ -733,19 +739,24 @@
             </div>
           </section>
 
-          <section class="home-quotes-hero" x-show="numeroAzioniQuote() > 0">
-            <div class="home-quotes-hero-main">
-              <div>
-                <span>QUOTE</span>
-                <strong x-text="numeroAzioniQuote() === 1 ? 'Hai 1 azione da fare' : 'Hai ' + numeroAzioniQuote() + ' azioni da fare'"></strong>
-                <small x-text="descrizioneAzioniQuote()"></small>
-              </div>
-              <b x-text="formattaEuro(totaleQuoteAperte())"></b>
-            </div>
-            <div class="home-quotes-hero-action">
-              <small>Totale quote aperte</small>
-              <button type="button" @click="apriQuote()">Gestisci quote <span aria-hidden="true">›</span></button>
-            </div>
+          <section class="qb" x-show="numeroAzioniQuote() > 0" aria-label="Quote da ricevere e dare">
+            <h2>Quote da ricevere e dare</h2>
+            <button type="button" class="qb-riga" @click="apriQuote()"
+              x-data="{ n: 0 }" x-effect="n = trasferimentiDaConfermareRaggruppati().length + numeroConsegneInArrivo()">
+              <i class="qb-ric" aria-hidden="true"></i>
+              <b>Da ricevere</b>
+              <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
+              <span aria-hidden="true">›</span>
+              <small x-text="n === 0 ? 'Niente da confermare' : (n === 1 ? '1 quota da confermare · te l\'hanno inviata' : n + ' quote da confermare · te le hanno inviate')"></small>
+            </button>
+            <button type="button" class="qb-riga" @click="apriQuote()"
+              x-data="{ n: 0 }" x-effect="n = quoteDaTrasferireRaggruppate().length">
+              <i class="qb-dar" aria-hidden="true"></i>
+              <b>Da dare</b>
+              <strong x-text="formattaEuro(totaleQuoteDaTrasferire())"></strong>
+              <span aria-hidden="true">›</span>
+              <small x-text="n === 0 ? 'Niente da trasferire' : (n === 1 ? '1 quota da trasferire · tocca a te' : n + ' quote da trasferire · tocca a te')"></small>
+            </button>
           </section>
 
           <section class="home-attention home-today-v3">
@@ -8677,7 +8688,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=302', {
+      navigator.serviceWorker.register('./service-worker.js?v=303', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
