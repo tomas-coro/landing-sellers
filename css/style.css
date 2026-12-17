@@ -17668,6 +17668,23 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 .hl-track{height:10px;border-radius:99px;background:#272a24;margin-top:14px;overflow:hidden}
 .hl-track i{display:block;height:100%;background:var(--lime);border-radius:99px;transition:width .35s var(--ease)}
 .hl-track-cap{display:flex;justify-content:space-between;font-size:12px;color:#9a9c92;font-weight:600;margin-top:7px}
+.hl-track-3{display:flex;gap:3px;background:transparent}
+.hl-track-3 i{height:100%;border-radius:99px;transition:width .35s var(--ease)}
+.hl-seg-ric,.hl-track-3 .hl-seg-ric{background:var(--lime)}
+.hl-seg-team,.hl-track-3 .hl-seg-team{background:#c9a21a}
+.hl-seg-cli,.hl-track-3 .hl-seg-cli{background:#4a4d45}
+.hl-cap-3{justify-content:flex-start;gap:16px;flex-wrap:wrap}
+.hl-cap-3 span{display:inline-flex;align-items:center;gap:6px}
+.hl-cap-3 i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.hl-apri-dett{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;min-height:44px;border:0;background:transparent;color:#9a9c92;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.hl-apri-dett svg{width:18px;height:18px;transition:transform .2s var(--ease)}
+.hl-apri-dett svg.su{transform:rotate(180deg)}
+.hl-righe{display:grid;gap:8px;margin-top:4px}
+.hl-riga{display:grid;grid-template-columns:12px 1fr auto;column-gap:10px;row-gap:2px;align-items:center;text-align:left;border:0;border-radius:16px;background:#272a24;padding:12px 14px;color:inherit;font:inherit;cursor:pointer;min-height:56px}
+.hl-riga>i{width:12px;height:12px;border-radius:50%}
+.hl-riga b{font-size:14px;font-weight:700;color:#fff}
+.hl-riga strong{font-size:17px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.hl-riga small{grid-column:2 / -1;font-size:12px;font-weight:600;color:#9a9c92;text-wrap:pretty}
 .hl-clienti{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px;color:var(--ink)}
 .hl-tot{width:100%;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0 0 12px;cursor:pointer;text-align:left;min-height:44px;color:inherit;font:inherit}
 .hl-tot strong{font-size:38px;font-weight:800;letter-spacing:-.02em}

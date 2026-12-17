@@ -180,3 +180,29 @@ test('somma dei contratti di tutta Landing conta solo le vendite attive', () => 
 
   assert.equal(sommaValoreContratti(vendite, {}), 8000);
 });
+
+test('dividiQuoteRicevute separa le quote ricevute da quelle ancora dal team (caso Nicola)', () => {
+  const { dividiQuoteRicevute } = require('../js/app.js');
+  const righe = [
+    { quota_effettiva: 50, ricevuta_il: '2026-08-15' },
+    { quota_effettiva: 30, ricevuta_il: '2026-08-28' },
+    { quota_effettiva: 30, ricevuta_il: '2026-08-28' },
+    { quota_effettiva: 30, ricevuta_il: '2026-10-08' },
+    { quota_effettiva: 37.33, ricevuta_il: '2026-11-06' },
+    { quota_effettiva: 37.33, ricevuta_il: null },
+    { quota_effettiva: 30, ricevuta_il: '2026-11-27' },
+    { quota_effettiva: 122.35, ricevuta_il: null },
+    { quota_effettiva: 124, ricevuta_il: null }
+  ];
+  const r = dividiQuoteRicevute(righe);
+  assert.equal(r.ricevuto.toFixed(2), '207.33');
+  assert.equal(r.daRicevereTeam.toFixed(2), '283.68');
+});
+
+test('percentualiIncassoVenditore somma sempre 100 e regge lo zero', () => {
+  const { percentualiIncassoVenditore } = require('../js/app.js');
+  const p = percentualiIncassoVenditore(207.33, 283.68, 102.99);
+  assert.equal(p.ricevuto + p.team + p.clienti, 100);
+  assert.deepEqual(percentualiIncassoVenditore(0, 0, 0), { ricevuto: 0, team: 0, clienti: 0 });
+  assert.deepEqual(percentualiIncassoVenditore(100, 0, 0), { ricevuto: 100, team: 0, clienti: 0 });
+});

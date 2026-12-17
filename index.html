@@ -613,10 +613,39 @@
                   <span>Ancora da ricevere</span>
                 </button>
               </div>
-              <div class="hl-track" aria-hidden="true"><i :style="{ width: percentualeIncassataVenditore() + '%' }"></i></div>
-              <div class="hl-track-cap">
-                <span x-text="'Incassato ' + percentualeIncassataVenditore() + '%'"></span>
-                <span x-text="'Da ricevere ' + (statisticheVenditore.generato > 0 ? 100 - percentualeIncassataVenditore() : 0) + '%'"></span>
+              <div class="hl-track hl-track-3" aria-hidden="true">
+                <i class="hl-seg-ric" :style="{ width: percentualiIncassoVenditore().ricevuto + '%' }"></i>
+                <i class="hl-seg-team" :style="{ width: percentualiIncassoVenditore().team + '%' }"></i>
+                <i class="hl-seg-cli" :style="{ width: percentualiIncassoVenditore().clienti + '%' }"></i>
+              </div>
+              <div class="hl-track-cap hl-cap-3">
+                <span><i class="hl-seg-ric" aria-hidden="true"></i>Ricevuto</span>
+                <span><i class="hl-seg-team" aria-hidden="true"></i>Maturato</span>
+                <span><i class="hl-seg-cli" aria-hidden="true"></i>In attesa</span>
+              </div>
+              <button type="button" class="hl-apri-dett" :aria-expanded="incassiHomeAperti" @click="incassiHomeAperti = !incassiHomeAperti">
+                <span x-text="incassiHomeAperti ? 'Nascondi i dettagli' : 'Vedi i dettagli'"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :class="{ su: incassiHomeAperti }"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="hl-righe" x-show="incassiHomeAperti" x-cloak x-transition.opacity.duration.160ms>
+                <button type="button" class="hl-riga" @click="apriIncassato()">
+                  <i class="hl-seg-ric" aria-hidden="true"></i>
+                  <b>Ricevuto</b>
+                  <strong x-show="!caricandoStatistiche" x-text="formattaEuro(ricevutoTotaleVenditore)"></strong>
+                  <small x-text="percentualiIncassoVenditore().ricevuto + '% · Già in tasca tua'"></small>
+                </button>
+                <button type="button" class="hl-riga" @click="apriIncassato()">
+                  <i class="hl-seg-team" aria-hidden="true"></i>
+                  <b>Maturato</b>
+                  <strong x-show="!caricandoStatistiche" x-text="formattaEuro(daRicevereTeamVenditore)"></strong>
+                  <small x-text="percentualiIncassoVenditore().team + '% · Pagato dal cliente, non ancora a te'"></small>
+                </button>
+                <button type="button" class="hl-riga" @click="apriIncassato()">
+                  <i class="hl-seg-cli" aria-hidden="true"></i>
+                  <b>In attesa</b>
+                  <strong x-show="!caricandoStatistiche" x-text="formattaEuro(daRicevereVenditore())"></strong>
+                  <small x-text="percentualiIncassoVenditore().clienti + '% · Rate non ancora pagate dai clienti'"></small>
+                </button>
               </div>
             </div>
 
@@ -7098,15 +7127,19 @@
             <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
           </div>
           <div class="vd-row">
-            <span>Già incassato, in totale</span>
-            <b x-text="formattaEuro(incassatoTotaleVenditore)"></b>
+            <span>Ricevuto in tasca</span>
+            <b x-text="formattaEuro(ricevutoTotaleVenditore)"></b>
+          </div>
+          <div class="vd-row">
+            <span>Maturato, da ricevere dal team</span>
+            <b x-text="formattaEuro(daRicevereTeamVenditore)"></b>
           </div>
           <div class="vd-row">
             <span>Incassato quest'anno</span>
             <b x-text="formattaEuro(statisticheVenditore.incassato)"></b>
           </div>
           <div class="vd-row vd-sum">
-            <span>Ancora da ricevere</span>
+            <span>In attesa dei clienti</span>
             <b x-text="formattaEuro(daRicevereVenditore())"></b>
           </div>
         </section>
@@ -8679,7 +8712,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=295', {
+      navigator.serviceWorker.register('./service-worker.js?v=297', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

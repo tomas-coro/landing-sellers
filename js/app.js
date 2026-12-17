@@ -434,6 +434,29 @@ function sommaQuoteIncassate(righeQuotePagamenti = []) {
   return righeQuotePagamenti.reduce((somma, r) => somma + (Number(r?.quota_effettiva) || 0), 0);
 }
 
+// Quote gia' incassate dai clienti, divise in "ricevute" (il venditore le ha in
+// tasca: ricevuta_il compilata) e "da ricevere dal team" (il cliente ha pagato
+// ma la quota non e' ancora arrivata a lui).
+function dividiQuoteRicevute(righeQuotePagamenti = []) {
+  const totale = { ricevuto: 0, daRicevereTeam: 0 };
+  righeQuotePagamenti.forEach(r => {
+    const quota = Number(r?.quota_effettiva) || 0;
+    if (r?.ricevuta_il) totale.ricevuto += quota;
+    else totale.daRicevereTeam += quota;
+  });
+  return totale;
+}
+
+// Percentuali intere che sommano sempre 100 (l'ultima voce assorbe l'arrotondamento).
+function percentualiIncassoVenditore(ricevuto = 0, daRicevereTeam = 0, daPagareClienti = 0) {
+  const parti = [ricevuto, daRicevereTeam, daPagareClienti].map(v => Math.max(0, Number(v) || 0));
+  const totale = parti.reduce((somma, v) => somma + v, 0);
+  if (totale <= 0) return { ricevuto: 0, team: 0, clienti: 0 };
+  const ricevutoPct = Math.round(parti[0] / totale * 100);
+  const teamPct = Math.min(100 - ricevutoPct, Math.round(parti[1] / totale * 100));
+  return { ricevuto: ricevutoPct, team: teamPct, clienti: 100 - ricevutoPct - teamPct };
+}
+
 function sommaValoreContratti(vendite = [], clientiPerId = {}) {
   const conteggi = contaVenditeAttivePerCliente(vendite);
   return vendite
@@ -941,6 +964,9 @@ function appState() {
     trendSerieGuadagnoVenditore: [],
     trendSerieIncassatoVenditore: [],
     incassatoTotaleVenditore: 0,
+    incassiHomeAperti: false,
+    ricevutoTotaleVenditore: 0,
+    daRicevereTeamVenditore: 0,
     valoreContrattiVenditore: 0,
     valoreContrattiLanding: 0,
     dettaglioLavoroAperto: false,
@@ -4249,6 +4275,8 @@ costiPerMotoreRataEconomia(
       this.trendSerieGuadagnoVenditore = [];
       this.trendSerieIncassatoVenditore = [];
       this.incassatoTotaleVenditore = 0;
+      this.ricevutoTotaleVenditore = 0;
+      this.daRicevereTeamVenditore = 0;
       this.valoreContrattiVenditore = 0;
       this.valoreContrattiLanding = 0;
       // In parallelo: non allunga il caricamento dei numeri personali.
@@ -4293,7 +4321,7 @@ costiPerMotoreRataEconomia(
             // proporzionale - unica fonte affidabile per "quanto ho gia' ricevuto".
             window.supabaseClient
               .from('pagamento_partecipanti')
-              .select('quota_effettiva,pagamenti!inner(vendita_id,stato,data_pagamento)')
+              .select('quota_effettiva,ricevuta_il,pagamenti!inner(vendita_id,stato,data_pagamento)')
               .eq('profilo_id', this.sessione.user.id)
               .eq('pagamenti.stato', 'incassato')
               .in('pagamenti.vendita_id', ids)
@@ -4319,6 +4347,9 @@ costiPerMotoreRataEconomia(
           );
 
           this.incassatoTotaleVenditore = sommaQuoteIncassate(quotePagamenti.data || []);
+          const ricevute = dividiQuoteRicevute(quotePagamenti.data || []);
+          this.ricevutoTotaleVenditore = ricevute.ricevuto;
+          this.daRicevereTeamVenditore = ricevute.daRicevereTeam;
           this.valoreContrattiVenditore = sommaValoreContratti(vendite.data || [], clientiPerId);
           this.trendSerieGuadagnoVenditore = serieMensileDaRighe(
             (vendite.data || [])
@@ -4718,6 +4749,14 @@ costiPerMotoreRataEconomia(
 
     daRicevereVenditore() {
       return Math.max(0, (Number(this.statisticheVenditore.generato) || 0) - this.incassatoTotaleVenditore);
+    },
+
+    percentualiIncassoVenditore() {
+      return percentualiIncassoVenditore(
+        this.ricevutoTotaleVenditore,
+        this.daRicevereTeamVenditore,
+        this.daRicevereVenditore()
+      );
     },
 
     percentualeIncassataVenditore() {
@@ -5207,6 +5246,8 @@ if (typeof module !== 'undefined') {
     serieMensileDaRighe,
     serieMensileValore,
     sommaQuoteIncassate,
+    dividiQuoteRicevute,
+    percentualiIncassoVenditore,
     sommaValoreContratti,
     confrontoPeriodoTrend,
     valoreContrattoVendita,
