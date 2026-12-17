@@ -2701,7 +2701,8 @@ costiPerMotoreRataEconomia(
         this.dettaglioVenditaAperto ||
         this.menuAzioneAperto ||
         this.clienteAzioniRapideId ||
-        this.confermaEliminazione
+        this.confermaEliminazione ||
+        this.foglioPagine?.aperto
       ) return;
 
       // Registra vendita dal passo 2 in poi: lo swipe orizzontale cambia passo

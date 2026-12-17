@@ -340,11 +340,13 @@
         venditaBaseId: vendite[0].id,
         salvando: false
       };
+      this.bloccaScrollApp(true);
     },
 
     chiudiFoglioPagineProdotto() {
       if (this.foglioPagine?.salvando) return;
       this.foglioPagine = { ...this.foglioPagine, aperto: false };
+      this.bloccaScrollApp(false);
     },
 
     cambiaQuantitaFoglioPagine(delta) {
@@ -451,6 +453,8 @@
             'Il venditore del cliente non è tra i partecipanti disponibili.',
             'Pagine non aggiunte'
           );
+          this.foglioPagine = { ...this.foglioPagine, aperto: false };
+          this.bloccaScrollApp(false);
           await this.apriScheda(cliente.id);
           return;
         }
@@ -467,6 +471,7 @@
         this.aggiornaSnapshotEconomia();
 
         this.foglioPagine = { ...this.foglioPagine, aperto: false };
+        this.bloccaScrollApp(false);
         await this.salvaVenditaEconomica();
       } finally {
         this.foglioPagine = { ...this.foglioPagine, salvando: false };

@@ -129,3 +129,24 @@ test('le pagine gia presenti non vanno sotto zero ne sopra 500', () => {
   app.cambiaEsistentiFoglioPagine(1);
   assert.equal(app.foglioPagine.esistenti, 500);
 });
+
+test('con il foglio aperto lo scroll dell app e bloccato, alla chiusura si sblocca', () => {
+  const chiamate = [];
+  const app = creaApp({ partecipanti: [], esistenti: 0, quantita: 5 });
+  app.venditeClienteElenco = [{ id: 'v1' }];
+  app.dataISOOggi = () => '2026-12-17';
+  app.riepilogoPagineProdottoCliente = () => ({ totale: 0 });
+  app.bloccaScrollApp = valore => chiamate.push(valore);
+
+  app.apriFoglioPagineProdotto();
+  assert.equal(app.foglioPagine.aperto, true);
+  app.chiudiFoglioPagineProdotto();
+  assert.equal(app.foglioPagine.aperto, false);
+  assert.deepEqual(chiamate, [true, false]);
+});
+
+test('con il foglio aperto lo swipe di navigazione e disattivato', () => {
+  const fs = require('node:fs');
+  const app = fs.readFileSync('js/app.js', 'utf8');
+  assert.match(app, /this\.confermaEliminazione \|\|\s+this\.foglioPagine\?\.aperto\s+\) return;/);
+});
