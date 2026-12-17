@@ -591,18 +591,13 @@
 
             <div class="hl-hero">
               <button type="button" class="hl-hero-top" @click="dettaglioLavoroAperto = true" aria-haspopup="dialog">
-                <span class="hl-k" x-text="vedeTotaleLanding() ? 'GENERATO LANDING' : (vedeGeneratoSiti() ? 'GENERATO DAI TUOI SITI' : 'IL TUO GUADAGNO')"></span>
+                <span class="hl-k" x-text="vedeTotaleLanding() ? 'GENERATO LANDING' : (vedeGeneratoSiti() ? 'GENERATO DAI TUOI SITI' : 'GENERATO DA TE')"></span>
                 <span class="hl-vedi">Dettaglio ›</span>
-                <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(vedeTotaleLanding() ? valoreContrattiLanding : (vedeGeneratoSiti() ? valoreContrattiVenditore : statisticheVenditore.generato))"></span>
+                <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(vedeTotaleLanding() ? valoreContrattiLanding : (vedeGeneratoSiti() ? valoreContrattiVenditore : (vendutoReteHome?.haTeam ? vendutoReteHome.diretto : statisticheVenditore.venduto)))"></span>
                 <span class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></span>
-                <span class="hl-sub" x-show="!vedeTotaleLanding() && !vedeGeneratoSiti()">Quota maturata</span>
-                <span class="hl-sub" x-show="vedeGeneratoSiti()">Valore dei siti che hai realizzato</span>
-                <span class="hl-sub" x-show="vedeTotaleLanding()">Valore dei contratti venduti, tutta Landing</span>
-                <span class="hl-quota" x-show="(vedeTotaleLanding() || vedeGeneratoSiti()) && !caricandoStatistiche">
-                  La tua quota maturata <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
-                </span>
-                <span class="hl-quota" x-show="!vedeTotaleLanding() && !vedeGeneratoSiti() && !caricandoStatistiche">
-                  Generato da te <b x-text="formattaEuro(vendutoReteHome?.haTeam ? vendutoReteHome.diretto : statisticheVenditore.venduto)"></b>
+                <span class="hl-sub" x-text="vedeTotaleLanding() ? 'Valore dei contratti venduti, tutta Landing' : (vedeGeneratoSiti() ? 'Valore dei siti che hai realizzato' : 'Valore dei contratti venduti')"></span>
+                <span class="hl-quota" x-show="!caricandoStatistiche">
+                  Quota maturata <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
                 </span>
                 <span class="hl-quota hl-quota-rete" x-show="!vedeTotaleLanding() && !vedeGeneratoSiti() && vendutoReteHome?.haTeam && !caricandoStatistiche">
                   Generato dalla tua rete <b x-text="formattaEuro(vendutoReteHome.rete)"></b>
@@ -8500,7 +8495,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=283', {
+      navigator.serviceWorker.register('./service-worker.js?v=284', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
