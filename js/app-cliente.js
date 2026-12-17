@@ -1112,6 +1112,7 @@
           pagine: lotto.pagine,
           venditaId: lotto.venditaId,
           aggiunta: lotto.aggiunta,
+          scontoRinnovi: lotto.scontoRinnovi || null,
           prezzi: (lotto.segmenti || [])
             .map(s => `${s.pagine} a ${this.formattaNumeroEuro(s.prezzoMensile)}`)
             .join(' + '),

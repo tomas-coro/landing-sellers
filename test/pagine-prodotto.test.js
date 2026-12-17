@@ -8,7 +8,9 @@ const {
   costoRinnovo,
   totalePagine,
   dettaglioScaglioni,
-  creaLotto
+  creaLotto,
+  scontoPagine,
+  prezzoPagineScontato
 } = require('../js/pagine-prodotto.js');
 
 test('30 pagine nuove: 25 a 1 euro e 5 a 0,75, 345 euro per 12 mesi', () => {
@@ -114,4 +116,73 @@ test('dettaglio scaglioni: da quale pagina a quale, prezzo e importo a 12 mesi',
     { da: 51, a: 55, pagine: 5, prezzoMensile: 0.5, importo: 30 }
   ]);
   assert.deepEqual(dettaglioScaglioni(0, 0), []);
+});
+
+test('sconto percentuale: 10% su 60 euro e 6 euro', () => {
+  assert.equal(scontoPagine(60, { tipo: 'percentuale', valore: 10 }), 6);
+  assert.equal(prezzoPagineScontato(60, { tipo: 'percentuale', valore: 10 }), 54);
+});
+
+test('sconto in euro: tolto dal listino, mai oltre il listino', () => {
+  assert.equal(scontoPagine(60, { tipo: 'fisso', valore: 15 }), 15);
+  assert.equal(scontoPagine(60, { tipo: 'fisso', valore: 500 }), 60);
+});
+
+test('prezzo finale 45 su 60: sconto 15, il cliente paga 45', () => {
+  assert.equal(scontoPagine(60, { tipo: 'prezzo_fisso', valore: 45 }), 15);
+  assert.equal(prezzoPagineScontato(60, { tipo: 'prezzo_fisso', valore: 45 }), 45);
+});
+
+test('prezzo finale sopra il listino o vuoto: nessuno sconto, mai un aumento', () => {
+  assert.equal(prezzoPagineScontato(60, { tipo: 'prezzo_fisso', valore: 80 }), 60);
+  assert.equal(prezzoPagineScontato(60, { tipo: 'prezzo_fisso', valore: 0 }), 60);
+  assert.equal(prezzoPagineScontato(60, { tipo: 'prezzo_fisso', valore: '' }), 60);
+});
+
+test('sconto assente, tipo ignoto o percentuale oltre 100: listino invariato', () => {
+  assert.equal(prezzoPagineScontato(60, null), 60);
+  assert.equal(prezzoPagineScontato(60, { tipo: '', valore: 10 }), 60);
+  assert.equal(prezzoPagineScontato(60, { tipo: 'percentuale', valore: 150 }), 60);
+  assert.equal(prezzoPagineScontato(60, { tipo: 'percentuale', valore: -5 }), 60);
+});
+
+test('lotto senza sconto: stessa forma di prima, nessun campo in piu', () => {
+  assert.equal('scontoRinnovi' in creaLotto(0, 10, '2026-12-01'), false);
+  assert.equal('scontoRinnovi' in creaLotto(0, 10, '2026-12-01', { tipo: 'percentuale', valore: 10, rinnovi: false }), false);
+});
+
+test('lotto con sconto solo su questo acquisto: importo iniziale a listino, rinnovo a listino', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', { tipo: 'percentuale', valore: 10, rinnovi: false });
+  assert.equal(lotto.importoIniziale, 120);
+  assert.equal(costoRinnovo([lotto], '2027-03-01'), 30);
+});
+
+test('sconto anche sui rinnovi: 10% fino al 12/03/2027, rinnovo di 30 euro scende a 27', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', {
+    tipo: 'percentuale', valore: 10, rinnovi: true, fino_al: '2027-03-12'
+  });
+  assert.deepEqual(lotto.scontoRinnovi, { percentuale: 10, fino_al: '2027-03-12' });
+  assert.equal(costoRinnovo([lotto], '2027-03-01'), 27);
+});
+
+test('sconto sui rinnovi dopo la scadenza del contratto base: torna a listino', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', {
+    tipo: 'percentuale', valore: 10, rinnovi: true, fino_al: '2027-03-12'
+  });
+  assert.equal(costoRinnovo([lotto], '2027-03-12'), 27);
+  assert.equal(costoRinnovo([lotto], '2027-03-13'), 30);
+});
+
+test('prezzo finale sui rinnovi diventa percentuale: 90 su 120 e 25%, rinnovo proporzionale', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', {
+    tipo: 'prezzo_fisso', valore: 90, rinnovi: true, fino_al: '2028-01-01'
+  });
+  assert.equal(lotto.scontoRinnovi.percentuale, 25);
+  assert.equal(costoRinnovo([lotto], '2027-03-01'), 22.5);
+});
+
+test('sconto sui rinnovi senza data di scadenza: non si applica mai in silenzio', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', { tipo: 'percentuale', valore: 10, rinnovi: true });
+  assert.equal('scontoRinnovi' in lotto, false);
+  assert.equal(costoRinnovo([lotto], '2027-03-01'), 30);
 });

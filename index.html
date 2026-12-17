@@ -5514,55 +5514,168 @@
             <button type="button" class="scheda-x" @click="chiudiFoglioPagineProdotto()" aria-label="Chiudi">×</button>
           </div>
           <div class="scheda-shbody">
-            <div class="pp-scelta" x-show="venditeClienteElenco.length > 1" role="group" aria-label="Vendita a cui aggiungere">
-              <template x-for="v in venditeClienteElenco" :key="'pp-' + v.id">
-                <button type="button" :aria-pressed="foglioPagine.venditaBaseId === v.id"
-                  @click="foglioPagine.venditaBaseId = v.id">
-                  <span x-text="(v.configurazione_commerciale?.nome_vendita || v.servizio || 'Contratto')"></span>
-                  <small x-text="formattaDataCompleta(v.data_vendita)"></small>
-                </button>
-              </template>
-            </div>
-            <div class="pp-esistenti">
-              <span>Il cliente ha già</span>
-              <div>
-                <button type="button" @click="cambiaEsistentiFoglioPagine(-1)" :disabled="esistentiFoglioPagine() <= 0" aria-label="Meno pagine già presenti">−</button>
-                <input type="number" inputmode="numeric" min="0" max="500" x-model.number="foglioPagine.esistenti"
-                  @change="foglioPagine.esistenti = esistentiFoglioPagine()" aria-label="Pagine già presenti">
-                <button type="button" @click="cambiaEsistentiFoglioPagine(1)" aria-label="Più pagine già presenti">+</button>
+            <p class="pp-nota" x-show="foglioPagine.caricando">Preparo il foglio...</p>
+            <div x-show="!foglioPagine.caricando">
+              <div class="pp-scelta" x-show="venditeClienteElenco.length > 1" role="group" aria-label="Vendita a cui aggiungere">
+                <template x-for="v in venditeClienteElenco" :key="'pp-' + v.id">
+                  <button type="button" :aria-pressed="foglioPagine.venditaBaseId === v.id"
+                    @click="foglioPagine.venditaBaseId = v.id; aggiornaFoglioPagine()">
+                    <span x-text="(v.configurazione_commerciale?.nome_vendita || v.servizio || 'Contratto')"></span>
+                    <small x-text="formattaDataCompleta(v.data_vendita)"></small>
+                  </button>
+                </template>
               </div>
-              <small>pagine prodotto</small>
-            </div>
-            <p class="pp-lbl">Pagine da aggiungere</p>
-            <div class="pp-step">
-              <button type="button" @click="cambiaQuantitaFoglioPagine(-1)" :disabled="foglioPagine.quantita <= 1" aria-label="Meno">−</button>
-              <input type="number" inputmode="numeric" min="1" max="500" x-model.number="foglioPagine.quantita"
-                @change="foglioPagine.quantita = Math.max(1, Math.min(500, Math.floor(Number(foglioPagine.quantita) || 1)))"
-                aria-label="Numero di pagine">
-              <button type="button" @click="cambiaQuantitaFoglioPagine(1)" :disabled="foglioPagine.quantita >= 500" aria-label="Più">+</button>
-            </div>
-            <p class="pp-nota" x-text="'Il cliente passa da ' + esistentiFoglioPagine() + ' a ' + (esistentiFoglioPagine() + (Number(foglioPagine.quantita) || 0)) + ' pagine'"></p>
-            <div class="pp-scaglioni">
-              <template x-for="r in dettaglioFoglioPagine()" :key="'sc-' + r.da">
-                <div class="pp-scaglione">
-                  <span x-text="'Pagine ' + (r.da === r.a ? r.da : r.da + ' - ' + r.a)"></span>
-                  <small x-text="r.pagine + ' × ' + formattaEuro(r.prezzoMensile) + ' al mese × 12'"></small>
-                  <b x-text="formattaEuro(r.importo)"></b>
+              <div class="pp-esistenti">
+                <span>Il cliente ha già</span>
+                <div>
+                  <button type="button" @click="cambiaEsistentiFoglioPagine(-1)" :disabled="esistentiFoglioPagine() <= 0" aria-label="Meno pagine già presenti">−</button>
+                  <input type="number" inputmode="numeric" enterkeyhint="done" min="0" max="500" x-model.number="foglioPagine.esistenti"
+                    @input="aggiornaFoglioPagine()"
+                    @focus="$event.target.select()" @keydown.enter="$event.target.blur()"
+                    @change="foglioPagine.esistenti = esistentiFoglioPagine(); aggiornaFoglioPagine()" aria-label="Pagine già presenti">
+                  <button type="button" @click="cambiaEsistentiFoglioPagine(1)" aria-label="Più pagine già presenti">+</button>
                 </div>
-              </template>
-              <p class="pp-fasce">Ogni pagina costa in base alla sua posizione: dalla 1 alla 25 a 1,00 € al mese, dalla 26 alla 50 a 0,75 €, dalla 51 in poi a 0,50 €. Il prezzo resta bloccato.</p>
+                <small>pagine prodotto</small>
+              </div>
+              <p class="pp-lbl">Pagine da aggiungere · tocca il numero per scriverlo</p>
+              <div class="pp-step">
+                <button type="button" @click="cambiaQuantitaFoglioPagine(-1)" :disabled="foglioPagine.quantita <= 1" aria-label="Meno">−</button>
+                <input type="number" inputmode="numeric" enterkeyhint="done" min="1" max="500" x-model.number="foglioPagine.quantita"
+                  @input="aggiornaFoglioPagine()"
+                  @focus="$event.target.select()" @keydown.enter="$event.target.blur()"
+                  @change="foglioPagine.quantita = Math.max(1, Math.min(500, Math.floor(Number(foglioPagine.quantita) || 1))); aggiornaFoglioPagine()"
+                  aria-label="Numero di pagine">
+                <button type="button" @click="cambiaQuantitaFoglioPagine(1)" :disabled="foglioPagine.quantita >= 500" aria-label="Più">+</button>
+              </div>
+              <p class="pp-nota" x-text="'Il cliente passa da ' + esistentiFoglioPagine() + ' a ' + (esistentiFoglioPagine() + (Number(foglioPagine.quantita) || 0)) + ' pagine'"></p>
+              <div class="pp-scaglioni">
+                <template x-for="r in dettaglioFoglioPagine()" :key="'sc-' + r.da">
+                  <div class="pp-scaglione">
+                    <span x-text="'Pagine ' + (r.da === r.a ? r.da : r.da + ' - ' + r.a)"></span>
+                    <small x-text="r.pagine + ' × ' + formattaEuro(r.prezzoMensile) + ' al mese × 12'"></small>
+                    <b x-text="formattaEuro(r.importo)"></b>
+                  </div>
+                </template>
+                <p class="pp-fasce">Ogni pagina costa in base alla sua posizione: dalla 1 alla 25 a 1,00 € al mese, dalla 26 alla 50 a 0,75 €, dalla 51 in poi a 0,50 €. Il prezzo resta bloccato.</p>
+              </div>
+
+              <section class="pp-sez" aria-label="Sconto">
+                <h4>Sconto</h4>
+                <div class="pp-chips" role="group" aria-label="Sconto rapido">
+                  <button type="button" :aria-pressed="!scontoFoglioAttivo()" @click="scegliScontoPercentualeFoglio(0)">Nessuno</button>
+                  <template x-for="p in [5, 10, 15]" :key="'sp-' + p">
+                    <button type="button" :aria-pressed="foglioPagine.scontoTipo === 'percentuale' && Number(foglioPagine.scontoValore) === p"
+                      @click="scegliScontoPercentualeFoglio(p)" x-text="p + '%'"></button>
+                  </template>
+                </div>
+                <div class="pp-seg" role="group" aria-label="Tipo di sconto">
+                  <button type="button" :aria-pressed="foglioPagine.scontoTipo === 'percentuale'" @click="cambiaTipoScontoFoglio('percentuale')">Sconto %</button>
+                  <button type="button" :aria-pressed="foglioPagine.scontoTipo === 'fisso'" @click="cambiaTipoScontoFoglio('fisso')">Sconto €</button>
+                  <button type="button" :aria-pressed="foglioPagine.scontoTipo === 'prezzo_fisso'" @click="cambiaTipoScontoFoglio('prezzo_fisso')">Prezzo finale</button>
+                </div>
+                <input class="pp-inp" type="number" min="0" inputmode="decimal" enterkeyhint="done" step="0.01"
+                  x-model.number="foglioPagine.scontoValore" @input="aggiornaFoglioPagine()" @keydown.enter="$event.target.blur()"
+                  :placeholder="foglioPagine.scontoTipo === 'percentuale' ? 'Percentuale di sconto' : foglioPagine.scontoTipo === 'fisso' ? 'Sconto in euro' : 'Prezzo finale in euro'"
+                  :aria-label="foglioPagine.scontoTipo === 'percentuale' ? 'Percentuale di sconto' : foglioPagine.scontoTipo === 'fisso' ? 'Sconto in euro' : 'Prezzo finale in euro'">
+                <p class="pp-nota pp-nota-l" x-show="scontoFoglioAttivo()"
+                  x-text="'Listino ' + formattaEuro(totaleFoglioPagine()) + ' · sconto -' + formattaEuro(scontoFoglioPagine()) + ' · il cliente paga ' + formattaEuro(totaleFinaleFoglioPagine())"></p>
+                <p class="pp-nota pp-nota-l" x-show="!scontoFoglioAttivo()">Nessuno sconto: il cliente paga il listino. Scrivi lo sconto oppure il prezzo finale che vuoi.</p>
+                <div x-show="scontoFoglioAttivo()">
+                  <p class="pp-sub">Per quanto tempo</p>
+                  <div class="pp-seg" role="group" aria-label="Durata dello sconto">
+                    <button type="button" :aria-pressed="!foglioPagine.scontoRinnovi" @click="foglioPagine.scontoRinnovi = false; aggiornaFoglioPagine()">Solo questo acquisto</button>
+                    <button type="button" :aria-pressed="foglioPagine.scontoRinnovi && !!foglioPagine.scadenzaBase" :disabled="!foglioPagine.scadenzaBase"
+                      @click="foglioPagine.scontoRinnovi = true; aggiornaFoglioPagine()">Anche sui rinnovi</button>
+                  </div>
+                  <p class="pp-nota pp-nota-l" x-show="foglioPagine.scontoRinnovi && foglioPagine.scadenzaBase"
+                    x-text="'Il rinnovo resta scontato fino al ' + formattaDataCompleta(foglioPagine.scadenzaBase) + ' (scadenza del contratto base).'"></p>
+                  <p class="pp-nota pp-nota-l" x-show="!foglioPagine.scadenzaBase">Il contratto scelto non ha una scadenza: lo sconto vale solo per questo acquisto.</p>
+                </div>
+              </section>
+
+              <section class="pp-sez" aria-label="Pagamento">
+                <h4>Pagamento</h4>
+                <div class="pp-seg" role="group" aria-label="Fatturazione rapida">
+                  <button type="button" :aria-pressed="fatturazioneTuttiFoglio('nessuna')" @click="impostaFatturazionePagine('nessuna')">Tutto cash</button>
+                  <button type="button" :aria-pressed="fatturazioneTuttiFoglio('mista')" @click="impostaFatturazionePagine('mista')">Misto</button>
+                  <button type="button" :aria-pressed="fatturazioneTuttiFoglio('totale')" @click="impostaFatturazionePagine('totale')">Tutto fattura</button>
+                </div>
+
+                <p class="pp-sub">Incasso</p>
+                <div class="pp-seg pp-seg-2" role="group" aria-label="Incasso">
+                  <button type="button" :aria-pressed="!foglioPagine.incassato" @click="impostaIncassatoFoglio(false)">Da incassare</button>
+                  <button type="button" :aria-pressed="foglioPagine.incassato" @click="impostaIncassatoFoglio(true)">Incassato</button>
+                </div>
+                <div x-show="foglioPagine.incassato">
+                  <label class="pp-lab">Data incasso
+                    <input class="pp-inp" type="date" x-model="venditaEconomicaForm.dataPagamento" :max="dataISOOggi()">
+                  </label>
+                  <p class="pp-sub">Metodo</p>
+                  <div class="pp-chips" role="group" aria-label="Metodo di pagamento">
+                    <template x-for="m in ['Bonifico', 'Contanti', 'Carta', 'PayPal', 'Assegno']" :key="'pm-' + m">
+                      <button type="button" :aria-pressed="venditaEconomicaForm.metodoPagamento === m"
+                        @click="venditaEconomicaForm.metodoPagamento = m" x-text="m"></button>
+                    </template>
+                  </div>
+                  <p class="pp-sub">Ha incassato</p>
+                  <div class="pp-chips" role="group" aria-label="Chi ha incassato">
+                    <template x-for="p in venditaEconomicaForm.partecipanti" :key="'pi-' + p.id">
+                      <button type="button" :aria-pressed="venditaEconomicaForm.incassatoDa === p.id"
+                        @click="venditaEconomicaForm.incassatoDa = p.id" x-text="p.nome"></button>
+                    </template>
+                  </div>
+                  <label class="pp-lab">Note
+                    <input class="pp-inp" type="text" placeholder="Nota opzionale" x-model="venditaEconomicaForm.notePagamento">
+                  </label>
+                </div>
+
+                <template x-for="p in venditaEconomicaForm.partecipanti" :key="'pf-' + p.id">
+                  <div class="pp-fat">
+                    <p class="pp-sub" x-text="p.ruolo === 'referente' ? 'Alessandro fattura al cliente' : p.nome + ' fattura ad Alessandro'"></p>
+                    <div class="pp-seg" role="group" x-show="p.ruolo === 'referente'">
+                      <button type="button" :aria-pressed="modalitaFatturazioneAdminEconomia() === 'totale'" @click="impostaFatturazioneAdminPagine('totale')">Tutto</button>
+                      <button type="button" :aria-pressed="modalitaFatturazioneAdminEconomia() === 'mista'" @click="impostaFatturazioneAdminPagine('mista')">Misto</button>
+                      <button type="button" :aria-pressed="modalitaFatturazioneAdminEconomia() === 'nessuna'" @click="impostaFatturazioneAdminPagine('nessuna')">No</button>
+                    </div>
+                    <div class="pp-seg" role="group" x-show="p.ruolo !== 'referente'">
+                      <button type="button" :aria-pressed="modalitaFatturazionePartecipanteEconomia(p) === 'totale'" @click="impostaFatturazioneCollaboratorePagine(p, 'totale')">Tutto</button>
+                      <button type="button" :aria-pressed="modalitaFatturazionePartecipanteEconomia(p) === 'mista'" @click="impostaFatturazioneCollaboratorePagine(p, 'mista')">Misto</button>
+                      <button type="button" :aria-pressed="modalitaFatturazionePartecipanteEconomia(p) === 'nessuna'" @click="impostaFatturazioneCollaboratorePagine(p, 'nessuna')">No</button>
+                    </div>
+                    <div x-show="p.ruolo === 'referente' && modalitaFatturazioneAdminEconomia() === 'mista'">
+                      <div class="pp-mix">
+                        <label class="pp-lab">Percentuale fatturata
+                          <input class="pp-inp" type="number" min="0" max="100" step="0.01" inputmode="decimal" enterkeyhint="done"
+                            x-model.number="venditaEconomicaForm.percentualeFatturataAdmin" @input="calcolaImportoFatturatoDaPercentuale()" @keydown.enter="$event.target.blur()">
+                        </label>
+                        <label class="pp-lab">Parte fatturata (€)
+                          <input class="pp-inp" type="number" min="0" step="0.01" inputmode="decimal" enterkeyhint="done"
+                            x-model.number="venditaEconomicaForm.importoFatturatoAdmin" @input="calcolaPercentualeFatturataDaImporto()" @keydown.enter="$event.target.blur()">
+                        </label>
+                      </div>
+                      <p class="pp-nota pp-nota-l" x-text="'Non fatturato: ' + formattaEuro(Math.max(0, totaleFinaleFoglioPagine() - (Number(venditaEconomicaForm.importoFatturatoAdmin) || 0)))"></p>
+                    </div>
+                    <p class="pp-nota pp-nota-l" x-show="p.ruolo !== 'referente' && modalitaFatturazionePartecipanteEconomia(p) === 'mista'"
+                      x-text="'Fatturato ad Alessandro (calcolato): ' + formattaEuro(calcoloPartecipanteEconomia(p).importoFatturato) + ' · non fatturato: ' + formattaEuro(calcoloPartecipanteEconomia(p).importoNonFatturato)"></p>
+                  </div>
+                </template>
+
+                <button type="button" class="pp-lnk" x-show="!foglioPagine.altraData" @click="foglioPagine.altraData = true">Fatte in un'altra data</button>
+                <div class="pp-data" x-show="foglioPagine.altraData">
+                  <input type="date" x-model="foglioPagine.data" @change="aggiornaFoglioPagine()" :max="dataISOOggi()" aria-label="Data delle pagine">
+                </div>
+              </section>
             </div>
+          </div>
+          <div class="pp-foot" x-show="!foglioPagine.caricando">
             <div class="pp-tot">
-              <span>Totale 12 mesi, pagati subito</span>
-              <b x-text="formattaEuro(totaleFoglioPagine())"></b>
+              <span x-text="scontoFoglioAttivo() ? 'Totale scontato, pagato subito' : 'Totale 12 mesi, pagati subito'"></span>
+              <b x-text="formattaEuro(totaleFinaleFoglioPagine())"></b>
             </div>
-            <div class="pp-fattura" role="group" aria-label="Pagamento">
-              <button type="button" :aria-pressed="!foglioPagine.fattura" @click="foglioPagine.fattura = false">Cash</button>
-              <button type="button" :aria-pressed="foglioPagine.fattura" @click="foglioPagine.fattura = true">Fattura</button>
-            </div>
-            <button type="button" class="pp-lnk" x-show="!foglioPagine.altraData" @click="foglioPagine.altraData = true">Fatte in un'altra data</button>
-            <div class="pp-data" x-show="foglioPagine.altraData">
-              <input type="date" x-model="foglioPagine.data" :max="dataISOOggi()" aria-label="Data delle pagine">
+            <div class="pp-quota" x-show="quotaFoglioPagine()">
+              <span x-text="'La tua quota · ' + (quotaFoglioPagine()?.nome || '')"></span>
+              <b x-text="formattaEuro(quotaFoglioPagine()?.quota || 0)"></b>
+              <small x-show="(quotaFoglioPagine()?.riduzione || 0) > 0" x-text="'Già tolti ' + formattaEuro(quotaFoglioPagine()?.riduzione || 0) + ' per mancata fattura'"></small>
             </div>
             <button type="button" class="pp-go" :disabled="foglioPagine.salvando || !(Number(foglioPagine.quantita) > 0)"
               @click="salvaFoglioPagineProdotto()"
@@ -6262,6 +6375,7 @@
                   <b class="num" x-text="formattaEuro(r.rinnovoTotale)"></b>
                 </div>
                 <template x-for="(l, i) in r.lotti" :key="'lotto-' + i">
+                  <div>
                   <div class="scheda-kv">
                     <span x-text="l.pagine + ' pagine · ' + formattaDataCompleta(l.data) + ' · ' + l.prezzi"></span>
                     <b class="num" x-text="r.dataRinnovo ? formattaEuro(l.rinnovo) + ' (' + l.mesi + ' mesi)' : ''"></b>
@@ -6270,6 +6384,9 @@
                       @click="annullaVenditaCliente({ id: l.venditaId }, 'Annullare l\'aggiunta di ' + l.pagine + ' pagine prodotto del ' + formattaDataCompleta(l.data) + '? Sparisce dal riepilogo e dal calcolo del rinnovo.')">
                       Annulla aggiunta
                     </button>
+                  </div>
+                  <p class="pdf-nota" x-show="l.scontoRinnovi"
+                    x-text="'Sconto -' + l.scontoRinnovi?.percentuale + '% sui rinnovi fino al ' + formattaDataCompleta(l.scontoRinnovi?.fino_al)"></p>
                   </div>
                 </template>
                 <p class="pdf-nota">Al rinnovo ogni pagina paga i mesi trascorsi dalla sua creazione, al prezzo bloccato alla creazione.</p>
@@ -8562,7 +8679,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=291', {
+      navigator.serviceWorker.register('./service-worker.js?v=293', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

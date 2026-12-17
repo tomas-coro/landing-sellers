@@ -454,6 +454,18 @@
 
     async apriEconomia(modalita = 'vendita') {
       if (!(await this.confermaUscitaFormCliente())) return;
+      await this.preparaFormEconomia(modalita);
+
+      this.view = 'economia';
+      this.azzeraRicercaClienteEconomia();
+      this.aggiornaSnapshotEconomia();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+
+    // Azzera e prepara il form economico senza cambiare schermata: lo usa
+    // anche il foglio "Aggiungi pagine prodotto" della scheda cliente.
+    async preparaFormEconomia(modalita = 'vendita') {
       this.venditaEconomicaForm = formVenditaEconomicaVuoto();
       this.venditaEconomicaForm.configurazioneCommerciale.data_attivazione = this.oggiIsoLocale();
       this.modalitaEconomia = modalita;
@@ -478,12 +490,6 @@
         await this.inizializzaPartecipantiEconomia();
         this.aggiornaConfigurazioneVendita();
       }
-
-      this.view = 'economia';
-      this.azzeraRicercaClienteEconomia();
-      this.aggiornaSnapshotEconomia();
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
     async inizializzaPartecipantiEconomia() {

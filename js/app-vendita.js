@@ -221,9 +221,8 @@
     },
 
     /* Data di fine contratto: inizio piu durata in anni (29/02 diventa 28/02). */
-    dataScadenzaContrattoVendita() {
-      const cfg = this.configurazioneVendita();
-      const inizio = String(cfg.data_attivazione || '');
+    scadenzaContrattoDaConfigurazione(cfg) {
+      const inizio = String(cfg?.data_attivazione || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(inizio)) return '';
       const anni = Math.max(1, Math.min(4, Number(cfg.durata_contratto_anni) || 1));
       const [a, m, g] = inizio.split('-').map(Number);
@@ -231,6 +230,10 @@
       if (fine.getMonth() !== (m - 1 + 12) % 12) fine.setDate(0);
       const doppia = n => String(n).padStart(2, '0');
       return `${fine.getFullYear()}-${doppia(fine.getMonth() + 1)}-${doppia(fine.getDate())}`;
+    },
+
+    dataScadenzaContrattoVendita() {
+      return this.scadenzaContrattoDaConfigurazione(this.configurazioneVendita());
     },
 
     /* Sconto espresso in euro sul canone del periodo (mese o anno):
@@ -326,21 +329,60 @@
       this.aggiornaSnapshotEconomia();
     },
 
-    apriFoglioPagineProdotto() {
+    async apriFoglioPagineProdotto() {
       const vendite = this.venditeClienteElenco || [];
       if (!vendite.length) return;
 
+      const cliente = this.clienti.find(c => c.id === this.clienteSelezionatoId);
+      if (!cliente) return;
+
+      if (!cliente.venditore_id) {
+        this.mostraToast(
+          'error',
+          'Cliente senza venditore',
+          'Assegna prima un venditore al cliente.'
+        );
+        return;
+      }
+
       this.foglioPagine = {
         aperto: true,
+        caricando: true,
         quantita: 5,
         esistenti: this.riepilogoPagineProdottoCliente().totale,
         altraData: false,
         data: this.dataISOOggi(),
-        fattura: false,
         venditaBaseId: vendite[0].id,
+        scontoTipo: 'percentuale',
+        scontoValore: '',
+        scontoRinnovi: false,
+        scadenzaBase: '',
+        incassato: false,
+        ultimoTotale: 0,
         salvando: false
       };
       this.bloccaScrollApp(true);
+
+      try {
+        await this.preparaFormEconomia('vendita');
+        await this.selezionaClienteEconomia(cliente, { senzaAvviso: true, restaNelPasso: true });
+
+        if (!this.impostaVenditoreClientePagine(cliente)) {
+          this.mostraErroreEconomia(
+            'Il venditore del cliente non è tra i partecipanti disponibili.',
+            'Pagine non aggiunte'
+          );
+          this.chiudiFoglioPagineProdotto();
+          return;
+        }
+
+        this.foglioPagine.caricando = false;
+        this.aggiornaFoglioPagine();
+      } catch (errore) {
+        this.mostraToast('error', 'Foglio non aperto', errore?.message || 'Riprova tra poco.');
+        this.foglioPagine = { ...this.foglioPagine, aperto: false, caricando: false };
+        this.bloccaScrollApp(false);
+      }
     },
 
     chiudiFoglioPagineProdotto() {
@@ -355,6 +397,7 @@
         Math.min(500, (Number(this.foglioPagine.quantita) || 0) + delta)
       );
       this.foglioPagine.quantita = quantita;
+      this.aggiornaFoglioPagine();
     },
 
     cambiaEsistentiFoglioPagine(delta) {
@@ -362,6 +405,7 @@
         0,
         Math.min(500, (Number(this.foglioPagine.esistenti) || 0) + delta)
       );
+      this.aggiornaFoglioPagine();
     },
 
     esistentiFoglioPagine() {
@@ -383,9 +427,105 @@
       );
     },
 
-    // Il venditore resta quello del cliente, chiunque prema il tasto.
+    // Totale che il cliente paga, sconto compreso: e' l'importo della vendita.
+    totaleFinaleFoglioPagine() {
+      return Number(this.venditaEconomicaForm?.importoVendita) || 0;
+    },
+
+    scontoFoglioPagine() {
+      return this.scontoPagineProdottoVendita();
+    },
+
+    // Scrive le scelte del foglio nella vendita e ricalcola importo, fatturato
+    // e incasso: cosi quota e totali mostrati sono quelli che si salvano.
+    aggiornaFoglioPagine() {
+      const foglio = this.foglioPagine;
+      if (!foglio?.aperto || foglio.caricando) return;
+
+      const form = this.venditaEconomicaForm;
+      const cfg = this.configurazioneVendita();
+      const base = (this.venditeClienteElenco || []).find(v => v.id === foglio.venditaBaseId);
+      const scadenza = this.scadenzaContrattoDaConfigurazione(base?.configurazione_commerciale);
+      foglio.scadenzaBase = scadenza;
+
+      let valore = Math.max(0, Number(foglio.scontoValore) || 0);
+      if (foglio.scontoTipo === 'percentuale') valore = Math.min(100, valore);
+
+      Object.assign(cfg, {
+        tipo: 'pagine_prodotto',
+        pagine_prodotto: Math.max(0, Math.floor(Number(foglio.quantita) || 0)),
+        pagine_prodotto_esistenti: this.esistentiFoglioPagine(),
+        data_pagine_prodotto: (foglio.altraData && foglio.data) || this.dataISOOggi(),
+        vendita_base_id: foglio.venditaBaseId || null,
+        sconto_pagine_tipo: valore > 0 ? foglio.scontoTipo : '',
+        sconto_pagine_valore: valore,
+        sconto_pagine_rinnovi: !!(foglio.scontoRinnovi && scadenza && valore > 0),
+        sconto_pagine_fino_al: scadenza
+      });
+      this.aggiornaConfigurazioneVendita();
+
+      const totale = Number(form.importoVendita) || 0;
+      const modalita = this.modalitaFatturazioneAdminEconomia();
+      if (modalita === 'totale') {
+        form.importoFatturatoAdmin = totale;
+      } else if (modalita === 'mista' && totale !== foglio.ultimoTotale) {
+        this.calcolaImportoFatturatoDaPercentuale();
+      }
+      foglio.ultimoTotale = totale;
+
+      if (foglio.incassato) {
+        form.statoIncasso = 'incassato';
+        form.importoIncassato = totale;
+        form.dataPagamento = form.dataPagamento || this.dataISOOggi();
+      } else {
+        form.importoIncassato = null;
+      }
+    },
+
+    scegliScontoPercentualeFoglio(percentuale) {
+      this.foglioPagine.scontoTipo = 'percentuale';
+      this.foglioPagine.scontoValore = percentuale > 0 ? percentuale : '';
+      if (!(percentuale > 0)) this.foglioPagine.scontoRinnovi = false;
+      this.aggiornaFoglioPagine();
+    },
+
+    // Cambiando tipo lo sconto resta lo stesso, espresso nel nuovo modo.
+    cambiaTipoScontoFoglio(tipo) {
+      const foglio = this.foglioPagine;
+      const listino = this.listinoPagineProdottoVendita();
+      const sconto = this.scontoPagineProdottoVendita();
+      const arrotonda = n => Math.round(n * 100) / 100;
+
+      foglio.scontoTipo = tipo;
+      if (!(sconto > 0) || !(listino > 0)) {
+        foglio.scontoValore = '';
+      } else if (tipo === 'percentuale') {
+        foglio.scontoValore = arrotonda(sconto / listino * 100);
+      } else if (tipo === 'fisso') {
+        foglio.scontoValore = sconto;
+      } else {
+        foglio.scontoValore = arrotonda(listino - sconto);
+      }
+      this.aggiornaFoglioPagine();
+    },
+
+    scontoFoglioAttivo() {
+      return this.scontoPagineProdottoVendita() > 0;
+    },
+
+    impostaIncassatoFoglio(incassato) {
+      this.foglioPagine.incassato = !!incassato;
+      this.aggiornaFoglioPagine();
+    },
+
+    // Il venditore resta quello del cliente, chiunque prema il tasto: nessun
+    // altro venditore tra i partecipanti (es. un venditore sopra di lui che
+    // apre il foglio) e stesso bonus di una vendita fatta da quel venditore.
     impostaVenditoreClientePagine(cliente) {
       const form = this.venditaEconomicaForm;
+      form.partecipanti = form.partecipanti.filter(
+        p => p.ruolo !== 'venditore' || p.id === cliente.venditore_id
+      );
       let partecipante = form.partecipanti.find(p => p.id === cliente.venditore_id);
 
       if (!partecipante) {
@@ -395,84 +535,88 @@
       if (!partecipante) return false;
 
       this.impostaVenditoreEconomia(partecipante);
+      form.applicaBonusVenditore = partecipante.ruolo !== 'produzione';
       return true;
     },
 
-    // Cash = nessuna fattura a nessun livello. Fattura = tutto fatturato,
-    // da Alessandro al cliente e da ogni collaboratore ad Alessandro.
-    impostaFatturazionePagine(fattura) {
+    // Alessandro verso il cliente: Tutto, Misto (percentuale o importo) o No.
+    impostaFatturazioneAdminPagine(modalita) {
       const form = this.venditaEconomicaForm;
-      const modalita = fattura ? 'totale' : 'nessuna';
-
       form.modalitaFatturazioneAdmin = modalita;
-      form.importoFatturatoAdmin = fattura
-        ? Number(form.importoVendita) || 0
-        : 0;
 
+      if (modalita === 'totale') {
+        form.importoFatturatoAdmin = Number(form.importoVendita) || 0;
+      } else if (modalita === 'nessuna') {
+        form.importoFatturatoAdmin = 0;
+      } else {
+        const percentuale = Number(form.percentualeFatturataAdmin) || 0;
+        if (!(percentuale > 0 && percentuale < 100)) form.percentualeFatturataAdmin = 50;
+        this.calcolaImportoFatturatoDaPercentuale();
+      }
+    },
+
+    // Ogni collaboratore verso Alessandro. Il "misto" lo calcola il motore.
+    impostaFatturazioneCollaboratorePagine(partecipante, modalita) {
+      partecipante.modalitaFatturazione = modalita;
+      partecipante.faFattura = modalita === 'totale';
+    },
+
+    // Scorciatoia per tutti i livelli insieme. true/false restano validi.
+    impostaFatturazionePagine(modo) {
+      const modalita = modo === true ? 'totale' : modo === false ? 'nessuna' : modo;
+      const form = this.venditaEconomicaForm;
+
+      this.impostaFatturazioneAdminPagine(modalita);
       form.partecipanti
         .filter(p => p.ruolo !== 'referente')
-        .forEach(p => {
-          p.modalitaFatturazione = modalita;
-          p.faFattura = fattura;
-        });
+        .forEach(p => this.impostaFatturazioneCollaboratorePagine(p, modalita));
+    },
+
+    // Vero quando Alessandro e tutti i collaboratori hanno la stessa modalita.
+    fatturazioneTuttiFoglio(modalita) {
+      const partecipanti = this.venditaEconomicaForm?.partecipanti || [];
+      if (!partecipanti.length) return false;
+
+      return partecipanti.every(p =>
+        (p.ruolo === 'referente'
+          ? this.modalitaFatturazioneAdminEconomia()
+          : this.modalitaFatturazionePartecipanteEconomia(p)) === modalita
+      );
+    },
+
+    // "La tua quota": solo se chi guarda e tra i partecipanti di questa vendita.
+    quotaFoglioPagine() {
+      const partecipante = this.partecipanteUtenteCorrenteEconomia();
+      if (!partecipante) return null;
+
+      return {
+        nome: partecipante.nome,
+        quota: this.quotaUtenteCorrenteEconomia(),
+        riduzione: this.riduzioneNoFatturaPartecipanteEconomia(partecipante)
+      };
     },
 
     async salvaFoglioPagineProdotto() {
       const foglio = this.foglioPagine;
-      if (!foglio?.aperto || foglio.salvando) return;
-
-      const cliente = this.clienti.find(c => c.id === this.clienteSelezionatoId);
-      if (!cliente) return;
+      if (!foglio?.aperto || foglio.salvando || foglio.caricando) return;
 
       const quantita = Math.floor(Number(foglio.quantita) || 0);
       if (quantita < 1) {
         this.mostraToast('error', 'Pagine non valide', 'Indica almeno una pagina.');
         return;
       }
-      if (!cliente.venditore_id) {
-        this.mostraToast(
-          'error',
-          'Cliente senza venditore',
-          'Assegna prima un venditore al cliente.'
-        );
-        return;
-      }
 
-      const esistenti = this.esistentiFoglioPagine();
-      const data = (foglio.altraData && foglio.data) || this.dataISOOggi();
-      const fattura = !!foglio.fattura;
-      const venditaBaseId = foglio.venditaBaseId;
+      this.aggiornaFoglioPagine();
 
       this.foglioPagine.salvando = true;
       try {
-        await this.apriEconomia('vendita');
-        await this.selezionaClienteEconomia(cliente, { senzaAvviso: true });
-
-        if (!this.impostaVenditoreClientePagine(cliente)) {
-          this.mostraErroreEconomia(
-            'Il venditore del cliente non è tra i partecipanti disponibili.',
-            'Pagine non aggiunte'
-          );
-          this.foglioPagine = { ...this.foglioPagine, aperto: false };
-          this.bloccaScrollApp(false);
-          await this.apriScheda(cliente.id);
-          return;
-        }
-
-        Object.assign(this.configurazioneVendita(), {
-          tipo: 'pagine_prodotto',
-          pagine_prodotto: quantita,
-          pagine_prodotto_esistenti: esistenti,
-          data_pagine_prodotto: data,
-          vendita_base_id: venditaBaseId || null
-        });
-        this.aggiornaConfigurazioneVendita();
-        this.impostaFatturazionePagine(fattura);
-        this.aggiornaSnapshotEconomia();
-
-        this.foglioPagine = { ...this.foglioPagine, aperto: false };
-        this.bloccaScrollApp(false);
         await this.salvaVenditaEconomica();
+
+        // In caso di errore il foglio resta aperto, con le scelte fatte.
+        if (!this.erroreEconomia && this.successoEconomia) {
+          this.foglioPagine = { ...this.foglioPagine, aperto: false, salvando: false };
+          this.bloccaScrollApp(false);
+        }
       } finally {
         this.foglioPagine = { ...this.foglioPagine, salvando: false };
       }
@@ -534,13 +678,39 @@
     },
 
     /* Pagine prodotto: 12 mesi pagati subito, fuori dal canone. */
-    costoPagineProdottoVendita() {
+    listinoPagineProdottoVendita() {
       const cfg = this.configurazioneVendita();
       const segmenti = PagineProdotto.segmentiPagine(
         Number(cfg.pagine_prodotto_esistenti) || 0,
         cfg.pagine_prodotto
       );
       return PagineProdotto.costoCreazione(segmenti);
+    },
+
+    /* Lo sconto sulle pagine esiste solo nel foglio "Aggiungi pagine prodotto":
+       nel configuratore di una vendita normale le pagine restano a listino. */
+    scontoPagineDaConfigurazione(cfg) {
+      if (cfg?.tipo !== 'pagine_prodotto') return null;
+      return {
+        tipo: cfg.sconto_pagine_tipo,
+        valore: cfg.sconto_pagine_valore,
+        rinnovi: !!cfg.sconto_pagine_rinnovi,
+        fino_al: cfg.sconto_pagine_fino_al
+      };
+    },
+
+    scontoPagineProdottoVendita() {
+      return PagineProdotto.scontoPagine(
+        this.listinoPagineProdottoVendita(),
+        this.scontoPagineDaConfigurazione(this.configurazioneVendita())
+      );
+    },
+
+    costoPagineProdottoVendita() {
+      return PagineProdotto.prezzoPagineScontato(
+        this.listinoPagineProdottoVendita(),
+        this.scontoPagineDaConfigurazione(this.configurazioneVendita())
+      );
     },
 
     testoPagineProdottoVendita() {
@@ -905,7 +1075,8 @@
             cfg.pagine_prodotto,
             (cfg.tipo === 'pagine_prodotto'
               ? cfg.data_pagine_prodotto
-              : cfg.data_attivazione) || this.dataISOOggi()
+              : cfg.data_attivazione) || this.dataISOOggi(),
+            this.scontoPagineDaConfigurazione(cfg)
           )]
         : [];
 

@@ -76,14 +76,23 @@
     return Math.max(0, Math.min(MESI_ANNO, mesi));
   }
 
+  /* Lo sconto "anche sui rinnovi" vale solo fino alla scadenza del contratto
+     base ed e' sempre una percentuale: il rinnovo e' proporzionale ai mesi. */
+  function scontoRinnovoAttivo(lotto, dataRinnovo) {
+    const sconto = lotto.scontoRinnovi;
+    if (!sconto || !(Number(sconto.percentuale) > 0) || !sconto.fino_al) return 0;
+    return String(dataRinnovo || '').slice(0, 10) <= String(sconto.fino_al).slice(0, 10)
+      ? Number(sconto.percentuale)
+      : 0;
+  }
+
   function costoRinnovoLotto(lotto, dataRinnovo) {
     const mesi = mesiTrascorsi(lotto.data, dataRinnovo);
-    return arrotonda(
-      (lotto.segmenti || []).reduce(
-        (totale, s) => totale + intero(s.pagine) * Number(s.prezzoMensile) * mesi,
-        0
-      )
+    const listino = (lotto.segmenti || []).reduce(
+      (totale, s) => totale + intero(s.pagine) * Number(s.prezzoMensile) * mesi,
+      0
     );
+    return arrotonda(listino * (1 - scontoRinnovoAttivo(lotto, dataRinnovo) / 100));
   }
 
   function costoRinnovo(lotti, dataRinnovo) {
@@ -121,16 +130,50 @@
     });
   }
 
-  /* Un lotto e' quello che si salva in configurazione_commerciale. */
-  function creaLotto(esistenti, nuove, data) {
+  /* Sconto sul totale delle pagine. tipo: 'percentuale', 'fisso' (euro) o
+     'prezzo_fisso' (prezzo finale voluto). Valori non validi = nessuno sconto. */
+  function scontoPagine(listino, sconto) {
+    const lordo = Math.max(0, Number(listino) || 0);
+    const valore = Number(sconto && sconto.valore);
+    if (!sconto || !(valore > 0) || !(lordo > 0)) return 0;
+
+    if (sconto.tipo === 'percentuale') {
+      return valore > 100 ? 0 : arrotonda(lordo * valore / 100);
+    }
+    if (sconto.tipo === 'fisso') {
+      return arrotonda(Math.min(lordo, valore));
+    }
+    if (sconto.tipo === 'prezzo_fisso') {
+      return arrotonda(Math.max(0, lordo - Math.min(lordo, valore)));
+    }
+    return 0;
+  }
+
+  function prezzoPagineScontato(listino, sconto) {
+    return arrotonda((Number(listino) || 0) - scontoPagine(listino, sconto));
+  }
+
+  /* Un lotto e' quello che si salva in configurazione_commerciale. Con uno
+     sconto "anche sui rinnovi" ricorda la percentuale e fino a quando vale. */
+  function creaLotto(esistenti, nuove, data, sconto) {
     const segmenti = segmentiPagine(esistenti, nuove);
-    return {
+    const importoIniziale = costoCreazione(segmenti);
+    const lotto = {
       data,
       pagine: intero(nuove),
       esistenti: intero(esistenti),
       segmenti,
-      importoIniziale: costoCreazione(segmenti)
+      importoIniziale
     };
+
+    const euroSconto = scontoPagine(importoIniziale, sconto);
+    if (sconto && sconto.rinnovi && sconto.fino_al && euroSconto > 0) {
+      lotto.scontoRinnovi = {
+        percentuale: arrotonda(euroSconto / importoIniziale * 100),
+        fino_al: String(sconto.fino_al).slice(0, 10)
+      };
+    }
+    return lotto;
   }
 
   return {
@@ -142,6 +185,8 @@
     costoRinnovo,
     totalePagine,
     dettaglioScaglioni,
+    scontoPagine,
+    prezzoPagineScontato,
     creaLotto
   };
 });

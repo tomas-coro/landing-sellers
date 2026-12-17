@@ -598,6 +598,12 @@ function formVenditaEconomicaVuoto() {
       sconto_valore: 0,
       sconto_durata_anni: null,
 
+      // Sconto sulle sole pagine prodotto (foglio di aggiunta pagine).
+      sconto_pagine_tipo: '',
+      sconto_pagine_valore: 0,
+      sconto_pagine_rinnovi: false,
+      sconto_pagine_fino_al: '',
+
       // Inserita una sola volta durante la vendita e sincronizzata
       // automaticamente con la scheda cliente.
       data_attivazione: '',
