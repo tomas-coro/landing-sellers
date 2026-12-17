@@ -599,9 +599,6 @@
                 <span class="hl-quota" x-show="!caricandoStatistiche">
                   Quota maturata <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
                 </span>
-                <span class="hl-quota hl-quota-rete" x-show="!vedeTotaleLanding() && !vedeGeneratoSiti() && vendutoReteHome?.haTeam && !caricandoStatistiche">
-                  Generato dalla tua rete <b x-text="formattaEuro(vendutoReteHome.rete)"></b>
-                </span>
               </button>
               <div class="hl-split">
                 <button type="button" class="hl-box" @click="apriIncassato()">
@@ -8712,7 +8709,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=297', {
+      navigator.serviceWorker.register('./service-worker.js?v=298', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
