@@ -520,7 +520,7 @@
 
     // Il venditore resta quello del cliente, chiunque prema il tasto: nessun
     // altro venditore tra i partecipanti (es. un venditore sopra di lui che
-    // apre il foglio) e stesso bonus di una vendita fatta da quel venditore.
+    // apre il foglio). Il bonus venditore +12% sulle pagine prodotto non c'e'.
     impostaVenditoreClientePagine(cliente) {
       const form = this.venditaEconomicaForm;
       form.partecipanti = form.partecipanti.filter(
@@ -535,7 +535,7 @@
       if (!partecipante) return false;
 
       this.impostaVenditoreEconomia(partecipante);
-      form.applicaBonusVenditore = partecipante.ruolo !== 'produzione';
+      form.applicaBonusVenditore = false;
       return true;
     },
 

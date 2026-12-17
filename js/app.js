@@ -1575,6 +1575,8 @@ function appState() {
       this.applicaTema(this.temaPreferenza);
       this.avviaCapsulaNav();
 
+      this.$watch('view', () => { this.clienteHomeAperto = null; });
+
       if (window.caches && caches.keys) {
         caches.keys().then((chiavi) => {
           const shell = chiavi.filter((k) => k.startsWith('venditori-le-shell-v')).sort((a, b) => parseInt(a.split('-v').pop(), 10) - parseInt(b.split('-v').pop(), 10)).pop();

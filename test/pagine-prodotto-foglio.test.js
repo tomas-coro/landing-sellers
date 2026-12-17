@@ -439,7 +439,7 @@ function PagineProdottoLib() {
   return require('../js/pagine-prodotto.js');
 }
 
-test('chiunque prema il tasto, partecipanti e bonus sono quelli di una vendita del venditore del cliente', () => {
+test('chiunque prema il tasto, il venditore e quello del cliente e il bonus venditore e sempre spento', () => {
   const scenari = [
     { chi: 'selim', extra: [] },
     { chi: 'tomas', extra: [] },
@@ -450,7 +450,7 @@ test('chiunque prema il tasto, partecipanti e bonus sono quelli di una vendita d
       partecipanti: [persona('alessandro', 'referente'), persona('tomas', 'produzione'), ...extra],
       disponibili: [{ id: 'selim', nome: 'Selim' }]
     });
-    app.venditaEconomicaForm.applicaBonusVenditore = false;
+    app.venditaEconomicaForm.applicaBonusVenditore = true;
     app.aggiungiVenditoreTerzoEconomia = function (id) {
       this.venditaEconomicaForm.partecipanti.push(persona(id, 'venditore'));
     };
@@ -464,7 +464,7 @@ test('chiunque prema il tasto, partecipanti e bonus sono quelli di una vendita d
   });
   assert.equal(esiti[0], esiti[1]);
   assert.equal(esiti[0], esiti[2]);
-  assert.match(esiti[0], /"bonus":true/);
+  assert.match(esiti[0], /"bonus":false/);
   assert.equal(JSON.parse(esiti[2]).ids.some(x => x.startsWith('nicholas')), false);
 });
 

@@ -64,3 +64,8 @@ test('gli importi della riga aperta sono senza decimali', () => {
   assert.match(mixin.euroHome(1830), /1\.?830/);
   assert.ok(html.includes('euroHome(schedaClienteCompleta(cliente).incassato)'));
 });
+
+test('cambiando pagina le card Ultimi clienti tornano tutte chiuse', () => {
+  const app = fs.readFileSync('js/app.js', 'utf8');
+  assert.match(app, /this\.\$watch\('view', \(\) => \{ this\.clienteHomeAperto = null; \}\);/);
+});
