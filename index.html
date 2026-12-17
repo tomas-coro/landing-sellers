@@ -596,17 +596,14 @@
                 <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(vedeTotaleLanding() ? valoreContrattiLanding : (vedeGeneratoSiti() ? valoreContrattiVenditore : (vendutoReteHome?.haTeam ? vendutoReteHome.diretto : statisticheVenditore.venduto)))"></span>
                 <span class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></span>
                 <span class="hl-sub" x-text="vedeTotaleLanding() ? 'Valore dei contratti venduti, tutta Landing' : (vedeGeneratoSiti() ? 'Valore dei siti che hai realizzato' : 'Valore dei contratti venduti')"></span>
-                <span class="hl-quota" x-show="!caricandoStatistiche">
-                  Quota maturata <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
-                </span>
               </button>
               <div class="hl-split">
                 <button type="button" class="hl-box" @click="apriIncassato()">
-                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(incassatoTotaleVenditore)"></b>
-                  <span>Già incassato</span>
+                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(statisticheVenditore.generato)"></b>
+                  <span>Quota maturata</span>
                 </button>
                 <button type="button" class="hl-box" @click="apriIncassato()">
-                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(daRicevereVenditore())"></b>
+                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(ancoraDaRicevereVenditore())"></b>
                   <span>Ancora da ricevere</span>
                 </button>
               </div>
@@ -7124,6 +7121,10 @@
             <b x-text="formattaEuro(statisticheVenditore.generato)"></b>
           </div>
           <div class="vd-row">
+            <span>Pagato dai clienti, in totale</span>
+            <b x-text="formattaEuro(incassatoTotaleVenditore)"></b>
+          </div>
+          <div class="vd-row">
             <span>Ricevuto in tasca</span>
             <b x-text="formattaEuro(ricevutoTotaleVenditore)"></b>
           </div>
@@ -8709,7 +8710,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=298', {
+      navigator.serviceWorker.register('./service-worker.js?v=299', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

@@ -4751,6 +4751,10 @@ costiPerMotoreRataEconomia(
       return Math.max(0, (Number(this.statisticheVenditore.generato) || 0) - this.incassatoTotaleVenditore);
     },
 
+    ancoraDaRicevereVenditore() {
+      return Math.max(0, (Number(this.statisticheVenditore.generato) || 0) - (Number(this.ricevutoTotaleVenditore) || 0));
+    },
+
     percentualiIncassoVenditore() {
       return percentualiIncassoVenditore(
         this.ricevutoTotaleVenditore,
