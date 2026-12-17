@@ -326,6 +326,134 @@
       this.aggiornaSnapshotEconomia();
     },
 
+    apriFoglioPagineProdotto() {
+      const vendite = this.venditeClienteElenco || [];
+      if (!vendite.length) return;
+
+      this.foglioPagine = {
+        aperto: true,
+        quantita: 5,
+        altraData: false,
+        data: this.dataISOOggi(),
+        fattura: false,
+        venditaBaseId: vendite[0].id,
+        salvando: false
+      };
+    },
+
+    chiudiFoglioPagineProdotto() {
+      if (this.foglioPagine?.salvando) return;
+      this.foglioPagine = { ...this.foglioPagine, aperto: false };
+    },
+
+    cambiaQuantitaFoglioPagine(delta) {
+      const quantita = Math.max(
+        1,
+        Math.min(500, (Number(this.foglioPagine.quantita) || 0) + delta)
+      );
+      this.foglioPagine.quantita = quantita;
+    },
+
+    totaleFoglioPagine() {
+      const segmenti = PagineProdotto.segmentiPagine(
+        this.riepilogoPagineProdottoCliente().totale,
+        Number(this.foglioPagine.quantita) || 0
+      );
+      return PagineProdotto.costoCreazione(segmenti);
+    },
+
+    // Il venditore resta quello del cliente, chiunque prema il tasto.
+    impostaVenditoreClientePagine(cliente) {
+      const form = this.venditaEconomicaForm;
+      let partecipante = form.partecipanti.find(p => p.id === cliente.venditore_id);
+
+      if (!partecipante) {
+        this.aggiungiVenditoreTerzoEconomia(cliente.venditore_id);
+        partecipante = form.partecipanti.find(p => p.id === cliente.venditore_id);
+      }
+      if (!partecipante) return false;
+
+      this.impostaVenditoreEconomia(partecipante);
+      return true;
+    },
+
+    // Cash = nessuna fattura a nessun livello. Fattura = tutto fatturato,
+    // da Alessandro al cliente e da ogni collaboratore ad Alessandro.
+    impostaFatturazionePagine(fattura) {
+      const form = this.venditaEconomicaForm;
+      const modalita = fattura ? 'totale' : 'nessuna';
+
+      form.modalitaFatturazioneAdmin = modalita;
+      form.importoFatturatoAdmin = fattura
+        ? Number(form.importoVendita) || 0
+        : 0;
+
+      form.partecipanti
+        .filter(p => p.ruolo !== 'referente')
+        .forEach(p => {
+          p.modalitaFatturazione = modalita;
+          p.faFattura = fattura;
+        });
+    },
+
+    async salvaFoglioPagineProdotto() {
+      const foglio = this.foglioPagine;
+      if (!foglio?.aperto || foglio.salvando) return;
+
+      const cliente = this.clienti.find(c => c.id === this.clienteSelezionatoId);
+      if (!cliente) return;
+
+      const quantita = Math.floor(Number(foglio.quantita) || 0);
+      if (quantita < 1) {
+        this.mostraToast('error', 'Pagine non valide', 'Indica almeno una pagina.');
+        return;
+      }
+      if (!cliente.venditore_id) {
+        this.mostraToast(
+          'error',
+          'Cliente senza venditore',
+          'Assegna prima un venditore al cliente.'
+        );
+        return;
+      }
+
+      const esistenti = this.riepilogoPagineProdottoCliente().totale;
+      const data = (foglio.altraData && foglio.data) || this.dataISOOggi();
+      const fattura = !!foglio.fattura;
+      const venditaBaseId = foglio.venditaBaseId;
+
+      this.foglioPagine.salvando = true;
+      try {
+        await this.apriEconomia('vendita');
+        await this.selezionaClienteEconomia(cliente, { senzaAvviso: true });
+
+        if (!this.impostaVenditoreClientePagine(cliente)) {
+          this.mostraErroreEconomia(
+            'Il venditore del cliente non è tra i partecipanti disponibili.',
+            'Pagine non aggiunte'
+          );
+          await this.apriScheda(cliente.id);
+          return;
+        }
+
+        Object.assign(this.configurazioneVendita(), {
+          tipo: 'pagine_prodotto',
+          pagine_prodotto: quantita,
+          pagine_prodotto_esistenti: esistenti,
+          data_pagine_prodotto: data,
+          vendita_base_id: venditaBaseId || null
+        });
+        this.aggiornaConfigurazioneVendita();
+        this.impostaFatturazionePagine(fattura);
+        this.aggiornaSnapshotEconomia();
+
+        this.foglioPagine = { ...this.foglioPagine, aperto: false };
+        await this.salvaVenditaEconomica();
+      } finally {
+        this.foglioPagine = { ...this.foglioPagine, salvando: false };
+      }
+    },
+
     valoreCanoneContrattoVendita() {
       const cfg = this.configurazioneVendita();
       if (cfg.tipo === 'pagine_prodotto') return 0;

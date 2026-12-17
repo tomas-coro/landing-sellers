@@ -17870,3 +17870,33 @@ html[data-theme="dark"] .admin-profile-avatar,html[data-theme="dark"] .assistant
   .agenda-content:not(.agenda-mode-month) .ag2-empty{grid-column:1 / -1}
 }
 html[data-theme="dark"] .ag2-txt .ag2-ritardo{color:#ff8a7a}
+
+.pp-scelta{margin-bottom:12px}
+.pp-scelta button{display:flex;width:100%;justify-content:space-between;align-items:center;min-height:48px;padding:0 14px;margin-bottom:6px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;font-size:.84rem;font-weight:700;text-align:left;cursor:pointer}
+.pp-scelta button[aria-pressed="true"]{border-color:#111;box-shadow:3px 3px 0 #111}
+html[data-theme="dark"] .pp-scelta button[aria-pressed="true"]{border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+.pp-scelta small{color:var(--muted);font-weight:600}
+.pp-step{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 8px}
+.pp-step button{min-width:52px;min-height:52px;border:2px solid #111;border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:1.6rem;font-weight:800;box-shadow:3px 3px 0 #111;cursor:pointer}
+.pp-step button:active:not(:disabled){transform:translate(2px,2px);box-shadow:none}
+.pp-step button:disabled{opacity:.4;cursor:default}
+html[data-theme="dark"] .pp-step button{border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+.pp-step input{width:96px;min-height:56px;border:0;background:none;color:var(--ink);font:inherit;font-size:2.6rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.pp-step input::-webkit-outer-spin-button,.pp-step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pp-nota{margin:0 0 10px;text-align:center;font-size:.74rem;font-weight:600;color:var(--muted)}
+.pp-tot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px;margin-bottom:12px;border:2px solid var(--line);border-radius:14px;background:var(--paper)}
+.pp-tot span{font-size:.75rem;font-weight:600;color:var(--muted)}
+.pp-tot b{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.pp-fattura{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.pp-fattura button{min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;font-size:.9rem;font-weight:800;cursor:pointer}
+.pp-fattura button[aria-pressed="true"]{border-color:#111;background:var(--lime);color:#111;box-shadow:3px 3px 0 #111}
+html[data-theme="dark"] .pp-fattura button[aria-pressed="true"]{border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+.pp-lnk{min-height:44px;padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.78rem;font-weight:700;text-decoration:underline;cursor:pointer}
+.pp-data{margin-bottom:10px}
+.pp-data input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;padding:0 12px}
+.pp-go{display:block;width:100%;min-height:54px;margin-top:6px;border:2px solid #111;border-radius:14px;background:var(--lime);color:#111;font:inherit;font-size:.95rem;font-weight:800;box-shadow:3px 3px 0 #111;cursor:pointer}
+.pp-go:active:not(:disabled){transform:translate(2px,2px);box-shadow:none}
+.pp-go:disabled{opacity:.55;cursor:default}
+html[data-theme="dark"] .pp-go{border-color:var(--lime-deep);box-shadow:3px 3px 0 rgba(200,255,61,.3)}
+.pp-foglio{z-index:1503}
+@media (prefers-reduced-motion:reduce){.pp-step button,.pp-go{transition:none}}

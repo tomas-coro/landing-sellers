@@ -1094,6 +1094,15 @@ function appState() {
     // Tutte le vendite attive del cliente aperto in scheda (blocchi Contratto).
     venditeClienteElenco: [],
     venditePagineCliente: [],
+    foglioPagine: {
+      aperto: false,
+      quantita: 5,
+      altraData: false,
+      data: '',
+      fattura: false,
+      venditaBaseId: null,
+      salvando: false
+    },
     pagamentiCliente: [],
     trasferimentiDaConfermare: [],
     quoteReteDaConfermare: [],

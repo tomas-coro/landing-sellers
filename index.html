@@ -211,7 +211,7 @@
     @touchend.passive="swipeEnd($event)"
     @touchcancel.passive="swipeCancel()"
     x-effect="
-      document.body.style.overflow = (confermaEliminazione || schedaFoglio || dettaglioVenditaAperto) ? 'hidden' : '';
+      document.body.style.overflow = (confermaEliminazione || schedaFoglio || foglioPagine.aperto || dettaglioVenditaAperto) ? 'hidden' : '';
       view;
       modalitaEconomia;
       clienteSelezionatoId;
@@ -5503,6 +5503,52 @@
         
 
 
+        <div class="scheda-sheetbg" x-show="foglioPagine.aperto" x-cloak x-transition.opacity.duration.200ms @click="chiudiFoglioPagineProdotto()"></div>
+        <div class="scheda-sheet pp-foglio" x-show="foglioPagine.aperto" x-cloak
+             x-transition:enter="scheda-sheet-motion" x-transition:enter-start="scheda-sheet-hidden"
+             x-transition:leave="scheda-sheet-motion" x-transition:leave-end="scheda-sheet-hidden"
+             role="dialog" aria-modal="true" aria-label="Aggiungi pagine prodotto"
+             @keydown.escape.window="foglioPagine.aperto && chiudiFoglioPagineProdotto()">
+          <div class="scheda-shh">
+            <h3>Aggiungi pagine prodotto</h3>
+            <button type="button" class="scheda-x" @click="chiudiFoglioPagineProdotto()" aria-label="Chiudi">×</button>
+          </div>
+          <div class="scheda-shbody">
+            <div class="pp-scelta" x-show="venditeClienteElenco.length > 1" role="group" aria-label="Vendita a cui aggiungere">
+              <template x-for="v in venditeClienteElenco" :key="'pp-' + v.id">
+                <button type="button" :aria-pressed="foglioPagine.venditaBaseId === v.id"
+                  @click="foglioPagine.venditaBaseId = v.id">
+                  <span x-text="(v.configurazione_commerciale?.nome_vendita || v.servizio || 'Contratto')"></span>
+                  <small x-text="formattaDataCompleta(v.data_vendita)"></small>
+                </button>
+              </template>
+            </div>
+            <div class="pp-step">
+              <button type="button" @click="cambiaQuantitaFoglioPagine(-1)" :disabled="foglioPagine.quantita <= 1" aria-label="Meno">−</button>
+              <input type="number" inputmode="numeric" min="1" max="500" x-model.number="foglioPagine.quantita"
+                @change="foglioPagine.quantita = Math.max(1, Math.min(500, Math.floor(Number(foglioPagine.quantita) || 1)))"
+                aria-label="Numero di pagine">
+              <button type="button" @click="cambiaQuantitaFoglioPagine(1)" :disabled="foglioPagine.quantita >= 500" aria-label="Più">+</button>
+            </div>
+            <p class="pp-nota" x-text="'Il cliente passa da ' + riepilogoPagineProdottoCliente().totale + ' a ' + (riepilogoPagineProdottoCliente().totale + (Number(foglioPagine.quantita) || 0)) + ' pagine'"></p>
+            <div class="pp-tot">
+              <span>Totale 12 mesi, pagati subito</span>
+              <b x-text="formattaEuro(totaleFoglioPagine())"></b>
+            </div>
+            <div class="pp-fattura" role="group" aria-label="Pagamento">
+              <button type="button" :aria-pressed="!foglioPagine.fattura" @click="foglioPagine.fattura = false">Cash</button>
+              <button type="button" :aria-pressed="foglioPagine.fattura" @click="foglioPagine.fattura = true">Fattura</button>
+            </div>
+            <button type="button" class="pp-lnk" x-show="!foglioPagine.altraData" @click="foglioPagine.altraData = true">Fatte in un'altra data</button>
+            <div class="pp-data" x-show="foglioPagine.altraData">
+              <input type="date" x-model="foglioPagine.data" :max="dataISOOggi()" aria-label="Data delle pagine">
+            </div>
+            <button type="button" class="pp-go" :disabled="foglioPagine.salvando || !(Number(foglioPagine.quantita) > 0)"
+              @click="salvaFoglioPagineProdotto()"
+              x-text="foglioPagine.salvando ? 'Salvo...' : 'Aggiungi ' + (Number(foglioPagine.quantita) || 0) + (Number(foglioPagine.quantita) === 1 ? ' pagina' : ' pagine')"></button>
+          </div>
+        </div>
+
         <div class="scheda-sheetbg" x-show="schedaFoglio" x-cloak x-transition.opacity.duration.200ms @click="chiudiFoglioScheda()"></div>
         <div class="scheda-sheet" x-show="schedaFoglio" x-cloak
              x-transition:enter="scheda-sheet-motion" x-transition:enter-start="scheda-sheet-hidden"
@@ -6208,7 +6254,7 @@
                 <p class="pdf-nota">Al rinnovo ogni pagina paga i mesi trascorsi dalla sua creazione, al prezzo bloccato alla creazione.</p>
               </div>
               <button type="button" class="btn btn-ghost" x-show="venditeClienteElenco.length"
-                @click="chiudiFoglioScheda(); iniziaAggiuntaPagineProdotto()">
+                @click="chiudiFoglioScheda(); apriFoglioPagineProdotto()">
                 Aggiungi pagine prodotto
               </button>
               <div class="scheda-kv"><span>Pacchetto</span><b x-text="s.pacchetto"></b></div>
@@ -8495,7 +8541,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=285', {
+      navigator.serviceWorker.register('./service-worker.js?v=286', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
