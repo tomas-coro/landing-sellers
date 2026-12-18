@@ -2102,7 +2102,7 @@
           </div>
         </section>
 
-        <section class="ob-home ob-home-admin" aria-label="I tuoi obiettivi" x-show="vedeObiettivi() && !caricandoStatistiche" x-cloak
+        <section class="ob-home ob-home-admin" aria-label="I tuoi obiettivi" x-show="vedeObiettivi() && venditeObiettiviPronte" x-cloak
               x-data="{ lista: [] }" x-effect="lista = obiettiviAttivi(); obiettiviCaricati">
               <div class="ob-home-head"><span class="hl-k">I TUOI OBIETTIVI</span></div>
               <p class="err" x-show="erroreObiettivi" x-text="erroreObiettivi"></p>
@@ -8840,7 +8840,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=308', {
+      navigator.serviceWorker.register('./service-worker.js?v=309', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

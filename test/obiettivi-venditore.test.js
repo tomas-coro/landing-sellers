@@ -104,3 +104,41 @@ test('migrazione: policy solo proprietario, nessun admin, nessun accesso anon', 
   assert.ok(/revoke all on public\.obiettivi_venditore from public, anon/.test(sql));
   assert.equal((sql.match(/profilo_id = \(select auth\.uid\(\)\)/g) || []).length >= 4, true);
 });
+
+test('admin: carica le proprie vendite e gli obiettivi senza passare dalle statistiche venditore', async () => {
+  const chiamate = [];
+  const finto = tabella => {
+    const q = {
+      select() { return q; },
+      eq(campo, valore) { chiamate.push([tabella, campo, valore]); return q; },
+      order() { return q; },
+      then(ok) {
+        const dati = tabella === 'vendite'
+          ? [{ id: 'a', cliente_id: 'c', importo_vendita: 800, stato: 'attiva', venditore_id: 'tomas', data_vendita: '2026-12-02' }]
+          : [];
+        return Promise.resolve({ data: dati, error: null }).then(ok);
+      }
+    };
+    return q;
+  };
+  global.window = { supabaseClient: { from: finto } };
+  try {
+    const s = appState();
+    s.sessione = { user: { id: 'tomas' } };
+    s.profilo = { ruolo: 'admin' };
+    s.dataISOOggi = () => '2026-12-18';
+    assert.equal(s.venditeObiettiviPronte, false);
+    await s.caricaObiettiviAdmin();
+    assert.equal(s.venditeObiettiviPronte, true);
+    assert.equal(s.venditeProprieObiettivi.length, 1);
+    assert.ok(chiamate.some(c => c[0] === 'vendite' && c[1] === 'venditore_id' && c[2] === 'tomas'));
+    assert.equal(s.vedeObiettivi(), true);
+  } finally {
+    delete global.window;
+  }
+});
+
+test('Home admin: la sezione obiettivi si mostra quando le sue vendite sono pronte', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(/ob-home ob-home-admin"[^>]*x-show="vedeObiettivi\(\) && venditeObiettiviPronte"/.test(html));
+});

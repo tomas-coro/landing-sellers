@@ -1943,6 +1943,7 @@ function appState() {
       if (this.isAdmin) {
         await this.caricaDashboardAdmin();
         await this.caricaClienti();
+        this.caricaObiettiviAdmin();
         this.view = 'admin';
       } else {
         await this.caricaVenditoriTeam();
@@ -2035,6 +2036,7 @@ function appState() {
         if (this.isAdmin) {
           await this.caricaDashboardAdmin();
           await this.caricaClienti();
+          await this.caricaObiettiviAdmin();
         } else {
           await this.caricaClienti();
           await this.caricaStatisticheVenditore();

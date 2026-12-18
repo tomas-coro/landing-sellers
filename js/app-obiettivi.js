@@ -159,6 +159,7 @@
     obiettivi: [],
     obiettiviRicorrenti: [],
     obiettiviCaricati: false,
+    venditeObiettiviPronte: false,
     erroreObiettivi: '',
     obiettivoFormAperto: false,
     obiettivoForm: { importo: '', tipo: 'mese', inizio: '', fine: '', ripeti: false },
@@ -176,6 +177,28 @@
 
     vedeObiettivi() {
       return Boolean(this.sessione) && this.profilo?.ruolo !== 'developer';
+    },
+
+    // L'admin non passa da caricaStatisticheVenditore (che e' del venditore):
+    // per i suoi obiettivi servono solo le sue vendite, lette direttamente.
+    async caricaObiettiviAdmin() {
+      const profiloId = this.sessione?.user?.id;
+      if (!profiloId) return;
+
+      try {
+        const { data, error } = await window.supabaseClient
+          .from('vendite')
+          .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita')
+          .eq('venditore_id', profiloId);
+        if (error) throw error;
+        this.venditeProprieObiettivi = data || [];
+        this.venditeObiettiviPronte = true;
+      } catch (errore) {
+        console.warn('Vendite per gli obiettivi non disponibili:', errore?.message || errore);
+        this.erroreObiettivi = 'Non riesco a calcolare il venduto per gli obiettivi.';
+      }
+
+      await this.caricaObiettivi();
     },
 
     async caricaObiettivi() {
