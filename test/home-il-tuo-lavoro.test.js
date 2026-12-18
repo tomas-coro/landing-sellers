@@ -207,10 +207,12 @@ test('percentualiIncassoVenditore somma sempre 100 e regge lo zero', () => {
   assert.deepEqual(percentualiIncassoVenditore(100, 0, 0), { ricevuto: 100, team: 0, clienti: 0 });
 });
 
-test('Home: riquadri Quota maturata e Ancora da ricevere (caso Nicola: 594 - 207,33)', () => {
+test('Home: riquadri Incassato e Da incassare (caso Nicola: 594 - 207,33)', () => {
   const fs = require('node:fs');
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('<span>Quota maturata</span>'));
+  assert.ok(html.includes('<span>Incassato</span>'));
+  assert.ok(html.includes('<span>Da incassare</span>'));
+  assert.ok(html.includes('VENDUTO DA TE'));
   assert.ok(!html.includes('<span>Già incassato</span>'));
   const app = fs.readFileSync('js/app.js', 'utf8');
   assert.match(app, /ancoraDaRicevereVenditore\(\) \{/);

@@ -593,7 +593,7 @@
 
             <div class="hl-hero">
               <button type="button" class="hl-hero-top" @click="dettaglioLavoroAperto = true" aria-haspopup="dialog">
-                <span class="hl-k" x-text="vedeTotaleLanding() ? 'GENERATO LANDING' : (vedeGeneratoSiti() ? 'GENERATO DAI TUOI SITI' : 'GENERATO DA TE')"></span>
+                <span class="hl-k" x-text="vedeTotaleLanding() ? 'VENDUTO LANDING' : (vedeGeneratoSiti() ? 'GENERATO DAI TUOI SITI' : 'VENDUTO DA TE')"></span>
                 <span class="hl-vedi">Dettaglio ›</span>
                 <span class="hl-big" x-show="!caricandoStatistiche" x-text="formattaEuro(vedeTotaleLanding() ? valoreContrattiLanding : (vedeGeneratoSiti() ? valoreContrattiVenditore : (vendutoReteHome?.haTeam ? vendutoReteHome.diretto : statisticheVenditore.venduto)))"></span>
                 <span class="skeleton-block skeleton-metric-value" x-show="caricandoStatistiche" aria-hidden="true"></span>
@@ -601,12 +601,12 @@
               </button>
               <div class="hl-split">
                 <button type="button" class="hl-box" @click="apriIncassato()">
-                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(statisticheVenditore.generato)"></b>
-                  <span>Quota maturata</span>
+                  <b x-show="!caricandoStatistiche" x-text="formattaEuro(ricevutoTotaleVenditore)"></b>
+                  <span>Incassato</span>
                 </button>
                 <button type="button" class="hl-box" @click="apriIncassato()">
                   <b x-show="!caricandoStatistiche" x-text="formattaEuro(ancoraDaRicevereVenditore())"></b>
-                  <span>Ancora da ricevere</span>
+                  <span>Da incassare</span>
                 </button>
               </div>
               <div class="hl-track hl-track-3" aria-hidden="true">
@@ -8715,7 +8715,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=306', {
+      navigator.serviceWorker.register('./service-worker.js?v=307', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
