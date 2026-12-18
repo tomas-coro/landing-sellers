@@ -1087,6 +1087,63 @@
       );
     },
 
+    /* Scadenza di oggi del contratto a cui e legato uno sconto sui rinnovi:
+       data, '' se il contratto non ha scadenza, undefined se non e piu tra
+       le vendite attive del cliente. */
+    scadenzaContrattoPerRinnovo() {
+      const elenco = this.venditeClienteElenco || [];
+      return id => {
+        const base = elenco.find(v => v.id === id);
+        return base
+          ? this.scadenzaContrattoDaConfigurazione(base.configurazione_commerciale)
+          : undefined;
+      };
+    },
+
+    /* Sconto sui rinnovi di un lotto, con la fine di oggi del contratto legato
+       (se non lo si trova resta la data salvata nel lotto). */
+    scontoRinnoviAttuale(sconto, scadenzaBase) {
+      if (!sconto) return null;
+      const fineBase = sconto.vendita_base_id ? scadenzaBase(sconto.vendita_base_id) : undefined;
+      return {
+        percentuale: sconto.percentuale,
+        fino_al: fineBase !== undefined ? fineBase : (sconto.fino_al || '')
+      };
+    },
+
+    /* Il contratto a cui e legata l'aggiunta e quello scritto sulla sua riga di
+       vendita (la migrazione lo aggiorna se il contratto viene modificato): la
+       copia dentro il lotto puo essere rimasta quella di prima. */
+    scontoRinnoviSulContrattoAttuale(sconto, vendita) {
+      const baseId = vendita?.configurazione_commerciale?.vendita_base_id;
+      return sconto && baseId ? { ...sconto, vendita_base_id: baseId } : sconto;
+    },
+
+    /* Aggiunte di pagine prodotto legate a un contratto, dalla piu vecchia. */
+    aggiunteDelContratto(vendita) {
+      const scadenzaBase = this.scadenzaContrattoPerRinnovo();
+      return (this.venditePagineCliente || [])
+        .filter(a => a.configurazione_commerciale?.vendita_base_id === vendita?.id)
+        .map(a => {
+          const lotto = (a.configurazione_commerciale?.pagine_prodotto_lotti || [])[0] || {};
+          return {
+            id: a.id,
+            pagine: Number(lotto.pagine) || 0,
+            data: lotto.data || a.data_vendita || '',
+            importo: Number(a.importo_vendita) || 0,
+            scontoRinnovi: this.scontoRinnoviAttuale(
+              this.scontoRinnoviSulContrattoAttuale(lotto.scontoRinnovi, a),
+              scadenzaBase
+            )
+          };
+        })
+        .sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    },
+
+    totaleAggiunteDelContratto(vendita) {
+      return this.aggiunteDelContratto(vendita).reduce((totale, a) => totale + a.importo, 0);
+    },
+
     /* Pagine prodotto del cliente: lotti del contratto e delle aggiunte,
        con quanto pagheranno al prossimo rinnovo (mesi interi, prezzo bloccato). */
     riepilogoPagineProdottoCliente() {
@@ -1097,27 +1154,38 @@
       ];
       const lotti = vendite
         .flatMap(v => (v.configurazione_commerciale?.pagine_prodotto_lotti || [])
-          .map(lotto => ({ ...lotto, venditaId: v.id, aggiunta: idAggiunte.has(v.id) })))
+          .map(lotto => ({
+            ...lotto,
+            venditaId: v.id,
+            aggiunta: idAggiunte.has(v.id),
+            scontoRinnovi: this.scontoRinnoviSulContrattoAttuale(lotto.scontoRinnovi, v)
+          })))
         .filter(lotto => Number(lotto.pagine) > 0)
         .sort((a, b) => String(a.data).localeCompare(String(b.data)));
 
       const dataRinnovo = String(this.clienteSelezionato()?.data_rinnovo || '').slice(0, 10);
+      const scadenzaBase = this.scadenzaContrattoPerRinnovo();
+      const idContratti = new Set((this.venditeClienteElenco || []).map(v => v.id));
+      const venditaLegata = new Map((this.venditePagineCliente || []).map(
+        v => [v.id, idContratti.has(v.configurazione_commerciale?.vendita_base_id)]
+      ));
 
       return {
         totale: PagineProdotto.totalePagine(lotti),
         dataRinnovo,
-        rinnovoTotale: dataRinnovo ? PagineProdotto.costoRinnovo(lotti, dataRinnovo) : 0,
+        rinnovoTotale: dataRinnovo ? PagineProdotto.costoRinnovo(lotti, dataRinnovo, scadenzaBase) : 0,
         lotti: lotti.map(lotto => ({
           data: lotto.data,
           pagine: lotto.pagine,
           venditaId: lotto.venditaId,
           aggiunta: lotto.aggiunta,
-          scontoRinnovi: lotto.scontoRinnovi || null,
+          legata: !!venditaLegata.get(lotto.venditaId),
+          scontoRinnovi: this.scontoRinnoviAttuale(lotto.scontoRinnovi, scadenzaBase),
           prezzi: (lotto.segmenti || [])
             .map(s => `${s.pagine} a ${this.formattaNumeroEuro(s.prezzoMensile)}`)
             .join(' + '),
           mesi: dataRinnovo ? PagineProdotto.mesiTrascorsi(lotto.data, dataRinnovo) : 0,
-          rinnovo: dataRinnovo ? PagineProdotto.costoRinnovoLotto(lotto, dataRinnovo) : 0
+          rinnovo: dataRinnovo ? PagineProdotto.costoRinnovoLotto(lotto, dataRinnovo, scadenzaBase) : 0
         }))
       };
     },

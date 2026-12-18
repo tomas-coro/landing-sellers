@@ -76,28 +76,47 @@
     return Math.max(0, Math.min(MESI_ANNO, mesi));
   }
 
-  /* Lo sconto "anche sui rinnovi" vale solo fino alla scadenza del contratto
-     base ed e' sempre una percentuale: il rinnovo e' proporzionale ai mesi. */
-  function scontoRinnovoAttivo(lotto, dataRinnovo) {
+  /* Lo sconto "anche sui rinnovi" e legato al contratto base: vale fino alla
+     sua scadenza di oggi (letta con scadenzaBase(id): data, '' se il contratto
+     non ha scadenza, undefined se non si trova). Se il contratto non si trova
+     vale la data salvata nel lotto. E sempre una percentuale: il rinnovo e
+     proporzionale ai mesi. */
+  function scontoRinnovoAttivo(lotto, dataRinnovo, scadenzaBase) {
     const sconto = lotto.scontoRinnovi;
-    if (!sconto || !(Number(sconto.percentuale) > 0) || !sconto.fino_al) return 0;
-    return String(dataRinnovo || '').slice(0, 10) <= String(sconto.fino_al).slice(0, 10)
-      ? Number(sconto.percentuale)
-      : 0;
+    if (!sconto || !(Number(sconto.percentuale) > 0)) return 0;
+
+    let fine = sconto.fino_al ? String(sconto.fino_al).slice(0, 10) : '';
+    let seguiContratto = false;
+
+    if (sconto.vendita_base_id && typeof scadenzaBase === 'function') {
+      const scadenza = scadenzaBase(sconto.vendita_base_id);
+      if (scadenza !== undefined) {
+        fine = scadenza ? String(scadenza).slice(0, 10) : '';
+        seguiContratto = true;
+      }
+    }
+
+    if (!fine) return seguiContratto ? Number(sconto.percentuale) : 0;
+    return String(dataRinnovo || '').slice(0, 10) <= fine ? Number(sconto.percentuale) : 0;
   }
 
-  function costoRinnovoLotto(lotto, dataRinnovo) {
+  function costoRinnovoLotto(lotto, dataRinnovo, scadenzaBase) {
     const mesi = mesiTrascorsi(lotto.data, dataRinnovo);
     const listino = (lotto.segmenti || []).reduce(
       (totale, s) => totale + intero(s.pagine) * Number(s.prezzoMensile) * mesi,
       0
     );
-    return arrotonda(listino * (1 - scontoRinnovoAttivo(lotto, dataRinnovo) / 100));
+    return arrotonda(
+      listino * (1 - scontoRinnovoAttivo(lotto, dataRinnovo, scadenzaBase) / 100)
+    );
   }
 
-  function costoRinnovo(lotti, dataRinnovo) {
+  function costoRinnovo(lotti, dataRinnovo, scadenzaBase) {
     return arrotonda(
-      (lotti || []).reduce((totale, lotto) => totale + costoRinnovoLotto(lotto, dataRinnovo), 0)
+      (lotti || []).reduce(
+        (totale, lotto) => totale + costoRinnovoLotto(lotto, dataRinnovo, scadenzaBase),
+        0
+      )
     );
   }
 
@@ -167,11 +186,12 @@
     };
 
     const euroSconto = scontoPagine(importoIniziale, sconto);
-    if (sconto && sconto.rinnovi && sconto.fino_al && euroSconto > 0) {
+    if (sconto && sconto.rinnovi && (sconto.fino_al || sconto.vendita_base_id) && euroSconto > 0) {
       lotto.scontoRinnovi = {
-        percentuale: arrotonda(euroSconto / importoIniziale * 100),
-        fino_al: String(sconto.fino_al).slice(0, 10)
+        percentuale: arrotonda(euroSconto / importoIniziale * 100)
       };
+      if (sconto.fino_al) lotto.scontoRinnovi.fino_al = String(sconto.fino_al).slice(0, 10);
+      if (sconto.vendita_base_id) lotto.scontoRinnovi.vendita_base_id = String(sconto.vendita_base_id);
     }
     return lotto;
   }

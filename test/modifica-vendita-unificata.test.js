@@ -71,5 +71,5 @@ test('il form della matita non duplica servizi e prezzo e non modifica la vendit
   );
   // La vendita si modifica dai blocchi Contratto della scheda, non da Modifica cliente.
   assert.doesNotMatch(html, /x-show="clienteInModificaId && venditaClienteAttiva\?\.id"/);
-  assert.match(html, /x-for="v in venditeClienteElenco"[\s\S]{0,1200}modificaVenditaCliente\(v\)/);
+  assert.match(html, /x-for="v in venditeClienteElenco"[\s\S]{0,3500}modificaVenditaCliente\(v\)/);
 });

@@ -239,23 +239,36 @@ test('cambio tipo di sconto: lo sconto resta lo stesso espresso nel nuovo modo',
   assert.equal(app.venditaEconomicaForm.importoVendita, 54);
 });
 
-test('sconto sui rinnovi: salvato nel lotto con la scadenza del contratto base', async () => {
+test('sconto sui rinnovi: salvato nel lotto, legato al contratto base e con la sua scadenza di oggi', async () => {
   const app = creaAppFoglio();
   await app.apriFoglioPagineProdotto();
   app.foglioPagine.scontoRinnovi = true;
   app.scegliScontoPercentualeFoglio(10);
   const lotto = app.configurazioneVendita().pagine_prodotto_lotti[0];
-  assert.deepEqual(lotto.scontoRinnovi, { percentuale: 10, fino_al: '2027-03-12' });
+  assert.deepEqual(lotto.scontoRinnovi, {
+    percentuale: 10, fino_al: '2027-03-12', vendita_base_id: 'v1'
+  });
 });
 
-test('sconto sui rinnovi senza scadenza del contratto base: non si applica', async () => {
+test('sconto sui rinnovi, contratto base senza scadenza: resta legato al contratto, senza data', async () => {
   const app = creaAppFoglio();
   app.venditeClienteElenco = [{ id: 'v1', configurazione_commerciale: {} }];
   await app.apriFoglioPagineProdotto();
   app.foglioPagine.scontoRinnovi = true;
   app.scegliScontoPercentualeFoglio(10);
+  assert.equal(app.configurazioneVendita().sconto_pagine_rinnovi, true);
+  assert.deepEqual(app.configurazioneVendita().pagine_prodotto_lotti[0].scontoRinnovi, {
+    percentuale: 10, vendita_base_id: 'v1'
+  });
+});
+
+test('sconto solo su questo acquisto: il lotto non ricorda nessuno sconto sui rinnovi', async () => {
+  const app = creaAppFoglio();
+  await app.apriFoglioPagineProdotto();
+  app.scegliScontoPercentualeFoglio(10);
   assert.equal(app.configurazioneVendita().sconto_pagine_rinnovi, false);
   assert.equal(app.configurazioneVendita().pagine_prodotto_lotti[0].scontoRinnovi, undefined);
+  assert.equal(app.configurazioneVendita().vendita_base_id, 'v1');
 });
 
 test('Incassato: importo incassato = totale scontato, data oggi, metodo da scegliere (nessun default)', async () => {

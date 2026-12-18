@@ -186,3 +186,46 @@ test('sconto sui rinnovi senza data di scadenza: non si applica mai in silenzio'
   assert.equal('scontoRinnovi' in lotto, false);
   assert.equal(costoRinnovo([lotto], '2027-03-01'), 30);
 });
+
+const scontoDieciLegato = {
+  tipo: 'percentuale', valore: 10, rinnovi: true, fino_al: '2027-03-12', vendita_base_id: 'base-1'
+};
+
+test('sconto legato al contratto: ricorda quale contratto, oltre alla data di quel momento', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', scontoDieciLegato);
+  assert.deepEqual(lotto.scontoRinnovi, {
+    percentuale: 10, fino_al: '2027-03-12', vendita_base_id: 'base-1'
+  });
+});
+
+test('sconto legato al contratto: la scadenza si legge dal contratto, non dalla data copiata', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', scontoDieciLegato);
+  const prolungato = id => (id === 'base-1' ? '2028-03-12' : undefined);
+  assert.equal(costoRinnovo([lotto], '2027-03-13'), 30);
+  assert.equal(costoRinnovo([lotto], '2027-03-13', prolungato), 27);
+  assert.equal(costoRinnovo([lotto], '2028-03-13', prolungato), 120);
+});
+
+test('sconto legato a un contratto senza scadenza: vale finche il contratto e attivo', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', {
+    tipo: 'percentuale', valore: 10, rinnovi: true, fino_al: '', vendita_base_id: 'base-1'
+  });
+  assert.deepEqual(lotto.scontoRinnovi, { percentuale: 10, vendita_base_id: 'base-1' });
+  const senzaScadenza = id => (id === 'base-1' ? '' : undefined);
+  assert.equal(costoRinnovo([lotto], '2031-03-01', senzaScadenza), 108);
+  assert.equal(costoRinnovo([lotto], '2027-03-01', senzaScadenza), 27);
+});
+
+test('sconto legato a un contratto che non si trova piu: si usa la data salvata', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', scontoDieciLegato);
+  const introvabile = () => undefined;
+  assert.equal(costoRinnovo([lotto], '2027-03-12', introvabile), 27);
+  assert.equal(costoRinnovo([lotto], '2027-03-13', introvabile), 30);
+});
+
+test('sconto legato senza data e contratto introvabile: nessuno sconto, mai in silenzio', () => {
+  const lotto = creaLotto(0, 10, '2026-12-01', {
+    tipo: 'percentuale', valore: 10, rinnovi: true, vendita_base_id: 'base-1'
+  });
+  assert.equal(costoRinnovo([lotto], '2027-03-01', () => undefined), 30);
+});

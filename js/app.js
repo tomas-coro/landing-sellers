@@ -633,6 +633,7 @@ function formVenditaEconomicaVuoto() {
       sconto_pagine_valore: 0,
       sconto_pagine_rinnovi: false,
       sconto_pagine_fino_al: '',
+      vendita_base_id: null,
 
       // Inserita una sola volta durante la vendita e sincronizzata
       // automaticamente con la scheda cliente.

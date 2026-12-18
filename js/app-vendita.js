@@ -459,7 +459,7 @@
         vendita_base_id: foglio.venditaBaseId || null,
         sconto_pagine_tipo: valore > 0 ? foglio.scontoTipo : '',
         sconto_pagine_valore: valore,
-        sconto_pagine_rinnovi: !!(foglio.scontoRinnovi && scadenza && valore > 0),
+        sconto_pagine_rinnovi: !!(foglio.scontoRinnovi && valore > 0),
         sconto_pagine_fino_al: scadenza
       });
       this.aggiornaConfigurazioneVendita();
@@ -695,7 +695,8 @@
         tipo: cfg.sconto_pagine_tipo,
         valore: cfg.sconto_pagine_valore,
         rinnovi: !!cfg.sconto_pagine_rinnovi,
-        fino_al: cfg.sconto_pagine_fino_al
+        fino_al: cfg.sconto_pagine_fino_al,
+        vendita_base_id: cfg.vendita_base_id
       };
     },
 

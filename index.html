@@ -5625,12 +5625,12 @@
                   <p class="pp-sub">Per quanto tempo</p>
                   <div class="pp-seg" role="group" aria-label="Durata dello sconto">
                     <button type="button" :aria-pressed="!foglioPagine.scontoRinnovi" @click="foglioPagine.scontoRinnovi = false; aggiornaFoglioPagine()">Solo questo acquisto</button>
-                    <button type="button" :aria-pressed="foglioPagine.scontoRinnovi && !!foglioPagine.scadenzaBase" :disabled="!foglioPagine.scadenzaBase"
-                      @click="foglioPagine.scontoRinnovi = true; aggiornaFoglioPagine()">Anche sui rinnovi</button>
+                    <button type="button" :aria-pressed="foglioPagine.scontoRinnovi"
+                      @click="foglioPagine.scontoRinnovi = true; aggiornaFoglioPagine()">Per tutta la durata del contratto</button>
                   </div>
                   <p class="pp-nota pp-nota-l" x-show="foglioPagine.scontoRinnovi && foglioPagine.scadenzaBase"
-                    x-text="'Il rinnovo resta scontato fino al ' + formattaDataCompleta(foglioPagine.scadenzaBase) + ' (scadenza del contratto base).'"></p>
-                  <p class="pp-nota pp-nota-l" x-show="!foglioPagine.scadenzaBase">Il contratto scelto non ha una scadenza: lo sconto vale solo per questo acquisto.</p>
+                    x-text="'Il rinnovo resta scontato finché dura il contratto base (oggi fino al ' + formattaDataCompleta(foglioPagine.scadenzaBase) + '). Se il contratto cambia, lo sconto lo segue.'"></p>
+                  <p class="pp-nota pp-nota-l" x-show="foglioPagine.scontoRinnovi && !foglioPagine.scadenzaBase">Il contratto scelto non ha una scadenza: lo sconto sui rinnovi vale finché il contratto è attivo.</p>
                 </div>
               </section>
 
@@ -6392,14 +6392,35 @@
                   <div class="scheda-kv"><span>Contratto</span><b x-text="titoloVenditaCliente(v)"></b></div>
                   <div class="scheda-kv"><span>Importo vendita</span><b class="num" x-text="formattaEuro(v.importo_vendita || 0)"></b></div>
                   <div class="scheda-kv" x-show="v.data_vendita"><span>Data vendita</span><b x-text="v.data_vendita ? formattaData(v.data_vendita) : ''"></b></div>
+                  <template x-if="aggiunteDelContratto(v).length">
+                    <div>
+                      <div class="scheda-kv"><span x-text="'Aggiunte (' + aggiunteDelContratto(v).length + ')'"></span><b class="num" x-text="formattaEuro(totaleAggiunteDelContratto(v))"></b></div>
+                      <div class="scheda-kv"><span>Totale contratto</span><b class="num" x-text="formattaEuro((Number(v.importo_vendita) || 0) + totaleAggiunteDelContratto(v))"></b></div>
+                      <p class="pdf-nota">Aggiunte</p>
+                      <template x-for="a in aggiunteDelContratto(v)" :key="a.id">
+                        <div class="scheda-aggiunta">
+                          <span x-text="a.pagine + ' pagine · ' + formattaDataCompleta(a.data)"></span>
+                          <b class="num" x-text="formattaEuro(a.importo)"></b>
+                          <span class="scheda-chip" x-show="a.scontoRinnovi"
+                            x-text="'-' + a.scontoRinnovi?.percentuale + '% ' + (a.scontoRinnovi?.fino_al ? 'fino al ' + formattaDataCompleta(a.scontoRinnovi.fino_al) : 'per tutto il contratto')"></span>
+                          <span class="scheda-chip scheda-chip-n" x-show="!a.scontoRinnovi">solo questo acquisto</span>
+                          <button type="button" class="btn btn-danger" x-show="isAdmin"
+                            :disabled="annullandoVendita"
+                            @click="annullaVenditaCliente({ id: a.id }, 'Annullare l\'aggiunta di ' + a.pagine + ' pagine prodotto del ' + formattaDataCompleta(a.data) + '? Sparisce dal riepilogo e dal calcolo del rinnovo.')">
+                            Annulla
+                          </button>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
                   <button type="button" class="btn btn-ghost" @click="apriPdfRiepilogo(v)">
                     Genera PDF
                   </button>
                   <button type="button" class="btn btn-danger"
                     x-show="isAdmin"
-                    :disabled="annullandoVendita"
+                    :disabled="annullandoVendita || aggiunteDelContratto(v).length > 0"
                     @click="annullaVenditaCliente(v)"
-                    x-text="annullandoVendita ? 'Annullamento...' : 'Annulla vendita'">
+                    x-text="aggiunteDelContratto(v).length ? 'Annulla vendita (prima le ' + aggiunteDelContratto(v).length + ' aggiunte)' : (annullandoVendita ? 'Annullamento...' : 'Annulla vendita')">
                   </button>
                   <button type="button" class="btn btn-primary"
                     x-show="v.id !== venditaClienteAttiva?.id || venditaModificabileCliente()"
@@ -6420,7 +6441,7 @@
                   <div class="scheda-kv">
                     <span x-text="l.pagine + ' pagine · ' + formattaDataCompleta(l.data) + ' · ' + l.prezzi"></span>
                     <b class="num" x-text="r.dataRinnovo ? formattaEuro(l.rinnovo) + ' (' + l.mesi + ' mesi)' : ''"></b>
-                    <button type="button" class="btn btn-danger" x-show="isAdmin && l.aggiunta"
+                    <button type="button" class="btn btn-danger" x-show="isAdmin && l.aggiunta && !l.legata"
                       :disabled="annullandoVendita"
                       @click="annullaVenditaCliente({ id: l.venditaId }, 'Annullare l\'aggiunta di ' + l.pagine + ' pagine prodotto del ' + formattaDataCompleta(l.data) + '? Sparisce dal riepilogo e dal calcolo del rinnovo.')">
                       Annulla aggiunta
