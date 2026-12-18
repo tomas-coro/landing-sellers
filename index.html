@@ -8487,6 +8487,7 @@
               <span>DA RICEVERE</span>
               <strong x-text="(trasferimentiDaConfermare.length + consegneInArrivo.length) === 0 ? 'Niente da confermare' : (consegneInArrivo.length ? consegneInArrivo.length + (consegneInArrivo.length === 1 ? ' pagamento' : ' pagamenti') : '') + (consegneInArrivo.length && trasferimentiDaConfermare.length ? ' e ' : '') + (trasferimentiDaConfermare.length ? trasferimentiDaConfermare.length + (trasferimentiDaConfermare.length === 1 ? ' quota ricevuta' : ' quote ricevute') : '') + ' da confermare'"></strong>
             </div>
+            <button type="button" class="quote-sel-toggle" x-show="trasferimentiDaConfermareRaggruppati().length > 1" @click="attivaSelezioneQuote()" x-text="selezioneQuote.attiva ? 'Annulla' : 'Seleziona'"></button>
           </div>
           <div class="cons-lista" x-show="consegneInArrivo.length > 0">
             <template x-for="g in consegneInArrivo" :key="'consegna-' + g.gruppoId">
@@ -8511,22 +8512,28 @@
               </div>
             </template>
           </div>
-          <div class="home-attention-list" x-show="trasferimentiDaConfermare.length > 0">
+          <div class="home-attention-list" :class="selezioneQuote.attiva && 'quote-sel-on'" x-show="trasferimentiDaConfermare.length > 0">
             <template x-for="quota in trasferimentiDaConfermareRaggruppati()" :key="'da-ricevere-' + quota.chiave">
-              <button type="button" class="home-attention-row" @click="quota.pagamentoIds.length > 1 ? apriDettaglioQuoteGruppo(quota) : confermaQuotaConDettaglio(quota)">
-                <span class="home-attention-dot type-rata"></span>
+              <button type="button" class="home-attention-row" :class="selezioneQuote.attiva && quotaScelta(quota) && 'is-scelta'" @click="selezioneQuote.attiva ? scegliQuota(quota) : (quota.pagamentoIds.length > 1 ? apriDettaglioQuoteGruppo(quota) : confermaQuotaConDettaglio(quota))">
+                <span class="home-attention-dot type-rata" x-show="!selezioneQuote.attiva"></span>
+                <span class="quote-sel-ck" x-show="selezioneQuote.attiva" :aria-checked="quotaScelta(quota)" role="checkbox" x-text="quotaScelta(quota) ? '✓' : ''"></span>
                 <div>
                   <strong x-text="formattaEuro(quota.quota_effettiva)"></strong>
                   <span class="quota-colore" x-show="etichettaColoreQuota(quota) && !etichettaColoreQuota(quota).black" :class="etichettaColoreQuota(quota)?.classe" x-text="etichettaColoreQuota(quota)?.testo"></span>
                   <span class="quota-colore is-mista" x-show="etichettaColoreQuota(quota)?.black" :aria-label="etichettaColoreQuota(quota)?.testo"><i class="qc-w" :style="'flex-grow:' + etichettaColoreQuota(quota)?.white" x-text="etichettaColoreQuota(quota)?.white + '%'"></i><i class="qc-b" :style="'flex-grow:' + etichettaColoreQuota(quota)?.black" x-text="etichettaColoreQuota(quota)?.black + '%'"></i></span>
                   <small x-text="(quota.controparteNome ? 'Da ' + quota.controparteNome : 'Da confermare') + (quota.clienteNome ? ' · ' + quota.clienteNome : '') + (quota.pagamentoIds.length > 1 ? ' · ' + quota.pagamentoIds.length + ' incassi' : '')"></small>
                 </div>
-                <span class="event-done-action" x-show="quota.pagamentoIds.length === 1" x-text="quota.pagamentoIds.includes(confermandoTrasferimentoId) ? '...' : '✓ Conferma'"></span>
-                <span class="home-attention-arrow" x-show="quota.pagamentoIds.length > 1">›</span>
+                <span class="event-done-action" x-show="quota.pagamentoIds.length === 1 && !selezioneQuote.attiva" x-text="quota.pagamentoIds.includes(confermandoTrasferimentoId) ? '...' : '✓ Conferma'"></span>
+                <span class="home-attention-arrow" x-show="quota.pagamentoIds.length > 1 && !selezioneQuote.attiva">›</span>
               </button>
             </template>
           </div>
         </section>
+
+        <div class="quote-sel-bar" x-show="selezioneQuote.attiva && quoteScelte().length > 0" x-cloak>
+          <span x-text="quoteScelte().length + (quoteScelte().length === 1 ? ' quota scelta' : ' quote scelte')"></span>
+          <button type="button" class="quote-sel-go" :disabled="!!confermandoTrasferimentoId" @click="confermaQuoteScelte()" x-text="'Conferma ' + quoteScelte().length + ' · ' + formattaEuro(totaleQuoteScelte())"></button>
+        </div>
 
         <section class="home-attention home-today-v3 quote-operation-section" style="margin-top:14px" x-show="quoteReteDaConfermare.length > 0">
           <div class="home-section-title">
@@ -8840,7 +8847,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=311', {
+      navigator.serviceWorker.register('./service-worker.js?v=312', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

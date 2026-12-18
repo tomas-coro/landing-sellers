@@ -1926,6 +1926,86 @@
       }
     },
 
+    // Selezione multipla in "Da ricevere": una fattura unica puo coprire
+    // quote di clienti diversi, quindi si spuntano le righe e si conferma
+    // una volta sola. Una riga raggruppata (es. 2 incassi) conta come una.
+    attivaSelezioneQuote() {
+      this.selezioneQuote = { attiva: !this.selezioneQuote.attiva, chiavi: [] };
+    },
+
+    quotaScelta(quota) {
+      return this.selezioneQuote.chiavi.includes(quota.chiave);
+    },
+
+    scegliQuota(quota) {
+      const chiavi = this.selezioneQuote.chiavi;
+      this.selezioneQuote.chiavi = chiavi.includes(quota.chiave)
+        ? chiavi.filter(chiave => chiave !== quota.chiave)
+        : [...chiavi, quota.chiave];
+    },
+
+    quoteScelte() {
+      return this.trasferimentiDaConfermareRaggruppati()
+        .filter(quota => this.selezioneQuote.chiavi.includes(quota.chiave));
+    },
+
+    totaleQuoteScelte() {
+      return this.quoteScelte()
+        .reduce((somma, quota) => somma + Number(quota.quota_effettiva || 0), 0);
+    },
+
+    async confermaQuoteScelte() {
+      const scelte = this.quoteScelte();
+      if (!scelte.length || this.confermandoTrasferimentoId) return;
+
+      const pagamentoIds = scelte.flatMap(quota => quota.pagamentoIds);
+      const nomi = scelte.map(quota => quota.clienteNome || 'Cliente').join(', ');
+      const confermato = await this.chiediConferma(
+        `Confermi di aver ricevuto ${formattaEuro(this.totaleQuoteScelte())} ` +
+          `(${scelte.length} ${scelte.length === 1 ? 'operazione' : 'operazioni'}: ${nomi})?`,
+        'Conferma ricezione'
+      );
+      if (!confermato) return;
+
+      this.confermandoTrasferimentoId = 'multiplo';
+      let confermati = 0;
+
+      try {
+        for (const pagamentoId of pagamentoIds) {
+          const { error } = await window.supabaseClient.rpc(
+            'conferma_quota_pagamento',
+            { p_pagamento_id: pagamentoId }
+          );
+
+          if (error) {
+            this.mostraToast(
+              'error',
+              'Conferma non completata',
+              `Confermati ${confermati} incassi su ${pagamentoIds.length}. ${error.message}`
+            );
+            break;
+          }
+          confermati += 1;
+        }
+
+        await this.caricaTrasferimentiDaConfermare();
+        await this.caricaQuoteConfermateRecenti();
+        if (this.clienteSelezionatoId) {
+          await this.caricaPagamentiCliente(this.clienteSelezionatoId);
+        }
+
+        if (confermati === pagamentoIds.length) {
+          this.mostraToast(
+            'success',
+            confermati === 1 ? 'Quota ricevuta confermata.' : `${confermati} quote ricevute confermate.`
+          );
+        }
+      } finally {
+        this.confermandoTrasferimentoId = null;
+        this.selezioneQuote = { attiva: false, chiavi: [] };
+      }
+    },
+
     // Apre il dettaglio di un gruppo "Paoloni 2 in 1, €60": mostra ogni
     // incasso singolo con la sua checkbox, così si può confermarne uno solo
     // o più insieme invece di confermarli tutti in blocco con un click.

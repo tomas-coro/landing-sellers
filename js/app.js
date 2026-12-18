@@ -1195,6 +1195,7 @@ function appState() {
     dettaglioQuoteGruppo: { aperto: false, controparteNome: '', righe: [] },
     dettaglioTrasferimentoGruppo: { aperto: false, aChiNome: '', righe: [] },
     confermandoTrasferimentoId: null,
+    selezioneQuote: { attiva: false, chiavi: [] },
     annullandoConfermaQuotaId: null,
     caricandoPagamentiCliente: false,
     errorePagamentiCliente: '',
