@@ -486,6 +486,22 @@ function confrontoPeriodoTrend(serie = [], mesi = 6) {
   };
 }
 
+// Venduto di un profilo in un periodo: stesso valore per vendita del tile
+// "Venduto" della Home (valoreContrattoVendita, solo vendite attive di cui e'
+// il venditore effettivo), ma filtrato per data_vendita tra inizio e fine
+// (estremi inclusi, formato YYYY-MM-DD).
+function vendutoNelPeriodo(vendite = [], clientiPerId = {}, profiloId = '', inizio = '', fine = '') {
+  const attive = vendite.filter(v => v.stato === 'attiva');
+  const conteggi = contaVenditeAttivePerCliente(attive);
+  return attive
+    .filter(v => v.venditore_id === profiloId && v.data_vendita)
+    .filter(v => {
+      const giorno = String(v.data_vendita).slice(0, 10);
+      return giorno >= inizio && giorno <= fine;
+    })
+    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId, conteggi[v.cliente_id || v.id]), 0);
+}
+
 function calcolaStatisticheVenditore(
   vendite = [],
   pagamenti = [],
@@ -871,6 +887,25 @@ function appPdfRiepilogoMixinApi() {
   return {};
 }
 
+function appObiettiviMixinApi() {
+  if (
+    typeof globalThis !== 'undefined' &&
+    globalThis.appObiettiviMixin
+  ) {
+    return globalThis.appObiettiviMixin;
+  }
+
+  if (
+    typeof module === 'object' &&
+    module.exports &&
+    typeof require === 'function'
+  ) {
+    return require('./app-obiettivi.js').mixin;
+  }
+
+  return {};
+}
+
 function appState() {
   return Object.assign({
     view: '',
@@ -974,6 +1009,7 @@ function appState() {
     ricevutoTotaleVenditore: 0,
     daRicevereTeamVenditore: 0,
     valoreContrattiVenditore: 0,
+    venditeProprieObiettivi: [],
     valoreContrattiLanding: 0,
     dettaglioLavoroAperto: false,
     trendHoverVenditore: null,
@@ -1528,6 +1564,7 @@ function appState() {
         fatturato: 'Torna al fatturato',
         incassato: 'Torna all’incassato',
         quote: 'Torna alle quote',
+        obiettivi: 'Torna agli obiettivi',
         economia: prec.modalitaEconomia === 'incasso' ? 'Torna all’incasso' : 'Torna alla vendita'
       }[prec.view] || (this.isAdmin ? 'Torna alla dashboard' : 'Torna alla home');
     },
@@ -2712,6 +2749,7 @@ costiPerMotoreRataEconomia(
         'economia',
         'scheda',
         'quote',
+        'obiettivi',
         'rete',
         'cestino',
         'fatturato',
@@ -2900,7 +2938,7 @@ costiPerMotoreRataEconomia(
       return [
         'profilo', 'cestino', 'scheda', 'nuovo', 'agenda',
         'pipeline', 'ricerca', 'assistente', 'clienti', 'economia',
-        'rete', 'incassato', 'quote', 'fatturato'
+        'rete', 'incassato', 'quote', 'fatturato', 'obiettivi'
       ].includes(this.view) || (
         this.view === 'lista' && this.isAdmin && this.filtroVenditoreId
       );
@@ -2922,7 +2960,7 @@ costiPerMotoreRataEconomia(
         this.tornaAllaDashboard();
       } else if ([
         'profilo', 'economia', 'cestino', 'agenda', 'pipeline', 'clienti',
-        'assistente', 'rete', 'incassato', 'quote', 'fatturato'
+        'assistente', 'rete', 'incassato', 'quote', 'fatturato', 'obiettivi'
       ].includes(this.view)) {
         this.tornaIndietro();
       } else if (this.view === 'ricerca') {
@@ -4278,8 +4316,10 @@ costiPerMotoreRataEconomia(
       this.daRicevereTeamVenditore = 0;
       this.valoreContrattiVenditore = 0;
       this.valoreContrattiLanding = 0;
+      this.venditeProprieObiettivi = [];
       // In parallelo: non allunga il caricamento dei numeri personali.
       this.caricaVendutoReteHome();
+      this.caricaObiettivi();
 
       // Tomas e Alessandro hanno visibilità globale anche nel trend aziendale.
       const accessoGlobale = profiloHaAccessoGlobaleClienti(this.profilo);
@@ -4350,6 +4390,7 @@ costiPerMotoreRataEconomia(
           this.ricevutoTotaleVenditore = ricevute.ricevuto;
           this.daRicevereTeamVenditore = ricevute.daRicevereTeam;
           this.valoreContrattiVenditore = sommaValoreContratti(vendite.data || [], clientiPerId);
+          this.venditeProprieObiettivi = vendite.data || [];
           this.trendSerieGuadagnoVenditore = serieMensileDaRighe(
             (vendite.data || [])
               .filter(v => v.stato === 'attiva' && v.data_vendita)
@@ -4769,6 +4810,17 @@ costiPerMotoreRataEconomia(
 
     ancoraDaRicevereVenditore() {
       return Math.max(0, (Number(this.statisticheVenditore.generato) || 0) - (Number(this.ricevutoTotaleVenditore) || 0));
+    },
+
+    vendutoObiettivo(obiettivo) {
+      const clientiPerId = Object.fromEntries(this.clienti.map(c => [c.id, c]));
+      return vendutoNelPeriodo(
+        this.venditeProprieObiettivi,
+        clientiPerId,
+        this.sessione?.user?.id,
+        obiettivo.data_inizio,
+        obiettivo.data_fine
+      );
     },
 
     vendutoBarraHome() {
@@ -5251,7 +5303,7 @@ costiPerMotoreRataEconomia(
       this.filtroTestoAdmin = '';
       this.view = 'admin';
     }
-  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi());
+  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi(), appObiettiviMixinApi());
 }
 
 if (typeof module !== 'undefined') {
@@ -5274,6 +5326,7 @@ if (typeof module !== 'undefined') {
     formVenditaEconomicaVuoto,
     appState,
     calcolaStatisticheVenditore,
+    vendutoNelPeriodo,
     incassatoPerVenditaAnnoCorrente,
     serieMensileDaRighe,
     serieMensileValore,

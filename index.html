@@ -53,6 +53,7 @@
 <script src="js/app-clienti.js" defer></script>
 <script src="js/app-grafici.js" defer></script>
 <script src="js/app-agenda.js" defer></script>
+<script src="js/app-obiettivi.js" defer></script>
 <script src="js/pdf-riepilogo.js" defer></script>
 <script src="js/app.js" defer></script>
 <script defer src="js/vendor/alpine-3.17.4.min.js"></script>
@@ -685,11 +686,24 @@
               <p class="hl-nota"><b>Da iniziare</b> = sito venduto che non è ancora stato avviato.</p>
             </div>
 
-            <div class="hl-vg" x-show="vedeBarraVendutoGenerato() && !caricandoStatistiche" x-cloak>
-              <div class="hl-vg-top"><span>Venduto <small x-text="formattaEuro(vendutoBarraHome())"></small></span><span>Generato <b x-text="formattaEuro(valoreContrattiVenditore)"></b></span></div>
-              <div class="hl-vg-bar" aria-hidden="true"><span :style="{ width: percentualeVendutoGeneratoHome() + '%' }"></span><u></u></div>
-              <p x-text="percentualeVendutoGeneratoHome() + '% del generato è già venduto'"></p>
-            </div>
+            <section class="ob-home" aria-label="I tuoi obiettivi" x-show="vedeObiettivi() && !caricandoStatistiche" x-cloak
+              x-data="{ lista: [] }" x-effect="lista = obiettiviAttivi(); obiettiviCaricati">
+              <div class="ob-home-head"><span class="hl-k">I TUOI OBIETTIVI</span></div>
+              <p class="err" x-show="erroreObiettivi" x-text="erroreObiettivi"></p>
+              <template x-for="ob in lista.slice(0, 3)" :key="ob.id">
+                <button type="button" class="ob-g" :class="{ hit: ob.raggiunto }" @click="apriObiettivi()">
+                  <span class="ob-g-top"><span><span x-text="ob.titolo"></span> <small x-text="formattaEuro(ob.venduto)"></small></span><span>Obiettivo <b x-text="formattaEuro(ob.importo)"></b></span></span>
+                  <span class="ob-g-bar" aria-hidden="true"><span :style="{ width: ob.barra + '%' }"></span></span>
+                  <span class="ob-g-nota" x-text="testoObiettivoRiga(ob)"></span>
+                </button>
+              </template>
+              <button type="button" class="ob-g ob-g-vuoto" x-show="obiettiviCaricati && lista.length === 0" @click="apriObiettivi()">
+                <b>Imposta il tuo primo obiettivo</b>
+                <span>Quanto vuoi vendere questo mese, trimestre o anno.</span>
+              </button>
+              <button type="button" class="ob-link" x-show="obiettiviCaricati" @click="apriObiettivi()"
+                x-text="lista.length > 3 ? 'Vedi tutti i ' + lista.length + ' obiettivi e il resoconto ›' : 'Gestisci obiettivi e resoconto ›'"></button>
+            </section>
 
             <div class="hl-trend">
               <span class="hl-k">ANDAMENTO</span>
@@ -2087,6 +2101,25 @@
             <button type="button" @click="apriQuote()">Gestisci quote <span aria-hidden="true">›</span></button>
           </div>
         </section>
+
+        <section class="ob-home ob-home-admin" aria-label="I tuoi obiettivi" x-show="vedeObiettivi() && !caricandoStatistiche" x-cloak
+              x-data="{ lista: [] }" x-effect="lista = obiettiviAttivi(); obiettiviCaricati">
+              <div class="ob-home-head"><span class="hl-k">I TUOI OBIETTIVI</span></div>
+              <p class="err" x-show="erroreObiettivi" x-text="erroreObiettivi"></p>
+              <template x-for="ob in lista.slice(0, 3)" :key="ob.id">
+                <button type="button" class="ob-g" :class="{ hit: ob.raggiunto }" @click="apriObiettivi()">
+                  <span class="ob-g-top"><span><span x-text="ob.titolo"></span> <small x-text="formattaEuro(ob.venduto)"></small></span><span>Obiettivo <b x-text="formattaEuro(ob.importo)"></b></span></span>
+                  <span class="ob-g-bar" aria-hidden="true"><span :style="{ width: ob.barra + '%' }"></span></span>
+                  <span class="ob-g-nota" x-text="testoObiettivoRiga(ob)"></span>
+                </button>
+              </template>
+              <button type="button" class="ob-g ob-g-vuoto" x-show="obiettiviCaricati && lista.length === 0" @click="apriObiettivi()">
+                <b>Imposta il tuo primo obiettivo</b>
+                <span>Quanto vuoi vendere questo mese, trimestre o anno.</span>
+              </button>
+              <button type="button" class="ob-link" x-show="obiettiviCaricati" @click="apriObiettivi()"
+                x-text="lista.length > 3 ? 'Vedi tutti i ' + lista.length + ' obiettivi e il resoconto ›' : 'Gestisci obiettivi e resoconto ›'"></button>
+            </section>
 
         <!-- URGENZE SQUADRA -->
         <section class="home-attention home-today-v3">
@@ -8320,6 +8353,98 @@
     </div>
 
     <!-- QUOTE -->
+    <div x-show="view === 'obiettivi'" x-cloak x-transition.opacity.duration.160ms class="view-fade con-nav">
+      <div class="brandbar">
+        <div class="brand"><span class="bdot"></span><span>LANDING EVOLUTION</span></div>
+      </div>
+      <div class="topbar">
+        <button type="button" class="linkback" @click="tornaIndietro()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          <span x-text="isAdmin ? 'Dashboard' : 'Home'"></span>
+        </button>
+        <h1 style="font-size:21px">Obiettivi</h1>
+      </div>
+      <div class="content ob-page">
+        <p class="err" x-show="erroreObiettivi" x-text="erroreObiettivi"></p>
+
+        <section class="ob-sec" x-data="{ lista: [] }" x-effect="lista = obiettiviAttivi(); obiettiviCaricati">
+          <h2>Attivi</h2>
+          <p class="ob-vuoto" x-show="obiettiviCaricati && lista.length === 0">Nessun obiettivo attivo. Creane uno qui sotto.</p>
+          <template x-for="ob in lista" :key="ob.id">
+            <div class="ob-card" :class="{ hit: ob.raggiunto }">
+              <div class="ob-card-top"><b x-text="ob.titolo"></b><small x-text="testoObiettivoRiga(ob)"></small></div>
+              <div class="ob-card-n"><span x-text="formattaEuro(ob.venduto)"></span> <em x-text="'su ' + formattaEuro(ob.importo)"></em></div>
+              <div class="ob-g-bar ob-g-bar-chiara" aria-hidden="true"><span :style="{ width: ob.barra + '%' }"></span></div>
+              <div class="ob-azioni" x-show="obiettivoModificaId !== ob.id">
+                <button type="button" @click="apriModificaObiettivo(ob)">Modifica importo</button>
+                <button type="button" x-show="ripetizioneObiettivoAttiva(ob)" @click="fermaRipetizioneObiettivo(ob)">Ferma ripetizione</button>
+                <button type="button" class="ob-az-elimina" @click="eliminaObiettivo(ob)">Elimina</button>
+              </div>
+              <div class="ob-modifica" x-show="obiettivoModificaId === ob.id" x-cloak>
+                <label :for="'ob-imp-' + ob.id">Nuovo importo</label>
+                <input type="number" inputmode="decimal" min="1" :id="'ob-imp-' + ob.id" x-model="obiettivoModificaImporto" @keydown.enter="salvaModificaObiettivo(ob)">
+                <p class="ob-hint" x-show="ob.ricorrente">Vale dal mese corrente in avanti: i mesi chiusi restano come sono.</p>
+                <p class="err" x-show="obiettivoErroreForm" x-text="obiettivoErroreForm"></p>
+                <div class="ob-azioni">
+                  <button type="button" class="ob-az-ok" :disabled="obiettivoInSalvataggio" @click="salvaModificaObiettivo(ob)">Salva</button>
+                  <button type="button" @click="chiudiModificaObiettivo()">Annulla</button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <button type="button" class="ob-bt" x-show="!obiettivoFormAperto" @click="apriFormObiettivo()">+ Nuovo obiettivo</button>
+
+          <form class="ob-form" x-show="obiettivoFormAperto" x-cloak @submit.prevent="creaObiettivo()">
+            <label for="ob-nuovo-importo">Importo da vendere</label>
+            <input type="number" inputmode="decimal" min="1" id="ob-nuovo-importo" x-model="obiettivoForm.importo" placeholder="Es. 1000">
+            <label id="ob-nuovo-periodo">Periodo</label>
+            <div class="ob-seg" role="group" aria-labelledby="ob-nuovo-periodo">
+              <template x-for="tipo in obiettiviTipi" :key="tipo.valore">
+                <button type="button" :aria-pressed="obiettivoForm.tipo === tipo.valore" @click="impostaTipoObiettivo(tipo.valore)" x-text="tipo.label"></button>
+              </template>
+            </div>
+            <div x-show="obiettivoForm.tipo === 'date'" x-cloak>
+              <label for="ob-nuovo-dal">Dal</label>
+              <input type="date" id="ob-nuovo-dal" x-model="obiettivoForm.inizio">
+              <label for="ob-nuovo-al">Al</label>
+              <input type="date" id="ob-nuovo-al" x-model="obiettivoForm.fine">
+            </div>
+            <button type="button" class="ob-rip" x-show="obiettivoForm.tipo === 'mese'" :aria-pressed="obiettivoForm.ripeti" @click="obiettivoForm.ripeti = !obiettivoForm.ripeti">
+              <span>Ripeti ogni mese<small>Ogni 1° del mese riparte con lo stesso importo</small></span><u></u>
+            </button>
+            <p class="ob-hint" x-text="testoPeriodoNuovoObiettivo()"></p>
+            <p class="err" x-show="obiettivoErroreForm" x-text="obiettivoErroreForm"></p>
+            <button type="submit" class="ob-bt" :disabled="obiettivoInSalvataggio" x-text="obiettivoInSalvataggio ? 'Salvo...' : 'Crea obiettivo'"></button>
+            <button type="button" class="ob-link" @click="obiettivoFormAperto = false">Annulla</button>
+          </form>
+        </section>
+
+        <section class="ob-sec" x-data="{ r: { totale: 0, raggiunti: 0 } }" x-effect="r = riepilogoObiettivi(); obiettiviCaricati">
+          <h2>Resoconto</h2>
+          <div class="ob-gen"><span>Obiettivi raggiunti</span><b x-text="r.raggiunti + ' su ' + r.totale"></b></div>
+        </section>
+
+        <section class="ob-sec" x-data="{ lista: [] }" x-effect="lista = obiettiviChiusi(); obiettiviCaricati">
+          <h2>Chiusi</h2>
+          <p class="ob-vuoto" x-show="lista.length === 0">Quando un periodo scade finisce qui, con il risultato.</p>
+          <template x-for="ob in lista" :key="ob.id">
+            <div class="ob-st">
+              <b x-text="ob.titolo"></b>
+              <span class="ob-chip" :class="ob.stato === 'raggiunto' ? 'ok' : 'no'" x-text="ob.stato === 'raggiunto' ? 'Raggiunto' : 'Non raggiunto'"></span>
+              <small x-text="formattaEuro(ob.venduto) + ' su ' + formattaEuro(ob.importo) + ' · ' + ob.percentuale + '%'"></small>
+            </div>
+          </template>
+        </section>
+
+        <section class="ob-sec" x-show="vedeBarraVendutoGenerato()" x-cloak>
+          <h2>Generato</h2>
+          <div class="ob-gen"><span>Valore dei contratti</span><b x-text="formattaEuro(valoreContrattiVenditore)"></b></div>
+          <p class="ob-hint" x-text="percentualeVendutoGeneratoHome() + '% del generato è già venduto'"></p>
+        </section>
+      </div>
+    </div>
+
     <div x-show="view === 'quote'" x-cloak x-transition.opacity.duration.160ms class="view-fade con-nav">
       <div class="brandbar">
         <div class="brand"><span class="bdot"></span><span>LANDING EVOLUTION</span></div>
@@ -8715,7 +8840,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=307', {
+      navigator.serviceWorker.register('./service-worker.js?v=308', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
