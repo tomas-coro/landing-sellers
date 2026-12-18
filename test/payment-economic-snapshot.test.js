@@ -239,3 +239,37 @@ test('la ripartizione della rata quadra sempre quando non ci sono override impos
     }
   }
 });
+
+test('un pagamento in contanti e tutto cash: percentuale fatturata a 0', () => {
+  const partecipanti = [
+    {
+      id: 'alessandro',
+      nome: 'Alessandro',
+      ruolo: 'referente',
+      modalitaFatturazione: 'mista',
+      importoFatturato: 115.28
+    },
+    {
+      id: 'tomas',
+      nome: 'Tomas',
+      ruolo: 'produzione',
+      modalitaFatturazione: 'mista'
+    }
+  ];
+
+  const contanti = calcolaSnapshotPagamento({
+    importoPagamento: 150,
+    partecipanti,
+    applicaBonusVenditore: false,
+    esenteTasse: true
+  });
+  const bonifico = calcolaSnapshotPagamento({
+    importoPagamento: 150,
+    partecipanti,
+    applicaBonusVenditore: false,
+    esenteTasse: false
+  });
+
+  assert.equal(contanti.percentualeFatturataAdmin, 0);
+  assert.ok(bonifico.percentualeFatturataAdmin > 0);
+});

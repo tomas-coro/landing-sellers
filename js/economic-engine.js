@@ -431,6 +431,10 @@
 
       partecipanti: risultati,
 
+      percentualeFatturataAdmin: esenteTasse
+        ? 0
+        : base.percentualeFatturataAdmin,
+
       totaleQuotePagamento,
       differenzaQuadraturaPagamento,
 
