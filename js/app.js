@@ -3471,7 +3471,7 @@ costiPerMotoreRataEconomia(
 
       const { data: vendite, error: venditeError } = await window.supabaseClient
         .from('vendite')
-        .select('id,cliente_id,importo_vendita,servizio,configurazione_commerciale,data_vendita,creato_il')
+        .select('id,cliente_id,importo_vendita,servizio,configurazione_commerciale,data_vendita,creato_il,stato_produzione')
         .in('cliente_id', clienteIds)
         .eq('stato', 'attiva')
         .order('data_vendita', { ascending: true, nullsFirst: true })
@@ -4413,7 +4413,7 @@ costiPerMotoreRataEconomia(
 
     statiProduzione() {
       return [
-        { valore: 'da_avviare', label: 'Da avviare' },
+        { valore: 'da_avviare', label: 'Da iniziare' },
         { valore: 'in_lavorazione', label: 'In lavorazione' },
         { valore: 'pubblicato', label: 'Pubblicato' }
       ];
@@ -4736,15 +4736,31 @@ costiPerMotoreRataEconomia(
     // --- Home "Il tuo lavoro": numeri del cruscotto ---
     // Ogni numero coincide con il filtro che si apre in Clienti
     // (Pubblicati = tappa 5, In lavorazione = produzione, Da iniziare = convertito con il sito non ancora avviato).
+    // Un sito = un contratto attivo del cliente (le aggiunte di pagine prodotto non contano).
+    // Ogni sito ha il suo stato; se manca (dati vecchi) vale quello del cliente.
+    statiSitiDelCliente(cliente) {
+      const dalCliente = cliente.stato === 'completato' || cliente.stato_produzione === 'pubblicato'
+        ? 'pubblicato'
+        : (cliente.stato_produzione === 'in_lavorazione' ? 'in_lavorazione' : 'da_avviare');
+      const siti = this.venditeAttivePerCliente[cliente.id] || [];
+      return siti.length
+        ? siti.map(sito => sito.stato_produzione || dalCliente)
+        : [dalCliente];
+    },
+
     conteggiLavoro() {
-      const diretti = this.clientiAttiviDiretti();
-      return {
-        totale: diretti.length,
-        pubblicati: diretti.filter(c => this.tappaHomeCliente(c) === 5).length,
-        lavorazione: this.clientiProduzione('in_lavorazione').length,
-        // Convertiti che il sito non e ancora partito: ne' in lavorazione ne' pubblicato.
-        daIniziare: diretti.filter(c => this.tappaHomeCliente(c) === 4 && c.stato_produzione !== 'in_lavorazione').length
-      };
+      const conteggi = { totale: 0, pubblicati: 0, lavorazione: 0, daIniziare: 0 };
+      this.clientiAttiviDiretti()
+        .filter(c => c.stato === 'vinto' || c.stato === 'completato')
+        .forEach(cliente => {
+          this.statiSitiDelCliente(cliente).forEach(stato => {
+            conteggi.totale += 1;
+            if (stato === 'pubblicato') conteggi.pubblicati += 1;
+            else if (stato === 'in_lavorazione') conteggi.lavorazione += 1;
+            else conteggi.daIniziare += 1;
+          });
+        });
+      return conteggi;
     },
 
     daRicevereVenditore() {
@@ -4785,10 +4801,9 @@ costiPerMotoreRataEconomia(
     metricheTrendVenditore() {
       const tutte = [
         { valore: 'venduto', label: 'Venduto' },
-        { valore: 'guadagno', label: 'Guadagno' },
-        { valore: 'incassato', label: 'Incassato' }
+        { valore: 'guadagno', label: 'Generato' }
       ];
-      return this.profilo.ruolo === 'developer' ? tutte.filter(m => m.valore !== 'venduto') : tutte;
+      return tutte;
     },
 
     trendMetricaEffettivaVenditore() {

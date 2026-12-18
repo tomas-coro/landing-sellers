@@ -586,6 +586,9 @@
               <button type="button" class="hl-rete" x-show="mostraReteVendita()" @click="apriRete()">
                 Rete vendita <span aria-hidden="true">›</span>
               </button>
+              <button type="button" class="hl-task" x-show="agendaDaFareNav() > 0" x-cloak @click="apriAgenda()" :aria-label="agendaDaFareNav() + ' attività da fare, apri l\'agenda'">
+                <b x-text="etichettaPallinoNav(agendaDaFareNav())"></b>Da fare <span aria-hidden="true">›</span>
+              </button>
             </div>
 
             <div class="hl-hero">
@@ -642,10 +645,30 @@
               </div>
             </div>
 
+            <section class="qb" x-show="numeroAzioniQuote() > 0" aria-label="Quote da ricevere e dare">
+              <h2>Quote da ricevere e dare</h2>
+              <button type="button" class="qb-riga" @click="apriQuote()"
+                x-data="{ n: 0 }" x-effect="n = trasferimentiDaConfermareRaggruppati().length + numeroConsegneInArrivo()">
+                <i class="qb-ric" aria-hidden="true"></i>
+                <b>Da ricevere</b>
+                <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
+                <span aria-hidden="true">›</span>
+                <small x-text="n === 0 ? 'Niente da confermare' : (n === 1 ? '1 quota da confermare · te l\'hanno inviata' : n + ' quote da confermare · te le hanno inviate')"></small>
+              </button>
+              <button type="button" class="qb-riga" @click="apriQuote()"
+                x-data="{ n: 0 }" x-effect="n = quoteDaTrasferireRaggruppate().length">
+                <i class="qb-dar" aria-hidden="true"></i>
+                <b>Da dare</b>
+                <strong x-text="formattaEuro(totaleQuoteDaTrasferire())"></strong>
+                <span aria-hidden="true">›</span>
+                <small x-text="n === 0 ? 'Niente da trasferire' : (n === 1 ? '1 quota da trasferire · tocca a te' : n + ' quote da trasferire · tocca a te')"></small>
+              </button>
+            </section>
+
             <div class="hl-clienti" x-data="{ n: conteggiLavoro(), p: riepilogoPagamentiLavoro() }" x-effect="n = conteggiLavoro(); p = riepilogoPagamentiLavoro()">
               <button type="button" class="hl-tot" @click="clientiApriFiltrati('tutti')">
                 <strong x-text="n.totale"></strong>
-                <span><b x-text="n.totale === 1 ? 'cliente gestito' : 'clienti gestiti'"></b><small>Tocca per vederli tutti</small></span>
+                <span><b x-text="n.totale === 1 ? 'sito gestito' : 'siti gestiti'"></b><small>Tocca per vedere i clienti</small></span>
                 <i aria-hidden="true">›</i>
               </button>
               <div class="hl-stack" aria-hidden="true">
@@ -659,12 +682,7 @@
                 <button type="button" class="hl-st" @click="clientiApriFiltrati('lavorazione')"><span><i class="hl-lav"></i>In lavorazione</span><b x-text="n.lavorazione"></b></button>
                 <button type="button" class="hl-st hl-st-fermi" @click="clientiApriFiltrati('da_iniziare')"><span><i class="hl-fer"></i>Da iniziare</span><b x-text="n.daIniziare"></b></button>
               </div>
-              <button type="button" class="hl-inc" x-show="p.daIncassareClienti > 0" @click="clientiApriFiltrati('incassare')">
-                <span><b>Da incassare</b><small x-text="p.daIncassareClienti + (p.daIncassareClienti === 1 ? ' cliente con un residuo' : ' clienti con un residuo')"></small></span>
-                <strong x-text="formattaEuro(p.daIncassareTotale)"></strong>
-                <i aria-hidden="true">›</i>
-              </button>
-              <p class="hl-nota"><b>Da iniziare</b> = cliente convertito il cui sito non è ancora stato avviato.</p>
+              <p class="hl-nota"><b>Da iniziare</b> = sito venduto che non è ancora stato avviato.</p>
             </div>
 
             <div class="hl-vg" x-show="vedeBarraVendutoGenerato() && !caricandoStatistiche" x-cloak>
@@ -739,25 +757,6 @@
             </div>
           </section>
 
-          <section class="qb" x-show="numeroAzioniQuote() > 0" aria-label="Quote da ricevere e dare">
-            <h2>Quote da ricevere e dare</h2>
-            <button type="button" class="qb-riga" @click="apriQuote()"
-              x-data="{ n: 0 }" x-effect="n = trasferimentiDaConfermareRaggruppati().length + numeroConsegneInArrivo()">
-              <i class="qb-ric" aria-hidden="true"></i>
-              <b>Da ricevere</b>
-              <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
-              <span aria-hidden="true">›</span>
-              <small x-text="n === 0 ? 'Niente da confermare' : (n === 1 ? '1 quota da confermare · te l\'hanno inviata' : n + ' quote da confermare · te le hanno inviate')"></small>
-            </button>
-            <button type="button" class="qb-riga" @click="apriQuote()"
-              x-data="{ n: 0 }" x-effect="n = quoteDaTrasferireRaggruppate().length">
-              <i class="qb-dar" aria-hidden="true"></i>
-              <b>Da dare</b>
-              <strong x-text="formattaEuro(totaleQuoteDaTrasferire())"></strong>
-              <span aria-hidden="true">›</span>
-              <small x-text="n === 0 ? 'Niente da trasferire' : (n === 1 ? '1 quota da trasferire · tocca a te' : n + ' quote da trasferire · tocca a te')"></small>
-            </button>
-          </section>
 
           <section class="home-attention home-today-v3">
             <div class="home-section-title">
@@ -6826,6 +6825,10 @@
                   :class="{ rosso: evento.scaduto, brief: evento.brief }"
                   @click="evento.tipo === 'quota' ? apriQuote() : (isAdmin ? apriEventoAdmin(evento) : apriScheda(evento.clienteId))"
                   @keydown.enter.self="evento.tipo === 'quota' ? apriQuote() : (isAdmin ? apriEventoAdmin(evento) : apriScheda(evento.clienteId))">
+                  <div class="ag2-cal" :class="'ag2-cal-' + riquadroDataAgenda(evento).tono" aria-hidden="true">
+                    <small x-text="riquadroDataAgenda(evento).mese"></small>
+                    <b x-text="riquadroDataAgenda(evento).giorno"></b>
+                  </div>
                   <span class="ag2-tag" x-text="etichettaTipoEventoAgenda(evento)"></span>
                   <div class="ag2-txt">
                     <strong x-text="evento.clienteNome"></strong>
@@ -8709,7 +8712,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=303', {
+      navigator.serviceWorker.register('./service-worker.js?v=305', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

@@ -17649,9 +17649,12 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 
 /* HOME "Il tuo lavoro": cruscotto nero (mockup 47) */
 .hl{display:grid;gap:12px}
-.hl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 4px 0}
+.hl-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:2px 4px 0}
 .hl-head span{display:block;font-size:11px;letter-spacing:.14em;font-weight:700;color:var(--muted)}
 .hl-head strong{font-size:20px;font-weight:800}
+.hl-task{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:2px solid #111;border-radius:var(--r-btn);background:var(--lime);color:var(--on-lime,#111);box-shadow:var(--sh-btn);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.hl-task b{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:99px;background:#e5322d;color:#fff;font-size:12.5px}
+.hl-task:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 .hl-rete{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .hl-hero{background:#111;color:#fff;border-radius:24px;padding:20px 20px 18px;border:1px solid #2a2d27}
 .hl-hero-top{position:relative;display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;min-height:44px}
@@ -17673,8 +17676,11 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 .hl-seg-ric,.hl-track-3 .hl-seg-ric{background:var(--lime)}
 .hl-seg-team,.hl-track-3 .hl-seg-team{background:#c9a21a}
 .hl-seg-cli,.hl-track-3 .hl-seg-cli{background:#4a4d45}
-.hl-cap-3{justify-content:flex-start;gap:16px;flex-wrap:wrap}
+.hl-cap-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .hl-cap-3 span{display:inline-flex;align-items:center;gap:6px}
+.hl-cap-3 span:nth-child(1){justify-self:start}
+.hl-cap-3 span:nth-child(2){justify-self:center}
+.hl-cap-3 span:nth-child(3){justify-self:end}
 .hl-cap-3 i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .hl-apri-dett{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:10px;min-height:44px;border:0;background:transparent;color:#9a9c92;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .hl-apri-dett svg{width:18px;height:18px;transition:transform .2s var(--ease)}
@@ -17723,12 +17729,6 @@ html[data-theme] .mobile-tabbar.crm-tabbar .mobile-add-circle{color:#111}
 .hl-vuoto button{background:var(--lime);color:#111;border:0;border-radius:999px;font:inherit;font-weight:800;font-size:14px;min-height:48px;padding:0 22px;cursor:pointer}
 .hl-rete span{display:inline;margin:0}
 .hl-dett-chiudi{margin-top:16px;width:100%;min-height:50px;border-radius:999px;border:0;background:#111;color:var(--lime);font:inherit;font-weight:800;font-size:15px;cursor:pointer}
-.hl-inc{width:100%;margin-top:10px;display:flex;align-items:center;gap:10px;background:#111;color:#fff;border:0;border-radius:16px;padding:12px 14px;min-height:56px;cursor:pointer;text-align:left;font:inherit}
-.hl-inc span{flex:1}
-.hl-inc b{display:block;font-size:14px;font-weight:700}
-.hl-inc small{font-size:12px;color:#9a9c92;font-weight:600}
-.hl-inc strong{font-size:20px;font-weight:800;color:var(--lime);font-variant-numeric:tabular-nums}
-.hl-inc i{font-style:normal;font-size:20px;color:#9a9c92}
 
 html[data-theme="dark"] .sk-it-btn,
 html[data-theme="dark"] .discount-duration-choice.on,
@@ -17855,9 +17855,14 @@ html[data-theme="dark"] .cli-view .cli-quick button{border-color:var(--lime-deep
 .ag2-group-head i{min-width:20px;height:20px;display:grid;place-items:center;border-radius:99px;background:var(--ink);color:#fff;font-style:normal;font-size:11px;letter-spacing:0}
 .ag2-group-head.rosso{color:#b3261e}
 .ag2-group-head.rosso i{background:#e5322d}
-.ag2-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tag tag" "txt act";gap:5px 10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);cursor:pointer}
+.ag2-row{display:grid;grid-template-columns:54px minmax(0,1fr) auto;grid-template-areas:"cal tag tag" "cal txt act";gap:5px 10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);cursor:pointer}
 .ag2-row.rosso{border-color:#cf5a51;background:#fff1ee}
 .ag2-row.brief{border-color:#4aa3e8;background:#eef6fd}
+.ag2-cal{grid-area:cal;align-self:center;overflow:hidden;border:2px solid #111;border-radius:12px;background:#fff;color:#111;text-align:center;box-shadow:2px 2px 0 #111}
+.ag2-cal small{display:block;padding:2px 0;background:#111;color:#fff;font-size:10px;font-weight:800;letter-spacing:.14em}
+.ag2-cal b{display:block;padding:2px 0 3px;font-size:22px;line-height:1.15}
+.ag2-cal-ritardo small{background:#e5322d}
+.ag2-cal-prossimo small{background:#3d6bff}
 .ag2-tag{grid-area:tag;justify-self:start;padding:2px 9px;border:1px solid var(--line);border-radius:99px;background:var(--paper);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .ag2-txt{grid-area:txt;min-width:0}
 .ag2-txt strong{display:block;font-size:14.5px}

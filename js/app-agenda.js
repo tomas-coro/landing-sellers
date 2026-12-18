@@ -460,6 +460,19 @@
       return `${settimana.charAt(0).toUpperCase() + settimana.slice(1)} ${breve}${ora}`;
     },
 
+    riquadroDataAgenda(evento) {
+      const oggi = this.dataISOOggi();
+      const [a, m, g] = evento.data.split('-').map(Number);
+      const mese = new Intl.DateTimeFormat('it-IT', { month: 'short', timeZone: 'UTC' })
+        .format(new Date(Date.UTC(a, m - 1, g))).replace('.', '').toUpperCase();
+
+      let tono = 'prossimo';
+      if (evento.data < oggi) tono = 'ritardo';
+      else if (evento.data === oggi) tono = 'oggi';
+
+      return { mese, giorno: String(g), tono };
+    },
+
     statoVuotoAgenda() {
       if (this.agendaVista === 'programma') {
         return { titolo: 'Niente in programma', testo: 'Nessuna attività da domani in poi.' };
