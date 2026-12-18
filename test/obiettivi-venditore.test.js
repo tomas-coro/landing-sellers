@@ -142,3 +142,12 @@ test('Home admin: la sezione obiettivi si mostra quando le sue vendite sono pron
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(/ob-home ob-home-admin"[^>]*x-show="vedeObiettivi\(\) && venditeObiettiviPronte"/.test(html));
 });
+
+test('gli obiettivi li vedono tutti, anche chi ha ruolo developer (Tomas)', () => {
+  const s = appState();
+  s.sessione = { user: { id: 'tomas' } };
+  ['developer', 'admin', 'venditore'].forEach(ruolo => {
+    s.profilo = { ruolo };
+    assert.equal(s.vedeObiettivi(), true, ruolo);
+  });
+});

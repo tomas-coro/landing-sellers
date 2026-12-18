@@ -176,7 +176,7 @@
     ],
 
     vedeObiettivi() {
-      return Boolean(this.sessione) && this.profilo?.ruolo !== 'developer';
+      return Boolean(this.sessione);
     },
 
     // L'admin non passa da caricaStatisticheVenditore (che e' del venditore):
