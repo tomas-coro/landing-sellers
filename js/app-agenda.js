@@ -473,6 +473,14 @@
       return { mese, giorno: String(g), tono };
     },
 
+    titoloMeseAgenda(evento, indice) {
+      const eventi = this.eventiAgendaVisibili();
+      if (indice > 0 && eventi[indice - 1].data.slice(0, 7) === evento.data.slice(0, 7)) return '';
+      const [a, m] = evento.data.split('-').map(Number);
+      return new Intl.DateTimeFormat('it-IT', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+        .format(new Date(Date.UTC(a, m - 1, 1)));
+    },
+
     statoVuotoAgenda() {
       if (this.agendaVista === 'programma') {
         return { titolo: 'Niente in programma', testo: 'Nessuna attività da domani in poi.' };

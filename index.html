@@ -6817,7 +6817,9 @@
 
         <div id="agenda-attivita-giorno" class="agenda-list ag2-list">
           <section class="ag2-group">
-              <template x-for="evento in eventiAgendaVisibili()" :key="evento.id">
+              <template x-for="(evento, indiceEvento) in eventiAgendaVisibili()" :key="evento.id">
+                <div class="ag2-item">
+                <div class="ag2-mese" x-show="titoloMeseAgenda(evento, indiceEvento)" x-text="titoloMeseAgenda(evento, indiceEvento)"></div>
                 <div
                   class="ag2-row"
                   role="button"
@@ -6856,6 +6858,7 @@
                   </button>
 
                   <span class="ag2-go" x-show="evento.tipo === 'rinnovo' || evento.tipo === 'quota'">›</span>
+                </div>
                 </div>
               </template>
           </section>
@@ -8712,7 +8715,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=305', {
+      navigator.serviceWorker.register('./service-worker.js?v=306', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
