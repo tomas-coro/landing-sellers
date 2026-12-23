@@ -306,7 +306,7 @@
       : '<span class="cli-dots" aria-hidden="true">' +
           [1, 2, 3, 4, 5].map(n => '<i' + (n < r.tappa ? ' class="f"' : (n === r.tappa ? ' class="c"' : '')) + '></i>').join('') +
         '</span>';
-    return '<button type="button" class="cli-it' + (r.ritardo ? ' lt' : '') + '" data-cliente="' + escapaHtml(r.id) + '">' +
+    return '<button type="button" class="cli-it' + (r.ritardo ? ' lt' : '') + '" data-scorri="cliente" data-scorri-id="' + escapaHtml(r.id) + '" data-cliente="' + escapaHtml(r.id) + '">' +
       '<span class="cli-av" aria-hidden="true">' + escapaHtml(r.nome.trim().charAt(0).toUpperCase() || '?') + '</span>' +
       '<span class="cli-it-main">' +
         '<b>' + escapaHtml(r.nome) +

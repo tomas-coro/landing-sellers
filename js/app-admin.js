@@ -48,7 +48,7 @@
 
         window.supabaseClient
           .from('clienti')
-          .select('id,nome,venditore_id,stato,stato_produzione,pubblicato_il,prossimo_contatto,data_rinnovo,data_attivazione,periodicita_contratto,durata_contratto_anni,importo_abbonamento,nome_pacchetto')
+          .select('id,nome,telefono,venditore_id,stato,stato_produzione,pubblicato_il,prossimo_contatto,data_rinnovo,data_attivazione,periodicita_contratto,durata_contratto_anni,importo_abbonamento,nome_pacchetto')
           .is('cancellato_il', null),
 
         window.supabaseClient

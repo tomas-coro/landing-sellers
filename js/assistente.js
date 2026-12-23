@@ -34,7 +34,19 @@ const FAQ_ASSISTENTE = [
     "categoria": "Orientamento",
     "domanda": "Posso aprire il Profilo con uno swipe dalla Home?",
     "cerca": "swipe bordo destro profilo gesto scorrere home",
-    "risposta": "Sì. Nelle schermate supportate, oltre allo swipe indietro dal bordo sinistro, scorrere dal bordo destro verso sinistra dalla Home apre il Profilo."
+    "risposta": "Sì. Nelle schermate supportate, oltre allo swipe indietro dal bordo sinistro, scorrere dal bordo destro verso sinistra dalla Home apre il Profilo. Sulle righe di attività e clienti, invece, lo stesso gesto mostra le azioni rapide."
+  },
+  {
+    "categoria": "Orientamento",
+    "domanda": "Come uso le azioni rapide sulle righe?",
+    "cerca": "swipe scorrere riga azioni rapide incassa fatto domani chiama whatsapp",
+    "risposta": "Scorri una riga verso sinistra, in Home, Agenda o Clienti: compaiono Chiama, WhatsApp, Domani, Fatto o Incassa a seconda della riga. Sulle rate, uno scorrimento lungo apre subito l’incasso."
+  },
+  {
+    "categoria": "Orientamento",
+    "domanda": "Come aggiorno i dati?",
+    "cerca": "aggiornare ricaricare tirare giù refresh dati",
+    "risposta": "Dall’inizio di Home, Agenda, Clienti o Quote trascina la pagina verso il basso e rilascia."
   },
   {
     "categoria": "Clienti",

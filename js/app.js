@@ -811,6 +811,25 @@ function appGraficiMixinApi() {
   return {};
 }
 
+function appGestiMixinApi() {
+  if (
+    typeof globalThis !== 'undefined' &&
+    globalThis.appGestiMixin
+  ) {
+    return globalThis.appGestiMixin;
+  }
+
+  if (
+    typeof module === 'object' &&
+    module.exports &&
+    typeof require === 'function'
+  ) {
+    return require('./app-gesti.js');
+  }
+
+  return null;
+}
+
 function appClientiMixinApi() {
   if (
     typeof globalThis !== 'undefined' &&
@@ -1679,6 +1698,8 @@ function appState() {
         }
       });
 
+      this.avviaGesti();
+
       // Riaperta dal background l'app teneva i dati di prima: gli incassi
       // registrati nel frattempo da un altro restavano "da registrare".
       document.addEventListener('visibilitychange', () => {
@@ -2056,6 +2077,7 @@ function appState() {
           await this.caricaStatisticheVenditore();
         }
         await this.caricaQuoteAperte();
+        this.aggiornaBadgeApp();
       } catch (errore) {
         console.error('Aggiornamento Home in background fallito', errore);
       }
@@ -2814,6 +2836,7 @@ costiPerMotoreRataEconomia(
       const touch = event.touches[0];
       const isBackView = this.vistaSupportaSwipeIndietro();
       const isForwardView = this.vistaSupportaSwipeAvanti();
+      if (isForwardView && this.gestoRigaInCorso(target)) return;
 
       // Lo swipe-back parte dal bordo sinistro, come nelle app native. La fascia e' larga 90px:
       // 42px erano troppo stretti e il gesto non partiva quasi mai. Le righe che scorrono in
@@ -5328,7 +5351,7 @@ costiPerMotoreRataEconomia(
       this.filtroTestoAdmin = '';
       this.view = 'admin';
     }
-  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi(), appObiettiviMixinApi());
+  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi(), appObiettiviMixinApi(), appGestiMixinApi());
 }
 
 if (typeof module !== 'undefined') {

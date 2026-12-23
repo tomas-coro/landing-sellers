@@ -53,6 +53,7 @@
 <script src="js/app-clienti.js" defer></script>
 <script src="js/app-grafici.js" defer></script>
 <script src="js/app-agenda.js" defer></script>
+<script src="js/app-gesti.js" defer></script>
 <script src="js/app-obiettivi.js" defer></script>
 <script src="js/pdf-riepilogo.js" defer></script>
 <script src="js/app.js" defer></script>
@@ -302,6 +303,11 @@
     </div>
 
     <!-- TOAST: feedback non bloccante per azioni che oggi salvano senza alcun riscontro visivo -->
+    <div id="tira-aggiorna" class="tira-aggiorna" :class="{ gira: aggiornandoTirando }" role="status">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v4.5h-4.5"/></svg>
+      <span class="solo-lettori" x-text="aggiornandoTirando ? 'Aggiornamento in corso' : ''"></span>
+    </div>
+
     <div class="toast-stack" :class="{ 'toast-sopra-barra': view === 'economia' && modalitaEconomia === 'vendita' }" aria-live="polite" aria-atomic="true">
       <template x-for="toast in toasts" :key="toast.id">
         <div class="toast" :class="[toast.tipo, toast.uscita ? 'toast-leaving' : '']">
@@ -799,6 +805,8 @@
                 <button
                   type="button"
                   class="home-attention-row"
+                  data-scorri="evento"
+                  :data-scorri-id="evento.id"
                   @click="apriScheda(evento.clienteId)">
 
                   <span
@@ -950,7 +958,7 @@
         <div class="hc-list" :class="{ 'hc-has-open': clienteHomeAperto }" x-show="!isAdmin && view === 'lista' && clientiRecenti().length > 0">
           <template x-for="cliente in clientiRecenti()" :key="cliente.id">
             <div class="hc-row" :class="{ open: clienteHomeAperto === cliente.id }">
-              <button type="button" class="hc-head" :aria-expanded="clienteHomeAperto === cliente.id" @click="apriRigaHomeCliente(cliente.id)">
+              <button type="button" class="hc-head" data-scorri="cliente" :data-scorri-id="cliente.id" :aria-expanded="clienteHomeAperto === cliente.id" @click="apriRigaHomeCliente(cliente.id)">
                 <span class="hc-av" aria-hidden="true" x-text="(cliente.nome || '?').trim().charAt(0).toUpperCase()"></span>
                 <span class="hc-main">
                   <strong x-text="schedaClienteCompleta(cliente).nome"></strong>
@@ -2149,6 +2157,8 @@
               <button
                 type="button"
                 class="home-attention-row"
+                data-scorri="evento"
+                :data-scorri-id="evento.id"
                 @click="apriEventoAdmin(evento)">
 
                 <span
@@ -6856,6 +6866,8 @@
                 <div class="ag2-mese" x-show="titoloMeseAgenda(evento, indiceEvento)" x-text="titoloMeseAgenda(evento, indiceEvento)"></div>
                 <div
                   class="ag2-row"
+                  :data-scorri="evento.tipo === 'quota' ? null : 'evento'"
+                  :data-scorri-id="evento.id"
                   role="button"
                   tabindex="0"
                   :class="{ rosso: evento.scaduto, brief: evento.brief }"
@@ -8875,7 +8887,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=317', {
+      navigator.serviceWorker.register('./service-worker.js?v=318', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

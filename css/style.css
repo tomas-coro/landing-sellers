@@ -18116,3 +18116,23 @@ html[data-theme="dark"] .ob-chip.no{color:#111}
 .client-payment-row .pay-colore{align-self:flex-start;margin-left:0;margin-top:2px;opacity:1}
 .quote-operation-section .home-attention-list{max-height:none;overflow:visible}
 .quote-operation-section .quote-riga{cursor:pointer}
+
+/* Gesti touch (js/app-gesti.js) */
+[data-scorri]{position:relative;touch-action:pan-y;-webkit-touch-callout:none}
+.scorri-in-corso{will-change:transform;user-select:none;-webkit-user-select:none}
+.home-today-v3 .home-attention-list{overflow-x:hidden}
+.ag2-item,.hc-row,.cli-view .cli-sec{overflow-x:clip}
+.scorri-azioni{position:absolute;left:100%;top:0;bottom:0;display:flex;gap:6px;padding:4px 0 4px 6px;box-sizing:border-box}
+.scorri-azione{flex:1 1 0;min-width:0;min-height:44px;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:var(--r-btn);background:var(--paper-2);color:var(--ink);font:800 12px var(--sans);letter-spacing:-.03em;text-align:center;cursor:pointer}
+.scorri-in-corso :is(.event-done-action,.ag2-btn){visibility:hidden}
+.scorri-azione.principale{background:var(--lime);border-color:#111;color:var(--on-lime)}
+.scorri-azione:active{opacity:.75}
+.scorri-azioni.lungo .scorri-azione:not(.principale){opacity:.35}
+.tira-aggiorna{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:1200;width:42px;height:42px;margin-left:-21px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.18);opacity:0;pointer-events:none;transform:translateY(-60px);transition:transform .2s ease,opacity .2s ease}
+.tira-aggiorna.visibile{opacity:1;transform:translateY(var(--corsa,0));transition:none}
+.tira-aggiorna svg{width:21px;height:21px;transform:rotate(var(--giro,0deg))}
+.tira-aggiorna.pronto{background:var(--lime);border-color:#111;color:var(--on-lime)}
+.tira-aggiorna.gira svg{animation:tira-gira .8s linear infinite}
+@keyframes tira-gira{to{transform:rotate(1turn)}}
+.solo-lettori{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){.tira-aggiorna{transition:none}.tira-aggiorna.gira svg{animation-duration:2.4s}}
