@@ -594,7 +594,7 @@
         utenteCorrente?.id,
         creaTomas
       );
-      this.venditaEconomicaForm.applicaBonusVenditore = !creaTomas;
+      this.venditaEconomicaForm.applicaBonusVenditore = false;
 
       if (venditoreDefault) {
         venditoreDefault.haVenduto = true;
@@ -817,7 +817,7 @@
             this.venditaEconomicaForm.percentualeRiduzioneNoFattura
           ) || 0,
         applicaBonusVenditore:
-          this.venditaEconomicaForm.applicaBonusVenditore !== false
+          this.venditaEconomicaForm.applicaBonusVenditore === true
       });
     },
 
@@ -1426,6 +1426,13 @@
       return Object.fromEntries(
         (data || []).map(riga => [riga.pagamento_id, Number(riga.percentuale_fatturata)])
       );
+    },
+
+    clickRigaQuota(quota) {
+      if (this.selezioneQuote.attiva) return this.scegliQuota(quota);
+      if (quota.pagamentoIds.length > 1) return this.apriDettaglioQuoteGruppo(quota);
+      if (!quota.clienteId) return this.confermaQuotaConDettaglio(quota);
+      return this.apriScheda(quota.clienteId, { pagamentoId: quota.pagamentoIds[0] });
     },
 
     etichettaColoreIncasso(pagamento) {
@@ -2665,7 +2672,7 @@
         // default del form vuoto: altrimenti due pagamenti della stessa
         // vendita userebbero condizioni economiche diverse.
         applicaBonusVenditore:
-          this.venditaEconomicaForm.applicaBonusVenditore !== false,
+          this.venditaEconomicaForm.applicaBonusVenditore === true,
 
         esenteTasse:
           this.venditaEconomicaForm.metodoPagamento === 'Contanti'
@@ -3160,7 +3167,7 @@
               this.venditaEconomicaForm.percentualeRiduzioneNoFattura
             ) || 0,
           applicaBonusVenditore:
-            this.venditaEconomicaForm.applicaBonusVenditore !== false,
+            this.venditaEconomicaForm.applicaBonusVenditore === true,
           esenteTasse:
             this.venditaEconomicaForm.metodoPagamento === 'Contanti'
         });
@@ -3211,7 +3218,7 @@
           this.venditaEconomicaForm.partecipanti
         ),
         applica_bonus_venditore:
-          this.venditaEconomicaForm.applicaBonusVenditore !== false
+          this.venditaEconomicaForm.applicaBonusVenditore === true
       };
 
       const costi = this.venditaEconomicaForm.costi.map(c => ({

@@ -669,7 +669,7 @@ function formVenditaEconomicaVuoto() {
 
     // Regole economiche attualmente definite.
     percentualeRiduzioneNoFattura: 20,
-    applicaBonusVenditore: true,
+    applicaBonusVenditore: false,
 
     modalitaFatturazioneAdmin: 'nessuna',
     importoFatturatoAdmin: 0,

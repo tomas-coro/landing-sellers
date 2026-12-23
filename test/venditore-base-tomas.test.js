@@ -48,10 +48,10 @@ test('registra Tomas: venditore Alessandro e bonus +12% spento', async () => {
   assert.strictEqual(form.applicaBonusVenditore, false);
 });
 
-test('registra un altro venditore: venditore lui e bonus +12% acceso', async () => {
+test('registra un altro venditore: venditore lui e bonus +12% spento di base', async () => {
   const form = await inizializza('Luca', 'v');
   assert.strictEqual(form.partecipanti.find(p => p.haVenduto).id, 'v');
-  assert.strictEqual(form.applicaBonusVenditore, true);
+  assert.strictEqual(form.applicaBonusVenditore, false);
 });
 
 test('riepilogo del cliente scelto: vendite attive e rinnovo', () => {

@@ -313,7 +313,7 @@ test('PROBLEMA 2: applica_bonus_venditore è persistito e usato al posto del def
 
   assert.match(
     app,
-    /applicaBonusVenditore:\s*\n?\s*this\.venditaEconomicaForm\.applicaBonusVenditore !== false/
+    /applicaBonusVenditore:\s*\n?\s*this\.venditaEconomicaForm\.applicaBonusVenditore === true/
   );
 });
 

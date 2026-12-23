@@ -18114,3 +18114,5 @@ html[data-theme="dark"] .ob-chip.no{color:#111}
 .quote-sel-go{flex:1;min-height:44px;border:0;border-radius:12px;background:#111;color:var(--lime);font:inherit;font-size:.95rem;font-weight:800;cursor:pointer}
 .quote-sel-go:disabled{opacity:.6}
 .client-payment-row .pay-colore{align-self:flex-start;margin-left:0;margin-top:2px;opacity:1}
+.quote-operation-section .home-attention-list{max-height:none;overflow:visible}
+.quote-operation-section .quote-riga{cursor:pointer}

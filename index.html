@@ -3817,13 +3817,13 @@
                   <div>
                     <button
                       type="button"
-                      :class="{ active: venditaEconomicaForm.applicaBonusVenditore !== false }"
+                      :class="{ active: venditaEconomicaForm.applicaBonusVenditore === true }"
                       @click="venditaEconomicaForm.applicaBonusVenditore = true">
                       Sì
                     </button>
                     <button
                       type="button"
-                      :class="{ active: venditaEconomicaForm.applicaBonusVenditore === false }"
+                      :class="{ active: venditaEconomicaForm.applicaBonusVenditore !== true }"
                       @click="venditaEconomicaForm.applicaBonusVenditore = false">
                       No
                     </button>
@@ -8515,7 +8515,7 @@
           </div>
           <div class="home-attention-list" :class="selezioneQuote.attiva && 'quote-sel-on'" x-show="trasferimentiDaConfermare.length > 0">
             <template x-for="quota in trasferimentiDaConfermareRaggruppati()" :key="'da-ricevere-' + quota.chiave">
-              <button type="button" class="home-attention-row" :class="selezioneQuote.attiva && quotaScelta(quota) && 'is-scelta'" @click="selezioneQuote.attiva ? scegliQuota(quota) : (quota.pagamentoIds.length > 1 ? apriDettaglioQuoteGruppo(quota) : confermaQuotaConDettaglio(quota))">
+              <div class="home-attention-row quote-riga" role="button" tabindex="0" :class="selezioneQuote.attiva && quotaScelta(quota) && 'is-scelta'" @click="clickRigaQuota(quota)" @keydown.enter.self="clickRigaQuota(quota)">
                 <span class="home-attention-dot type-rata" x-show="!selezioneQuote.attiva"></span>
                 <span class="quote-sel-ck" x-show="selezioneQuote.attiva" :aria-checked="quotaScelta(quota)" role="checkbox" x-text="quotaScelta(quota) ? '✓' : ''"></span>
                 <div>
@@ -8524,9 +8524,9 @@
                   <span class="quota-colore is-mista" x-show="etichettaColoreQuota(quota)?.black" :aria-label="etichettaColoreQuota(quota)?.testo"><i class="qc-w" :style="'flex-grow:' + etichettaColoreQuota(quota)?.white" x-text="etichettaColoreQuota(quota)?.white + '%'"></i><i class="qc-b" :style="'flex-grow:' + etichettaColoreQuota(quota)?.black" x-text="etichettaColoreQuota(quota)?.black + '%'"></i></span>
                   <small x-text="(quota.controparteNome ? 'Da ' + quota.controparteNome : 'Da confermare') + (quota.clienteNome ? ' · ' + quota.clienteNome : '') + (quota.pagamentoIds.length > 1 ? ' · ' + quota.pagamentoIds.length + ' incassi' : '')"></small>
                 </div>
-                <span class="event-done-action" x-show="quota.pagamentoIds.length === 1 && !selezioneQuote.attiva" x-text="quota.pagamentoIds.includes(confermandoTrasferimentoId) ? '...' : '✓ Conferma'"></span>
+                <button type="button" class="event-done-action" x-show="quota.pagamentoIds.length === 1 && !selezioneQuote.attiva" @click.stop="confermaQuotaConDettaglio(quota)" x-text="quota.pagamentoIds.includes(confermandoTrasferimentoId) ? '...' : '✓ Conferma'"></button>
                 <span class="home-attention-arrow" x-show="quota.pagamentoIds.length > 1 && !selezioneQuote.attiva">›</span>
-              </button>
+              </div>
             </template>
           </div>
         </section>
@@ -8848,7 +8848,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=313', {
+      navigator.serviceWorker.register('./service-worker.js?v=314', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
