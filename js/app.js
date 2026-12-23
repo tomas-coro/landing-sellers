@@ -1202,6 +1202,8 @@ function appState() {
     scadenzePagamentoPerCliente: {},
     mesiCopertiPerVenditaVenditore: {},
     mesiCopertiPerVenditaAdmin: {},
+    incassiLiberiPerVenditaVenditore: {},
+    incassiLiberiPerVenditaAdmin: {},
     venditaIdPerClienteAdmin: {},
     coperturaPagamentiAffidabile: false,
     riepilogoPagamentiPerCliente: {},
@@ -1672,6 +1674,12 @@ function appState() {
         }
       });
 
+      // Riaperta dal background l'app teneva i dati di prima: gli incassi
+      // registrati nel frattempo da un altro restavano "da registrare".
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.aggiornaAlRientro();
+      });
+
       window.addEventListener('beforeunload', event => {
         if (
           !this.clienteFormModificato() &&
@@ -2048,6 +2056,19 @@ function appState() {
       }
     },
 
+    // Solo da Home e Agenda: non deve toccare moduli o schede in uso.
+    async aggiornaAlRientro() {
+      if (!this.sessione || !['admin', 'lista', 'agenda'].includes(this.view)) return;
+      if (this._rientroInCorso || Date.now() - (this._ultimoRientro || 0) < 15000) return;
+      this._rientroInCorso = true;
+      try {
+        await this.aggiornaHomeInBackground();
+      } finally {
+        this._ultimoRientro = Date.now();
+        this._rientroInCorso = false;
+      }
+    },
+
     async vaiNuovoCliente() {
       if (this.isAdmin || !(await this.confermaUscitaFormCliente())) return;
       this.apriNuovoCliente();
@@ -2060,6 +2081,7 @@ function appState() {
       this.view = 'agenda';
       await this.caricaTrasferimentiDaConfermare();
       await this.caricaQuoteReteDaConfermare();
+      this.aggiornaAlRientro();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
@@ -3496,6 +3518,7 @@ costiPerMotoreRataEconomia(
       // copertura a un solo venditore e genera falsi mancanti su tutti gli
       // altri clienti al ritorno in agenda.
       this.mesiCopertiPerVenditaVenditore = {};
+      this.incassiLiberiPerVenditaVenditore = {};
       this.riepilogoPagamentiPerCliente = {};
       this.pacchettoVenditaPerCliente = {};
       this.venditeAttivePerCliente = {};
@@ -3628,26 +3651,13 @@ costiPerMotoreRataEconomia(
       }
 
       const prossime = {};
-      const mesiCopertiPerVendita = {};
+      // Serve all'agenda per non segnalare come mancante un canone già
+      // coperto da una rata o da un incasso.
+      const copertura = this.indicizzaPagamentiAgenda(pagamenti);
 
       (pagamenti || []).forEach(pagamento => {
         const vendita = venditePerId[pagamento.vendita_id];
         const clienteId = vendita?.cliente_id;
-
-        // Un pagamento previsto o incassato "copre" il suo mese: serve per
-        // non segnalare come mancante un mese che ha già una rata, anche se
-        // non ancora incassata (quella si vede già come rata scaduta).
-        if (pagamento.stato !== 'annullato') {
-          const dataCopertura = pagamento.stato === 'incassato'
-            ? this.normalizzaDataAgenda(pagamento.data_pagamento) ||
-              this.normalizzaDataAgenda(pagamento.data_scadenza)
-            : this.normalizzaDataAgenda(pagamento.data_scadenza);
-
-          if (dataCopertura) {
-            (mesiCopertiPerVendita[pagamento.vendita_id] ||= new Set())
-              .add(dataCopertura.slice(0, 7));
-          }
-        }
 
         if (!clienteId) return;
 
@@ -3698,7 +3708,8 @@ costiPerMotoreRataEconomia(
       });
 
       this.scadenzePagamentoPerCliente = prossime;
-      this.mesiCopertiPerVenditaVenditore = mesiCopertiPerVendita;
+      this.mesiCopertiPerVenditaVenditore = copertura.mesiCoperti;
+      this.incassiLiberiPerVenditaVenditore = copertura.incassiLiberi;
       this.coperturaPagamentiAffidabile = true;
       this.riepilogoPagamentiPerCliente = riepiloghi;
     },

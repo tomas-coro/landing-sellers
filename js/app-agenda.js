@@ -298,6 +298,75 @@
       );
     },
 
+    // Divide i pagamenti per vendita in due gruppi:
+    // - mesiCoperti: mesi già legati a una scadenza (rata prevista, oppure
+    //   rata prevista poi incassata: vale la scadenza, non il giorno in cui
+    //   sono arrivati i soldi, altrimenti pagarla in ritardo riapre il mese);
+    // - incassiLiberi: incassi senza scadenza, da abbinare ai mesi dovuti in
+    //   mesiNonRegistratiCliente.
+    indicizzaPagamentiAgenda(pagamenti) {
+      const mesiCoperti = {};
+      const incassiLiberi = {};
+
+      (pagamenti || []).forEach(pagamento => {
+        if (pagamento.stato === 'annullato') return;
+
+        const scadenza = this.normalizzaDataAgenda(pagamento.data_scadenza);
+        if (scadenza) {
+          (mesiCoperti[pagamento.vendita_id] ||= new Set())
+            .add(scadenza.slice(0, 7));
+          return;
+        }
+
+        const data = this.normalizzaDataAgenda(pagamento.data_pagamento);
+        if (pagamento.stato !== 'incassato' || !data) return;
+        (incassiLiberi[pagamento.vendita_id] ||= [])
+          .push({ data, importo: Number(pagamento.importo) || 0 });
+      });
+
+      return { mesiCoperti, incassiLiberi };
+    },
+
+    // Abbina gli incassi liberi: restituisce i mesi chiusi dal solo mese di
+    // pagamento e quanti periodi chiudere partendo dal più vecchio scoperto.
+    ripartisciIncassiLiberi(incassi, meseAttivazione, canone, periodicita) {
+      const mesi = new Set();
+      let periodi = 0;
+      let primoPeriodoPagato = false;
+
+      [...incassi]
+        .sort((a, b) => a.data.localeCompare(b.data))
+        .forEach(({ data, importo }) => {
+          const mese = data.slice(0, 7);
+          const rapporto = canone > 0 ? importo / canone : 1;
+          const multiplo = Math.round(rapporto);
+          const esatto = multiplo >= 1 && Math.abs(importo - multiplo * canone) < 0.01;
+
+          if (mese <= meseAttivazione) {
+            // Incasso della vendita: può contenere setup ed extra, quindi
+            // vale solo il primo periodo, salvo un anno intero di canoni.
+            const anni = periodicita === 'mensile' ? Math.floor((rapporto + 0.001) / 12) : 0;
+            if (anni >= 1) periodi += anni * 12 - 1;
+            else if (primoPeriodoPagato && mese === meseAttivazione && esatto && multiplo === 1) {
+              periodi += 1; // canone successivo pagato in anticipo
+            }
+            primoPeriodoPagato = true;
+            return;
+          }
+
+          // Acconto inferiore al canone: non chiude un arretrato, copre solo
+          // il mese in cui è stato pagato.
+          if (canone > 0 && importo < canone - 0.01) {
+            mesi.add(mese);
+            return;
+          }
+
+          periodi += canone > 0 && esatto ? multiplo : 1;
+        });
+
+      return { mesi, periodi };
+    },
+
     // Mesi/anni di canone già scaduti per cui non esiste in pagamenti
     // nessuna riga (previsto o incassata): la rata non è mai stata creata,
     // quindi senza questo controllo l'importo spariva senza lasciare traccia
@@ -335,6 +404,13 @@
         ? this.mesiCopertiPerVenditaAdmin?.[venditaId] || new Set()
         : this.mesiCopertiPerVenditaVenditore?.[venditaId] || new Set();
       const importoAtteso = Number(cliente.importo_abbonamento) || 0;
+      const incassiLiberi = this.isAdmin
+        ? this.incassiLiberiPerVenditaAdmin?.[venditaId] || []
+        : this.incassiLiberiPerVenditaVenditore?.[venditaId] || [];
+      const ripartiti = this.ripartisciIncassiLiberi(
+        incassiLiberi, anchor.slice(0, 7), importoAtteso, periodicita
+      );
+      let periodiDaChiudere = ripartiti.periodi;
       const oggi = this.dataISOOggi();
 
       const [annoBase, meseBase, giornoBase] = anchor.split('-').map(Number);
@@ -360,7 +436,13 @@
         if (candidato > oggi) break;
 
         const chiaveMese = `${anno}-${String(mese).padStart(2, '0')}`;
-        if (!mesiCoperti.has(chiaveMese)) {
+        if (!mesiCoperti.has(chiaveMese) && !ripartiti.mesi.has(chiaveMese)) {
+          // Il canone più vecchio ancora scoperto si chiude per primo, anche
+          // se è stato pagato in un mese diverso da quello dovuto.
+          if (periodiDaChiudere > 0) {
+            periodiDaChiudere -= 1;
+            continue;
+          }
           risultati.push({
             data: candidato,
             chiaveMese,

@@ -118,18 +118,9 @@
       // Un pagamento previsto o incassato "copre" il suo mese: senza questa
       // mappa l'agenda segnalerebbe come mancante anche un mese che ha già
       // una rata (che si vede già come rata scaduta, non duplicarla).
-      const mesiCopertiPerVendita = {};
-      pagamenti.forEach(pagamento => {
-        if (pagamento.stato === 'annullato') return;
-        const dataCopertura = pagamento.stato === 'incassato'
-          ? this.normalizzaDataAgenda(pagamento.data_pagamento) ||
-            this.normalizzaDataAgenda(pagamento.data_scadenza)
-          : this.normalizzaDataAgenda(pagamento.data_scadenza);
-        if (!dataCopertura) return;
-        (mesiCopertiPerVendita[pagamento.vendita_id] ||= new Set())
-          .add(dataCopertura.slice(0, 7));
-      });
-      this.mesiCopertiPerVenditaAdmin = mesiCopertiPerVendita;
+      const copertura = this.indicizzaPagamentiAgenda(pagamenti);
+      this.mesiCopertiPerVenditaAdmin = copertura.mesiCoperti;
+      this.incassiLiberiPerVenditaAdmin = copertura.incassiLiberi;
 
       this.adminClienti = clienti.map(cliente => ({
         ...cliente,
