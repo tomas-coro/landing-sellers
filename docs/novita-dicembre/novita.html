@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>Novità dell'app - Dicembre 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4;margin:0}
+:root{--paper:#F4F1EA;--card:#FBFAF6;--ink:#111;--muted:#5f5f57;--line:#D8D4CB;--lime:#C8FF3D}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Montserrat",sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:210mm;height:297mm;padding:16mm 16mm 14mm;background:var(--paper);page-break-after:always;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.pg:last-child{page-break-after:auto}
+.kick{font-size:9pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:30pt;line-height:1.05;margin:6mm 0 4mm;font-weight:800;letter-spacing:-.01em}
+h2{font-size:21pt;line-height:1.1;margin:2mm 0 3mm;font-weight:800}
+h3{font-size:11.5pt;margin:0 0 2mm;font-weight:800}
+p{margin:0 0 3mm;font-size:10.5pt;line-height:1.5;font-weight:500;text-wrap:pretty}
+.lead{font-size:12pt;color:var(--muted);max-width:150mm}
+.num{display:inline-grid;place-items:center;width:8mm;height:8mm;border-radius:50%;background:var(--ink);color:var(--lime);font-weight:800;font-size:11pt;flex:none}
+.voci{display:grid;gap:3.5mm;margin-top:6mm}
+.voce{display:grid;grid-template-columns:10mm minmax(0,1fr);gap:4mm;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:4mm;padding:4.5mm 5mm}
+.voce h3{margin:0 0 1mm}
+.voce p{margin:0;font-size:10pt;color:var(--muted)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 68mm;gap:9mm;align-items:start;flex:1;min-height:0}
+.cols.due{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.shot{display:block;width:100%;border:1px solid var(--line);border-radius:5mm;background:#fff}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.shots.tre{grid-template-columns:repeat(3,1fr);gap:4mm}
+.cap{font-size:8.5pt;font-weight:600;color:var(--muted);margin:1.5mm 0 0;text-align:center}
+.passi{margin:0 0 4mm;padding:0;list-style:none;display:grid;gap:2.5mm;counter-reset:p}
+.passi li{counter-increment:p;position:relative;padding-left:10mm;font-size:10.5pt;line-height:1.45;font-weight:500}
+.passi li::before{content:counter(p);position:absolute;left:0;top:-.3mm;display:grid;place-items:center;width:6.5mm;height:6.5mm;border-radius:50%;background:var(--lime);border:1px solid var(--ink);font-weight:800;font-size:9pt}
+.box{background:var(--card);border:1px solid var(--line);border-radius:4mm;padding:4.5mm 5mm;margin:0 0 4mm}
+.box.lime{background:var(--lime);border-color:var(--ink)}
+.box p:last-child{margin-bottom:0}
+.tab{width:100%;border-collapse:collapse;font-size:10pt;font-weight:600}
+.tab td{padding:2mm 0;border-top:1px solid var(--line)}
+.tab tr:first-child td{border-top:0}
+.tab td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.piede{margin-top:auto;padding-top:4mm;font-size:8pt;font-weight:600;color:var(--muted);display:flex;justify-content:space-between}
+.avviso{font-size:8.5pt;color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+
+<section class="pg">
+  <div class="kick">Landing Evolution · App venditori</div>
+  <h1>Le novità di dicembre</h1>
+  <p class="lead">Cosa è cambiato nell'app e come funziona adesso. Cinque novità, in ordine di quanto le userai.</p>
+  <div class="voci">
+    <div class="voce"><span class="num">1</span><div><h3>Barra in basso e menu "+" rinnovati</h3><p>La barra è una pillola in vetro, il "+" apre un menu piccolo con Nuovo cliente, Registra vendita e Registra incasso.</p></div></div>
+    <div class="voce"><span class="num">2</span><div><h3>Registra vendita più chiara</h3><p>Il passo Cliente mostra le vendite già attive e il rinnovo. Il passo Contratto parte da oggi e ti dice quando scade.</p></div></div>
+    <div class="voce"><span class="num">3</span><div><h3>Sconto anche in euro</h3><p>Vedi quanto vale il 5% in euro e puoi scrivere tu l'importo.</p></div></div>
+    <div class="voce"><span class="num">4</span><div><h3>Pagine prodotto</h3><p>Per i siti con catalogo: prezzo a fasce, si possono aggiungere dopo la vendita e si vede quanto costeranno al rinnovo.</p></div></div>
+    <div class="voce"><span class="num">5</span><div><h3>Quando registra Tomas</h3><p>Il venditore è Alessandro e il bonus +12% parte spento. Per gli altri venditori non cambia niente.</p></div></div>
+  </div>
+  <div class="box lime" style="margin-top:8mm">
+    <h3>Come ricevi gli aggiornamenti</h3>
+    <p>L'app si aggiorna da sola. Se vedi ancora la versione vecchia, chiudila del tutto e riaprila: al primo avvio scarica le novità.</p>
+  </div>
+  <div class="piede"><span>Novità dell'app · dicembre 2026</span><span>1</span></div>
+</section>
+
+<section class="pg">
+  <div class="kick">Novità 1 di 5</div>
+  <h2>Barra in basso e menu "+"</h2>
+  <div class="cols">
+    <div>
+      <div class="box lime"><p><b>In breve:</b> da qualsiasi schermata tocchi il "+" e scegli cosa fare, senza cercare i pulsanti.</p></div>
+      <h3>Come si usa</h3>
+      <ol class="passi">
+        <li>Tocca il "+" al centro della barra.</li>
+        <li>Si apre un menu piccolo sopra il tasto, senza titolo.</li>
+        <li>Scegli <b>Nuovo cliente</b>, <b>Registra vendita</b> o <b>Registra incasso</b>.</li>
+        <li>Per chiuderlo tocca fuori dal menu.</li>
+      </ol>
+      <div class="box">
+        <h3>Cosa è cambiato</h3>
+        <p>La barra è in vetro e puoi trascinare la capsula tra Home, Agenda, Clienti e Profilo. La voce "Incassa" ora si chiama <b>Registra incasso</b>.</p>
+        <p>Nella barra i pallini degli avvisi sono ora tutti lime, anche su Clienti.</p>
+      </div>
+    </div>
+    <div>
+      <img class="shot" src="img/n1-nav-menu.png" alt="Menu del tasto più">
+      <p class="cap">Il menu del "+"</p>
+    </div>
+  </div>
+  <div class="piede"><span>Novità dell'app · dicembre 2026</span><span>2</span></div>
+</section>
+
+<section class="pg">
+  <div class="kick">Novità 2 di 5</div>
+  <h2>Registra vendita: Cliente e Contratto</h2>
+  <div class="shots">
+    <div><img class="shot" src="img/n2-cliente.png" alt="Passo Cliente"><p class="cap">Passo 1 · Cliente</p></div>
+    <div><img class="shot" src="img/n5-contratto.png" alt="Passo Contratto"><p class="cap">Passo 2 · sezione Contratto</p></div>
+  </div>
+  <div class="cols due" style="margin-top:5mm;flex:none">
+    <div>
+      <h3>Passo Cliente</h3>
+      <p>Dopo aver scelto il cliente vedi il nome intero, le vendite attive con data e importo, e il prossimo rinnovo. Così controlli di aver scelto quello giusto prima di andare avanti. Se è un cliente nuovo, leggi "Nessuna vendita attiva".</p>
+    </div>
+    <div>
+      <h3>Passo Contratto</h3>
+      <p>La data di inizio è già a oggi e puoi cambiarla. Sotto trovi <b>Scade il</b>: si ricalcola da sola se cambi durata o data. Il campo "Nome vendita" è facoltativo.</p>
+    </div>
+  </div>
+  <div class="piede"><span>Novità dell'app · dicembre 2026</span><span>3</span></div>
+</section>
+
+<section class="pg">
+  <div class="kick">Novità 3 di 5</div>
+  <h2>Sconto anche in euro</h2>
+  <div class="cols">
+    <div>
+      <div class="box lime"><p><b>In breve:</b> sotto la percentuale vedi quanto sono gli euro, e puoi scrivere tu l'importo.</p></div>
+      <h3>Come si usa</h3>
+      <ol class="passi">
+        <li>Apri la sezione <b>Sconto</b> del passo Vendita.</li>
+        <li>Scegli <b>Percentuale</b> e scrivi, per esempio, 5.</li>
+        <li>Sotto vedi l'equivalente in euro al mese e il totale sul contratto.</li>
+        <li>Se vuoi un importo preciso, scrivilo nel campo in euro.</li>
+      </ol>
+      <div class="box">
+        <h3>Esempio dalla schermata</h3>
+        <table class="tab">
+          <tr><td>Canone mensile</td><td>39,00 €</td></tr>
+          <tr><td>Sconto 5%</td><td>1,95 € al mese</td></tr>
+          <tr><td>Su 2 anni (24 mesi)</td><td>46,80 €</td></tr>
+        </table>
+      </div>
+      <p class="avviso">Attenzione: se scrivi gli euro, lo sconto diventa un importo fisso e non cambia più se modifichi pacchetto o extra. Se poi cambi la durata del contratto a 2 anni o più, torna lo sconto automatico del 5%, 10% o 15%.</p>
+    </div>
+    <div>
+      <img class="shot" src="img/n4-sconto.png" alt="Sezione Sconto">
+      <p class="cap">La sezione Sconto</p>
+    </div>
+  </div>
+  <div class="piede"><span>Novità dell'app · dicembre 2026</span><span>4</span></div>
+</section>
+
+<section class="pg">
+  <div class="kick">Novità 4 di 5</div>
+  <h2>Pagine prodotto</h2>
+  <div class="shots tre">
+    <div><img class="shot" src="img/n3-extra-pagine.png" alt="Riga Pagine prodotto"><p class="cap">Registra vendita · Extra</p></div>
+    <div><img class="shot" src="img/n7-aggiungi-pagine.png" alt="Aggiunta di pagine dopo la vendita"><p class="cap">Aggiunta dopo la vendita</p></div>
+    <div><img class="shot" src="img/n6-scheda-pagine.png" alt="Scheda cliente con pagine prodotto"><p class="cap">Scheda cliente · Contratto</p></div>
+  </div>
+  <div class="cols due" style="margin-top:5mm;flex:none;gap:7mm">
+    <div>
+      <h3>Come si paga</h3>
+      <p>Per i siti con catalogo prodotti. Alla creazione si paga subito un anno intero: prezzo mensile per 12 mesi, per ogni pagina.</p>
+      <table class="tab">
+        <tr><td>Prime 25 pagine</td><td>1,00 € al mese</td></tr>
+        <tr><td>Dalla 26ª alla 50ª</td><td>0,75 € al mese</td></tr>
+        <tr><td>Oltre la 50ª</td><td>0,50 € al mese</td></tr>
+      </table>
+      <p class="avviso" style="margin-top:2mm">Le fasce valgono sul totale delle pagine del cliente. Esempio: 30 pagine alla creazione costano 25 × 12 + 5 × 9 = 345 €. Oppure 20 pagine a gennaio e 10 a marzo: le ultime 10 costano 5 a 1,00 € e 5 a 0,75 €, cioè 5 × 12 + 5 × 9 = 105 €.</p>
+    </div>
+    <div>
+      <h3>Al rinnovo</h3>
+      <p>Ogni pagina paga solo i mesi trascorsi dalla sua creazione, al prezzo che aveva all'inizio. Non si ripaga la parte già coperta. Esempio: 10 pagine create 3 mesi prima del rinnovo costano 120 € subito e 30 € al rinnovo.</p>
+      <h3>Aggiungere o annullare</h3>
+      <p>Dalla scheda cliente, <b>Aggiungi pagine prodotto</b> registra le nuove pagine con la loro data. L'admin può togliere una singola aggiunta con <b>Annulla aggiunta</b>: sparisce dal riepilogo e dal calcolo del rinnovo, senza rimborsi nell'app. Non si può annullare se ha già incassi.</p>
+    </div>
+  </div>
+  <div class="piede"><span>Novità dell'app · dicembre 2026</span><span>5</span></div>
+</section>
+
+</body>
+</html>
