@@ -1428,6 +1428,13 @@
       );
     },
 
+    etichettaColoreIncasso(pagamento) {
+      if (!pagamento || pagamento.stato !== 'incassato' || !pagamento.metodo) return null;
+      return pagamento.metodo === 'Contanti'
+        ? { testo: 'CASH', classe: 'is-black' }
+        : { testo: 'FATTURATO', classe: 'is-white' };
+    },
+
     etichettaColoreQuota(quota) {
       if (!quota?.coloreNoto || !quota.pesoIncassi) return null;
       const white = Math.round(quota.pesoFatturato / quota.pesoIncassi * 100);

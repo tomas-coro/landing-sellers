@@ -273,3 +273,31 @@ test('un pagamento in contanti e tutto cash: percentuale fatturata a 0', () => {
   assert.equal(contanti.percentualeFatturataAdmin, 0);
   assert.ok(bonifico.percentualeFatturataAdmin > 0);
 });
+
+test('un bonifico e tutto fatturato anche se la vendita e solo in parte fatturata', () => {
+  const partecipanti = [
+    {
+      id: 'alessandro',
+      nome: 'Alessandro',
+      ruolo: 'referente',
+      modalitaFatturazione: 'mista',
+      importoFatturato: 200
+    },
+    {
+      id: 'tomas',
+      nome: 'Tomas',
+      ruolo: 'produzione',
+      modalitaFatturazione: 'mista'
+    }
+  ];
+
+  const bonifico = calcolaSnapshotPagamento({
+    importoPagamento: 200,
+    partecipanti,
+    applicaBonusVenditore: false,
+    esenteTasse: false
+  });
+
+  assert.equal(bonifico.percentualeFatturataAdmin, 100);
+  assert.equal(bonifico.valido, true);
+});

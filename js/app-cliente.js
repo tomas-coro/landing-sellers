@@ -1750,7 +1750,10 @@
               : pagamento.stato === 'previsto'
                 ? 'Pagamento previsto'
                 : 'Pagamento annullato',
-          dettaglio: this.formattaNumeroEuro(pagamento.importo)
+          dettaglio: this.formattaNumeroEuro(pagamento.importo) +
+            (this.etichettaColoreIncasso(pagamento)
+              ? ' · ' + this.etichettaColoreIncasso(pagamento).testo + ' (' + pagamento.metodo + ')'
+              : '')
         });
       });
 

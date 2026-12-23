@@ -347,10 +347,17 @@
     applicaBonusVenditore = true,
     esenteTasse = false
   } = {}) {
+    const partecipantiPagamento = partecipanti.map(partecipante =>
+      partecipante?.ruolo === 'referente' &&
+      partecipante.modalitaFatturazione === 'mista'
+        ? { ...partecipante, modalitaFatturazione: 'totale' }
+        : partecipante
+    );
+
     const base = calcolaRipartizioneEconomica({
       importoVendita: importoPagamento,
       costi: costiApplicati,
-      partecipanti,
+      partecipanti: partecipantiPagamento,
       percentualeRiduzioneNoFattura,
       applicaBonusVenditore,
       esenteTasse
