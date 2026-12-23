@@ -74,6 +74,7 @@
       );
 
       if (evento.tipo === 'rinnovo') {
+        if (evento.data < oggi) return `Rinnovo in ritardo · ${this.etichettaGiorniFaAgenda(evento.data)}`;
         if (giorni === 0) return 'Rinnovo oggi';
         if (giorni === 1) return 'Rinnovo domani';
         return `Rinnovo tra ${giorni} giorni`;
@@ -86,7 +87,8 @@
 
         let testo = 'Rata prevista';
 
-        if (giorni === 0) testo = 'Rata oggi';
+        if (evento.data < oggi) testo = `Rata in ritardo · ${this.etichettaGiorniFaAgenda(evento.data)}`;
+        else if (giorni === 0) testo = 'Rata oggi';
         else if (giorni === 1) testo = 'Rata domani';
         else testo = `Rata tra ${giorni} giorni`;
 

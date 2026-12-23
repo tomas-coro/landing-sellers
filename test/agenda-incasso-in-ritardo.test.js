@@ -106,3 +106,13 @@ test('al rientro nell app ricarica Home e Agenda, mai con un modulo aperto', asy
   await stato.aggiornaAlRientro();
   assert.equal(ricariche, 1, 'una sola ricarica, anche con eventi ravvicinati');
 });
+
+test('Home: una scadenza passata dice in ritardo, non oggi', () => {
+  const stato = appState();
+  stato.dataISOOggi = () => '2026-12-23';
+  const testo = (tipo, data) => stato.descrizioneEventoHome({ tipo, data, titolo: 'Rata prevista · 200,00 €' });
+  assert.equal(testo('rata', '2026-12-19'), 'Rata in ritardo · 4 giorni fa · 200,00 €');
+  assert.equal(testo('rata', '2026-12-23'), 'Rata oggi · 200,00 €');
+  assert.equal(testo('rata', '2026-12-24'), 'Rata domani · 200,00 €');
+  assert.equal(testo('rinnovo', '2026-12-22'), 'Rinnovo in ritardo · ieri');
+});
