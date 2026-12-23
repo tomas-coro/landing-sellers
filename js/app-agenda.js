@@ -173,7 +173,14 @@
               this.normalizzaDataAgenda(cfg.data_attivazione) ||
               this.normalizzaDataAgenda(vendita.data_vendita || vendita.creato_il);
             if (!['mensile', 'annuale'].includes(periodicita) || !base) return;
-            const data = this.calcolaProssimoRinnovo(base, periodicita, oggi);
+            const importoVendita = Number(vendita.importo_vendita) || 0;
+            const data = this.primoRinnovoDaPagare({
+              venditaId: vendita.id,
+              anchor: base,
+              periodicita,
+              canone: periodicita === 'mensile' ? importoVendita / 12 : importoVendita,
+              data: this.calcolaProssimoRinnovo(base, periodicita, oggi)
+            });
             if (!data) return;
             const nomeVendita = (cfg.nome_vendita || vendita.servizio || '').trim();
             eventi.push({
@@ -194,7 +201,10 @@
 
         const rinnovo = venditeCliente.length > 1
           ? null
-          : this.normalizzaDataAgenda(cliente.data_rinnovo);
+          : this.rinnovoDaPagareCliente(
+              cliente,
+              this.normalizzaDataAgenda(cliente.data_rinnovo)
+            );
         if (rinnovo) {
           eventi.push({
             id: `rinnovo-${cliente.id}-${rinnovo}`,
@@ -307,6 +317,7 @@
     indicizzaPagamentiAgenda(pagamenti) {
       const mesiCoperti = {};
       const incassiLiberi = {};
+      const mesiPrevisti = {};
 
       (pagamenti || []).forEach(pagamento => {
         if (pagamento.stato === 'annullato') return;
@@ -315,6 +326,10 @@
         if (scadenza) {
           (mesiCoperti[pagamento.vendita_id] ||= new Set())
             .add(scadenza.slice(0, 7));
+          if (pagamento.stato === 'previsto') {
+            (mesiPrevisti[pagamento.vendita_id] ||= new Set())
+              .add(scadenza.slice(0, 7));
+          }
           return;
         }
 
@@ -324,7 +339,7 @@
           .push({ data, importo: Number(pagamento.importo) || 0 });
       });
 
-      return { mesiCoperti, incassiLiberi };
+      return { mesiCoperti, incassiLiberi, mesiPrevisti };
     },
 
     // Abbina gli incassi liberi: restituisce i mesi chiusi dal solo mese di
@@ -400,18 +415,25 @@
         : this.pacchettoVenditaPerCliente?.[cliente.id]?.venditaId || null;
       if (!venditaId) return [];
 
-      const mesiCoperti = this.isAdmin
-        ? this.mesiCopertiPerVenditaAdmin?.[venditaId] || new Set()
-        : this.mesiCopertiPerVenditaVenditore?.[venditaId] || new Set();
-      const importoAtteso = Number(cliente.importo_abbonamento) || 0;
-      const incassiLiberi = this.isAdmin
-        ? this.incassiLiberiPerVenditaAdmin?.[venditaId] || []
-        : this.incassiLiberiPerVenditaVenditore?.[venditaId] || [];
+      return this.periodiNonRegistrati({
+        venditaId, anchor, periodicita,
+        canone: Number(cliente.importo_abbonamento) || 0,
+        finoA: this.dataISOOggi()
+      });
+    },
+
+    // Periodi dovuti fino a "finoA" (compreso) senza rata ne' incasso.
+    periodiNonRegistrati({ venditaId, anchor, periodicita, canone, finoA, contaAcconti = true }) {
+      const mesiCoperti = (this.isAdmin
+        ? this.mesiCopertiPerVenditaAdmin
+        : this.mesiCopertiPerVenditaVenditore)?.[venditaId] || new Set();
+      const incassiLiberi = (this.isAdmin
+        ? this.incassiLiberiPerVenditaAdmin
+        : this.incassiLiberiPerVenditaVenditore)?.[venditaId] || [];
       const ripartiti = this.ripartisciIncassiLiberi(
-        incassiLiberi, anchor.slice(0, 7), importoAtteso, periodicita
+        incassiLiberi, anchor.slice(0, 7), canone, periodicita
       );
       let periodiDaChiudere = ripartiti.periodi;
-      const oggi = this.dataISOOggi();
 
       const [annoBase, meseBase, giornoBase] = anchor.split('-').map(Number);
       const risultati = [];
@@ -433,10 +455,11 @@
         const candidato =
           `${anno}-${String(mese).padStart(2, '0')}-${String(giorno).padStart(2, '0')}`;
 
-        if (candidato > oggi) break;
+        if (candidato > finoA) break;
 
         const chiaveMese = `${anno}-${String(mese).padStart(2, '0')}`;
-        if (!mesiCoperti.has(chiaveMese) && !ripartiti.mesi.has(chiaveMese)) {
+        const conAcconto = contaAcconti && ripartiti.mesi.has(chiaveMese);
+        if (!mesiCoperti.has(chiaveMese) && !conAcconto) {
           // Il canone più vecchio ancora scoperto si chiude per primo, anche
           // se è stato pagato in un mese diverso da quello dovuto.
           if (periodiDaChiudere > 0) {
@@ -447,12 +470,63 @@
             data: candidato,
             chiaveMese,
             venditaId,
-            importo: importoAtteso
+            importo: canone
           });
         }
       }
 
       return risultati;
+    },
+
+    // Il cliente puo' pagare in anticipo: un rinnovo gia' coperto non e' una
+    // scadenza, si passa al primo ancora da pagare. Se non si sa (dati
+    // mancanti o non caricati) la data resta quella di partenza.
+    primoRinnovoDaPagare({ venditaId, anchor, periodicita, canone, data }) {
+      if (!data || !venditaId || !anchor) return data;
+      if (!['mensile', 'annuale'].includes(periodicita)) return data;
+      if (!this.isAdmin && !this.coperturaPagamentiAffidabile) return data;
+
+      // Una rata solo prevista non e' un pagamento: ha gia' la sua voce, ma
+      // il rinnovo resta finche' non viene incassata.
+      let corrente = data;
+      for (let n = 0; n < 60; n += 1) {
+        const mese = corrente.slice(0, 7);
+        if (mese <= anchor.slice(0, 7) || this.meseConRataPrevista(venditaId, mese)) break;
+        // Data di rinnovo scritta a mano, fuori dal ciclo del contratto: non
+        // si puo' abbinare a un canone, resta com'e'.
+        if (this.calcolaProssimoRinnovo(anchor, periodicita, mese + '-01')?.slice(0, 7) !== mese) break;
+        const scoperto = this.periodiNonRegistrati({
+          venditaId, anchor, periodicita, canone, finoA: mese + '-31', contaAcconti: false
+        }).some(periodo => periodo.chiaveMese === mese);
+        if (scoperto) break;
+        const successivo = this.calcolaProssimoRinnovo(
+          anchor, periodicita, this.aggiungiGiorniISO(corrente, 1)
+        );
+        if (!successivo || successivo <= corrente) break;
+        corrente = successivo;
+      }
+      return corrente;
+    },
+
+    meseConRataPrevista(venditaId, mese) {
+      const mappa = this.isAdmin
+        ? this.mesiPrevistiPerVenditaAdmin
+        : this.mesiPrevistiPerVenditaVenditore;
+      return !!mappa?.[venditaId]?.has(mese);
+    },
+
+    rinnovoDaPagareCliente(cliente, data) {
+      const venditaId = this.isAdmin
+        ? this.venditaIdPerClienteAdmin?.[cliente.id]
+        : this.pacchettoVenditaPerCliente?.[cliente.id]?.venditaId;
+      return this.primoRinnovoDaPagare({
+        venditaId,
+        anchor: this.normalizzaDataAgenda(cliente.data_attivazione) ||
+          this.normalizzaDataAgenda(cliente.pubblicato_il),
+        periodicita: cliente.periodicita_contratto,
+        canone: Number(cliente.importo_abbonamento) || 0,
+        data
+      });
     },
 
     eventiAgendaVisibili() {

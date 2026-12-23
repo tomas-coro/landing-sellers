@@ -1188,6 +1188,9 @@ function appState() {
     consegneInviate: [],
     consegneInArrivo: [],
     consegneChiuse: [],
+    storicoQuote: [],
+    storicoQuoteFiltro: 'tutte',
+    storicoQuoteLimite: 30,
     foglioConsegna: { aperto: false, destinatarioId: null, tipo: 'F', selezionate: [] },
     consegnaInCorsoId: null,
     quoteAdmin: [],
@@ -1204,6 +1207,8 @@ function appState() {
     mesiCopertiPerVenditaAdmin: {},
     incassiLiberiPerVenditaVenditore: {},
     incassiLiberiPerVenditaAdmin: {},
+    mesiPrevistiPerVenditaVenditore: {},
+    mesiPrevistiPerVenditaAdmin: {},
     venditaIdPerClienteAdmin: {},
     coperturaPagamentiAffidabile: false,
     riepilogoPagamentiPerCliente: {},
@@ -2090,6 +2095,7 @@ function appState() {
       this.view = 'quote';
       await this.caricaQuoteAperte();
       await this.caricaQuoteConfermateRecenti();
+      await this.caricaStoricoQuote();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
@@ -3519,6 +3525,7 @@ costiPerMotoreRataEconomia(
       // altri clienti al ritorno in agenda.
       this.mesiCopertiPerVenditaVenditore = {};
       this.incassiLiberiPerVenditaVenditore = {};
+      this.mesiPrevistiPerVenditaVenditore = {};
       this.riepilogoPagamentiPerCliente = {};
       this.pacchettoVenditaPerCliente = {};
       this.venditeAttivePerCliente = {};
@@ -3710,6 +3717,7 @@ costiPerMotoreRataEconomia(
       this.scadenzePagamentoPerCliente = prossime;
       this.mesiCopertiPerVenditaVenditore = copertura.mesiCoperti;
       this.incassiLiberiPerVenditaVenditore = copertura.incassiLiberi;
+      this.mesiPrevistiPerVenditaVenditore = copertura.mesiPrevisti;
       this.coperturaPagamentiAffidabile = true;
       this.riepilogoPagamentiPerCliente = riepiloghi;
     },
@@ -3954,7 +3962,10 @@ costiPerMotoreRataEconomia(
       const scadenze = [];
 
       const rinnovo =
-        this.rinnovoCalcolatoCliente(cliente, oggiIso);
+        this.rinnovoDaPagareCliente(
+          cliente,
+          this.rinnovoCalcolatoCliente(cliente, oggiIso)
+        );
 
       if (rinnovo) {
         scadenze.push({

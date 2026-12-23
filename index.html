@@ -8674,6 +8674,33 @@
           </div>
         </details>
 
+        <details class="home-attention home-today-v3 cons-storico" style="margin-top:14px" x-show="storicoQuote.length > 0">
+          <summary>
+            <span>STORICO QUOTE</span>
+            <strong x-text="'Ricevuti ' + formattaEuro(totaleStoricoQuote('ricevuta')) + ' · Dati ' + formattaEuro(totaleStoricoQuote('data'))"></strong>
+          </summary>
+          <div class="home-attention-list">
+            <div class="cons-seg">
+              <button type="button" :class="storicoQuoteFiltro === 'tutte' ? 'on' : ''" @click="storicoQuoteFiltro = 'tutte'; storicoQuoteLimite = 30">Tutte</button>
+              <button type="button" :class="storicoQuoteFiltro === 'ricevuta' ? 'on' : ''" @click="storicoQuoteFiltro = 'ricevuta'; storicoQuoteLimite = 30">Ricevute</button>
+              <button type="button" :class="storicoQuoteFiltro === 'data' ? 'on' : ''" @click="storicoQuoteFiltro = 'data'; storicoQuoteLimite = 30">Date</button>
+            </div>
+            <template x-for="q in storicoQuoteFiltrato().slice(0, storicoQuoteLimite)" :key="'storico-' + q.id">
+              <div class="home-attention-row">
+                <span class="home-attention-dot" :class="q.verso === 'ricevuta' ? 'type-oggi' : 'type-rata'"></span>
+                <div>
+                  <strong x-text="q.clienteNome"></strong>
+                  <small x-text="(q.verso === 'ricevuta' ? 'Da ' : 'A ') + q.personaNome + (q.rete ? ' · quota di rete' : '')"></small>
+                  <small x-text="dateStoricoQuota(q)"></small>
+                </div>
+                <strong style="white-space:nowrap" x-text="(q.verso === 'ricevuta' ? '+' : '−') + formattaEuro(q.importo)"></strong>
+              </div>
+            </template>
+            <p class="cons-nota" x-show="storicoQuoteFiltrato().length === 0">Nessuna quota in questo elenco.</p>
+            <button type="button" class="btn btn-ghost" style="width:100%;margin-top:10px" x-show="storicoQuoteFiltrato().length > storicoQuoteLimite" @click="storicoQuoteLimite += 30">Mostra altre</button>
+          </div>
+        </details>
+
       </div>
     </div>
 
@@ -8848,7 +8875,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=315', {
+      navigator.serviceWorker.register('./service-worker.js?v=316', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

@@ -121,6 +121,7 @@
       const copertura = this.indicizzaPagamentiAgenda(pagamenti);
       this.mesiCopertiPerVenditaAdmin = copertura.mesiCoperti;
       this.incassiLiberiPerVenditaAdmin = copertura.incassiLiberi;
+      this.mesiPrevistiPerVenditaAdmin = copertura.mesiPrevisti;
 
       this.adminClienti = clienti.map(cliente => ({
         ...cliente,

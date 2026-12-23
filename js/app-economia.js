@@ -1867,6 +1867,100 @@
       );
     },
 
+    // Storico dei soldi passati tra di noi: quote ricevute da altri e quote
+    // date ad altri, una riga per cliente. "Data" e' quando chi ha incassato
+    // ha segnato la consegna, "ricevuta" quando il destinatario ha confermato.
+    async caricaStoricoQuote() {
+      const profiloId = this.sessione?.user?.id;
+      if (!profiloId) {
+        this.storicoQuote = [];
+        return;
+      }
+
+      const pagamento = `pagamenti!inner(incassato_da, stato, data_pagamento,
+        vendite!inner(cliente_id, clienti(nome)))`;
+      const quote = () => window.supabaseClient
+        .from('pagamento_partecipanti')
+        .select(`id, profilo_id, quota_effettiva, rimborso_costi, ricevuta_il, consegnata_il, ${pagamento}`)
+        .not('ricevuta_il', 'is', null)
+        .gt('quota_effettiva', 0)
+        .eq('pagamenti.stato', 'incassato')
+        .order('ricevuta_il', { ascending: false })
+        .limit(1000);
+      const rete = () => window.supabaseClient
+        .from('pagamento_quote_rete')
+        .select(`id, a_profilo_id, importo, ricevuta_il, ${pagamento}`)
+        .not('ricevuta_il', 'is', null)
+        .eq('pagamenti.stato', 'incassato')
+        .order('ricevuta_il', { ascending: false })
+        .limit(1000);
+
+      const risultati = await Promise.all([
+        quote().eq('profilo_id', profiloId).neq('pagamenti.incassato_da', profiloId),
+        quote().eq('pagamenti.incassato_da', profiloId).neq('profilo_id', profiloId),
+        rete().eq('a_profilo_id', profiloId).neq('pagamenti.incassato_da', profiloId),
+        rete().eq('pagamenti.incassato_da', profiloId).neq('a_profilo_id', profiloId)
+      ]);
+
+      const errore = risultati.find(r => r.error)?.error;
+      if (errore) {
+        this.mostraToast('error', 'Storico quote non caricato', errore.message);
+        return;
+      }
+
+      await this.caricaMappaNomiVenditori();
+      const [ricevute, date, reteRicevute, reteDate] = risultati.map(r => r.data || []);
+      this.storicoQuote = this.componiStoricoQuote([
+        ...ricevute.map(q => ({ ...this.conRimborsoCosti(q), verso: 'ricevuta' })),
+        ...date.map(q => ({ ...this.conRimborsoCosti(q), verso: 'data' })),
+        ...reteRicevute.map(q => ({ ...q, quota_effettiva: q.importo, profilo_id: q.a_profilo_id, verso: 'ricevuta', rete: true })),
+        ...reteDate.map(q => ({ ...q, quota_effettiva: q.importo, profilo_id: q.a_profilo_id, verso: 'data', rete: true }))
+      ]);
+    },
+
+    componiStoricoQuote(righe) {
+      return righe.map(q => ({
+        id: (q.rete ? 'rete-' : 'quota-') + q.id,
+        verso: q.verso,
+        rete: !!q.rete,
+        importo: Number(q.quota_effettiva) || 0,
+        clienteId: q.pagamenti?.vendite?.cliente_id || null,
+        clienteNome: q.pagamenti?.vendite?.clienti?.nome || 'Cliente',
+        personaNome: this.nomeVenditorePerId(
+          q.verso === 'ricevuta' ? q.pagamenti?.incassato_da : q.profilo_id
+        ) || '?',
+        dataIl: q.consegnata_il || null,
+        ricevutaIl: q.ricevuta_il
+      })).sort((a, b) => String(b.ricevutaIl).localeCompare(String(a.ricevutaIl)));
+    },
+
+    storicoQuoteFiltrato() {
+      return this.storicoQuote.filter(q =>
+        this.storicoQuoteFiltro === 'tutte' || q.verso === this.storicoQuoteFiltro
+      );
+    },
+
+    totaleStoricoQuote(verso) {
+      return this.storicoQuote
+        .filter(q => q.verso === verso)
+        .reduce((totale, q) => totale + q.importo, 0);
+    },
+
+    dataStoricoQuota(iso) {
+      const data = new Date(iso);
+      return !iso || Number.isNaN(data.getTime())
+        ? ''
+        : new Intl.DateTimeFormat('it-IT', {
+            day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome'
+          }).format(data);
+    },
+
+    dateStoricoQuota(q) {
+      const ricevuta = this.dataStoricoQuota(q.ricevutaIl);
+      const data = this.dataStoricoQuota(q.dataIl);
+      return (data ? `Data il ${data} · ` : '') + `Ricevuta il ${ricevuta}`;
+    },
+
     // Vista admin: tutte le quote ancora da trasferire, per capire chi deve
     // pagare chi su ogni cliente senza dover aprire ogni scheda.
     async caricaQuoteAdmin() {
@@ -2004,6 +2098,7 @@
 
         await this.caricaTrasferimentiDaConfermare();
         await this.caricaQuoteConfermateRecenti();
+        await this.caricaStoricoQuote();
         if (this.clienteSelezionatoId) {
           await this.caricaPagamentiCliente(this.clienteSelezionatoId);
         }
@@ -2110,6 +2205,7 @@
 
         await this.caricaTrasferimentiDaConfermare();
         await this.caricaQuoteConfermateRecenti();
+        await this.caricaStoricoQuote();
         if (this.clienteSelezionatoId) {
           await this.caricaPagamentiCliente(this.clienteSelezionatoId);
         }
@@ -2143,6 +2239,7 @@
 
         await this.caricaTrasferimentiDaConfermare();
         await this.caricaQuoteConfermateRecenti();
+        await this.caricaStoricoQuote();
         if (this.clienteSelezionatoId) {
           await this.caricaPagamentiCliente(this.clienteSelezionatoId);
         }
@@ -2273,6 +2370,7 @@
         }
         await this.caricaQuoteAperte();
         await this.caricaQuoteConfermateRecenti();
+        await this.caricaStoricoQuote();
         if (this.clienteSelezionatoId) {
           await this.caricaPagamentiCliente(this.clienteSelezionatoId);
         }
