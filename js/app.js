@@ -721,6 +721,7 @@ if (typeof globalThis !== 'undefined') {
   globalThis.economicEngineApi = economicEngineApi;
   globalThis.percentualeTasseEconomia = percentualeTasseEconomia;
   globalThis.valoreAnnualeCliente = valoreAnnualeCliente;
+  globalThis.profiloHaAccessoGlobaleClienti = profiloHaAccessoGlobaleClienti;
   globalThis.sommaVenditeInAttesa = sommaVenditeInAttesa;
   globalThis.formVenditaEconomicaVuoto = formVenditaEconomicaVuoto;
   globalThis.prezzoRicorrenteDaForm = prezzoRicorrenteDaForm;
@@ -820,6 +821,25 @@ function appGraficiMixinApi() {
   }
 
   return {};
+}
+
+function appRegistroMixinApi() {
+  if (
+    typeof globalThis !== 'undefined' &&
+    globalThis.appRegistroMixin
+  ) {
+    return globalThis.appRegistroMixin;
+  }
+
+  if (
+    typeof module === 'object' &&
+    module.exports &&
+    typeof require === 'function'
+  ) {
+    return require('./app-registro.js');
+  }
+
+  return null;
 }
 
 function appGestiMixinApi() {
@@ -1218,9 +1238,12 @@ function appState() {
     consegneInviate: [],
     consegneInArrivo: [],
     consegneChiuse: [],
-    storicoQuote: [],
-    storicoQuoteFiltro: 'tutte',
-    storicoQuoteLimite: 30,
+    registroMovimenti: [],
+    registroCaricando: false,
+    registroErrore: '',
+    registroTesto: '',
+    registroFiltro: 'tutte',   // tutte | date | aperte
+    registroLimite: 40,
     foglioConsegna: { aperto: false, destinatarioId: null, tipo: 'F', selezionate: [] },
     consegnaInCorsoId: null,
     quoteAdmin: [],
@@ -1548,6 +1571,10 @@ function appState() {
         this.agendaVista = stato.agendaVista === 'programma' ? 'programma' : 'dafare';
       }
 
+      if (stato.view === 'registro') {
+        this.caricaRegistroQuote(); // in sottofondo: intanto si vede l'elenco gia' caricato
+      }
+
       if (stato.view === 'pipeline') {
         this.pipelineIndice =
           Number(stato.pipelineIndice) || 0;
@@ -1602,6 +1629,7 @@ function appState() {
         fatturato: 'Torna al fatturato',
         incassato: 'Torna all’incassato',
         quote: 'Torna alle quote',
+        registro: 'Torna al registro',
         obiettivi: 'Torna agli obiettivi',
         economia: prec.modalitaEconomia === 'incasso' ? 'Torna all’incasso' : 'Torna alla vendita'
       }[prec.view] || (this.isAdmin ? 'Torna alla dashboard' : 'Torna alla home');
@@ -2128,7 +2156,6 @@ function appState() {
       this.view = 'quote';
       await this.caricaQuoteAperte();
       await this.caricaQuoteConfermateRecenti();
-      await this.caricaStoricoQuote();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 
@@ -2813,6 +2840,7 @@ costiPerMotoreRataEconomia(
         'economia',
         'scheda',
         'quote',
+        'registro',
         'obiettivi',
         'rete',
         'cestino',
@@ -3003,7 +3031,7 @@ costiPerMotoreRataEconomia(
       return [
         'profilo', 'cestino', 'scheda', 'nuovo', 'agenda',
         'pipeline', 'ricerca', 'assistente', 'clienti', 'economia',
-        'rete', 'incassato', 'quote', 'fatturato', 'obiettivi'
+        'rete', 'incassato', 'quote', 'registro', 'fatturato', 'obiettivi'
       ].includes(this.view) || (
         this.view === 'lista' && this.isAdmin && this.filtroVenditoreId
       );
@@ -3025,7 +3053,7 @@ costiPerMotoreRataEconomia(
         this.tornaAllaDashboard();
       } else if ([
         'profilo', 'economia', 'cestino', 'agenda', 'pipeline', 'clienti',
-        'assistente', 'rete', 'incassato', 'quote', 'fatturato', 'obiettivi'
+        'assistente', 'rete', 'incassato', 'quote', 'registro', 'fatturato', 'obiettivi'
       ].includes(this.view)) {
         this.tornaIndietro();
       } else if (this.view === 'ricerca') {
@@ -5362,7 +5390,7 @@ costiPerMotoreRataEconomia(
       this.filtroTestoAdmin = '';
       this.view = 'admin';
     }
-  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi(), appObiettiviMixinApi(), appGestiMixinApi());
+  }, appEconomiaMixinApi(), appVenditaMixinApi(), appClienteMixinApi(), appAdminMixinApi(), appFatturatoMixinApi(), appReteMixinApi(), appClientiMixinApi(), appGraficiMixinApi(), appAgendaMixinApi(), appPdfRiepilogoMixinApi(), appObiettiviMixinApi(), appGestiMixinApi(), appRegistroMixinApi());
 }
 
 if (typeof module !== 'undefined') {

@@ -7,7 +7,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const LARGHEZZA_AZIONE = 82;
   const SOGLIA_AGGIORNA = 64;
-  const VISTE_AGGIORNA = ['lista', 'admin', 'agenda', 'clienti', 'quote'];
+  const VISTE_AGGIORNA = ['lista', 'admin', 'agenda', 'clienti', 'quote', 'registro'];
   const SOPRA_LA_PAGINA =
     '.economy-modal-overlay, .quick-action-overlay, .plus-overlay, .modal-overlay, ' +
     '.mobile-tabbar, .cli-sheet, .cli-sheetbg, input, textarea, select, [contenteditable="true"]';
@@ -369,7 +369,8 @@
       if (this.view === 'quote') {
         await this.caricaQuoteAperte();
         await this.caricaQuoteConfermateRecenti();
-        await this.caricaStoricoQuote();
+      } else if (this.view === 'registro') {
+        await this.caricaRegistroQuote();
       } else if (this.view === 'clienti') {
         await Promise.all([this.caricaClienti(), this.caricaAlberoClienti()]);
       } else {

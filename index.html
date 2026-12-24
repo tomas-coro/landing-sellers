@@ -54,6 +54,7 @@
 <script src="js/app-grafici.js" defer></script>
 <script src="js/app-agenda.js" defer></script>
 <script src="js/app-gesti.js" defer></script>
+<script src="js/app-registro.js" defer></script>
 <script src="js/app-obiettivi.js" defer></script>
 <script src="js/pdf-riepilogo.js" defer></script>
 <script src="js/app.js" defer></script>
@@ -8495,6 +8496,11 @@
           </div>
         </div>
 
+        <button type="button" class="reg-apri" @click="apriRegistro()">
+          <span><strong>Registro quote</strong><small>Quando, per quale vendita e quanto</small></span>
+          <i aria-hidden="true">›</i>
+        </button>
+
         <section class="home-attention home-today-v3 quote-operation-section">
           <div class="home-section-title">
             <div>
@@ -8687,33 +8693,61 @@
           </div>
         </details>
 
-        <details class="home-attention home-today-v3 cons-storico" style="margin-top:14px" x-show="storicoQuote.length > 0">
-          <summary>
-            <span>STORICO QUOTE</span>
-            <strong x-text="'Ricevuti ' + formattaEuro(totaleStoricoQuote('ricevuta')) + ' · Dati ' + formattaEuro(totaleStoricoQuote('data'))"></strong>
-          </summary>
-          <div class="home-attention-list">
-            <div class="cons-seg">
-              <button type="button" :class="storicoQuoteFiltro === 'tutte' ? 'on' : ''" @click="storicoQuoteFiltro = 'tutte'; storicoQuoteLimite = 30">Tutte</button>
-              <button type="button" :class="storicoQuoteFiltro === 'ricevuta' ? 'on' : ''" @click="storicoQuoteFiltro = 'ricevuta'; storicoQuoteLimite = 30">Ricevute</button>
-              <button type="button" :class="storicoQuoteFiltro === 'data' ? 'on' : ''" @click="storicoQuoteFiltro = 'data'; storicoQuoteLimite = 30">Date</button>
-            </div>
-            <template x-for="q in storicoQuoteFiltrato().slice(0, storicoQuoteLimite)" :key="'storico-' + q.id">
-              <div class="home-attention-row">
-                <span class="home-attention-dot" :class="q.verso === 'ricevuta' ? 'type-oggi' : 'type-rata'"></span>
-                <div>
-                  <strong x-text="q.clienteNome"></strong>
-                  <small x-text="(q.verso === 'ricevuta' ? 'Da ' : 'A ') + q.personaNome + (q.rete ? ' · quota di rete' : '')"></small>
-                  <small x-text="dateStoricoQuota(q)"></small>
-                </div>
-                <strong style="white-space:nowrap" x-text="(q.verso === 'ricevuta' ? '+' : '−') + formattaEuro(q.importo)"></strong>
-              </div>
-            </template>
-            <p class="cons-nota" x-show="storicoQuoteFiltrato().length === 0">Nessuna quota in questo elenco.</p>
-            <button type="button" class="btn btn-ghost" style="width:100%;margin-top:10px" x-show="storicoQuoteFiltrato().length > storicoQuoteLimite" @click="storicoQuoteLimite += 30">Mostra altre</button>
-          </div>
-        </details>
+      </div>
+    </div>
 
+    <!-- REGISTRO QUOTE: elenco cercabile -->
+    <div x-show="view === 'registro'" x-cloak x-transition.opacity.duration.160ms class="view-fade con-nav">
+      <div class="brandbar">
+        <div class="brand"><span class="bdot"></span><span>LANDING EVOLUTION</span></div>
+      </div>
+      <div class="topbar">
+        <button type="button" class="linkback" @click="tornaIndietro()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+          <span x-text="etichettaIndietro()"></span>
+        </button>
+        <h1 style="font-size:21px">Registro quote</h1>
+      </div>
+      <div class="content reg-page">
+        <div class="reg-vuoto" x-show="registroErrore" role="alert">
+          <strong>Non riesco a caricare il registro</strong>
+          <p x-text="registroErrore"></p>
+          <button type="button" class="btn btn-primary" @click="caricaRegistroQuote()">Riprova</button>
+        </div>
+        <p class="reg-vuoto" x-show="registroCaricando && registroMovimenti.length === 0">Carico le quote…</p>
+        <p class="reg-vuoto" x-show="!registroCaricando && !registroErrore && registroMovimenti.length === 0">Ancora nessuna quota. Compariranno qui dal primo incasso diviso con il team.</p>
+
+        <div x-show="registroMovimenti.length > 0">
+          <label class="reg-cerca">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+            <input type="search" x-model="registroTesto" @input="registroLimite = 40" placeholder="Cerca persona o cliente" aria-label="Cerca persona o cliente">
+          </label>
+          <div class="cons-seg">
+            <button type="button" :class="registroFiltro === 'tutte' ? 'on' : ''" :aria-pressed="registroFiltro === 'tutte'" @click="registroFiltro = 'tutte'; registroLimite = 40">Tutte</button>
+            <button type="button" :class="registroFiltro === 'date' ? 'on' : ''" :aria-pressed="registroFiltro === 'date'" @click="registroFiltro = 'date'; registroLimite = 40">Date</button>
+            <button type="button" :class="registroFiltro === 'aperte' ? 'on' : ''" :aria-pressed="registroFiltro === 'aperte'" @click="registroFiltro = 'aperte'; registroLimite = 40">Da dare</button>
+          </div>
+          <div class="reg-totali">
+            <span><small>Date</small><b x-text="formattaEuro(registroTotali().date)"></b></span>
+            <span><small>Da dare</small><b x-text="formattaEuro(registroTotali().daDare)"></b></span>
+          </div>
+
+          <template x-for="g in registroGruppi()" :key="'reg-g-' + g.chiave">
+            <section>
+              <h2 class="reg-titolo" x-text="g.nome"></h2>
+              <template x-for="m in g.righe" :key="'reg-m-' + m.id">
+                <button type="button" class="reg-mov" :class="'is-' + m.stato" :disabled="!m.clienteId" @click="apriScheda(m.clienteId, { pagamentoId: m.pagamentoId })">
+                  <span class="reg-mov-testa"><strong x-text="m.clienteNome"></strong><b x-text="formattaEuro(m.importo)"></b></span>
+                  <span class="reg-mov-chi" x-text="registroDirezione(m)"></span>
+                  <span class="reg-mov-quando" x-text="registroQuando(m)"></span>
+                  <span class="reg-mov-vendita" x-show="m.servizio" x-text="m.servizio"></span>
+                </button>
+              </template>
+            </section>
+          </template>
+          <p class="reg-vuoto" x-show="registroElenco().length === 0">Nessuna quota trovata.</p>
+          <button type="button" class="btn btn-ghost reg-altre" x-show="registroElenco().length > registroLimite" @click="registroLimite += 40">Mostra altre</button>
+        </div>
       </div>
     </div>
 
@@ -8888,7 +8922,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=320', {
+      navigator.serviceWorker.register('./service-worker.js?v=321', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

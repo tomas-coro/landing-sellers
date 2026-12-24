@@ -74,21 +74,6 @@ test('piu vendite attive: conta solo l incasso della vendita giusta', () => {
   assert.deepEqual(date, { v1: '2027-01-30', v2: '2026-12-30' });
 });
 
-test('storico quote: cliente, persona, importo e date, dalla piu recente', () => {
-  const s = appState();
-  s.mappaNomiVenditori = { ale: 'Alessandro', nic: 'Nicola' };
-  const pagamenti = (incassato_da, nome) => ({ incassato_da, vendite: { cliente_id: nome, clienti: { nome } } });
-  s.storicoQuote = s.componiStoricoQuote([
-    { id: '1', verso: 'ricevuta', quota_effettiva: 100, ricevuta_il: '2026-12-01T10:00:00Z', pagamenti: pagamenti('ale', 'Bar') },
-    { id: '2', verso: 'data', profilo_id: 'nic', quota_effettiva: 40, consegnata_il: '2026-12-19T10:00:00Z', ricevuta_il: '2026-12-20T10:00:00Z', pagamenti: pagamenti('io', 'Forno') }
-  ]);
-  assert.deepEqual(s.storicoQuote.map(q => [q.clienteNome, q.personaNome, q.importo]), [['Forno', 'Nicola', 40], ['Bar', 'Alessandro', 100]]);
-  assert.match(s.dateStoricoQuota(s.storicoQuote[0]), /Data il 19 dic 2026 · Ricevuta il 20 dic 2026/);
-  s.storicoQuoteFiltro = 'ricevuta';
-  assert.equal(s.storicoQuoteFiltrato().length, 1);
-  assert.equal(s.totaleStoricoQuote('data'), 40);
-});
-
 test('il referente puo incassare sulle vendite degli altri, senza aprire ad altri ruoli', () => {
   const sql = fs.readFileSync('supabase/migrations/20261223220000_referente_incassa_tutte_le_vendite.sql', 'utf8');
   assert.match(sql, /pr\.id = v_user and pr\.ruolo_economico = 'referente'/);
