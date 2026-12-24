@@ -1,6 +1,7 @@
 // js/app-registro.js
-// Mixin di appState() con il Registro quote: l'elenco delle quote date (o ancora
-// da dare) nel team - quando, per quale vendita, quanto - con la ricerca.
+// Mixin di appState() con il Registro quote: le quote di chi guarda, ricevute e
+// date (o ancora da ricevere e da dare): quando, per quale vendita, quanto.
+// Ognuno vede solo le proprie, qualunque ruolo abbia.
 // Un "movimento" e' una quota: chi ha incassato dal cliente (daId) la deve dare
 // a chi ne ha diritto (aId). Stesso pattern UMD-lite di js/economic-engine.js.
 (function (root, factory) {
@@ -58,17 +59,10 @@
   }
 
   return {
-    // Chi vede tutto il team (admin, developer, referente) trova anche i soldi
-    // passati tra altri; un venditore solo quelli che lo riguardano.
-    registroVedeTutti() {
-      return !!this.isAdmin || profiloHaAccessoGlobaleClienti(this.profilo || {});
-    },
-
     async apriRegistro() {
       if (!(await this.confermaUscitaFormCliente())) return;
       this.registroTesto = '';
       this.registroFiltro = 'tutte';
-      this.registroAmbito = this.isAdmin ? 'team' : 'mie';
       this.registroLimite = 40;
       this.view = 'registro';
       await this.caricaRegistroQuote();
@@ -101,13 +95,12 @@
         .limit(1000);
 
       try {
-        const tutti = this.registroVedeTutti();
         const [quoteEsiti, reteEsiti] = await Promise.all([
-          Promise.all(tutti ? [quote()] : [
+          Promise.all([
             quote().eq('profilo_id', profiloId).neq('pagamenti.incassato_da', profiloId),
             quote().eq('pagamenti.incassato_da', profiloId).neq('profilo_id', profiloId)
           ]),
-          Promise.all(tutti ? [rete()] : [
+          Promise.all([
             rete().eq('a_profilo_id', profiloId).neq('pagamenti.incassato_da', profiloId),
             rete().eq('pagamenti.incassato_da', profiloId).neq('a_profilo_id', profiloId)
           ])
@@ -122,7 +115,7 @@
           ...reteEsiti.flatMap(r => r.data || []).map(q => ({
             ...q, quota_effettiva: q.importo, profilo_id: q.a_profilo_id, rete: true
           }))
-        ]);
+        ]).filter(m => m.aId === profiloId || m.daId === profiloId);
       } catch (errore) {
         this.registroErrore = errore?.message || 'Connessione non disponibile.';
       } finally {
@@ -131,47 +124,36 @@
     },
 
     registroNome(id) {
-      return id === this.sessione?.user?.id ? 'Tu' : (this.nomeVenditorePerId(id) || 'Venditore');
+      return this.nomeVenditorePerId(id) || 'Venditore';
     },
 
-    // Ogni parola cercata deve stare nel cliente o in una delle due persone:
-    // "nicola adioro" trova la quota di Nicola per Adioro.
+    // Ogni parola cercata deve stare nel cliente o nel nome dell'altra persona:
+    // "nicola tarantella" trova le quote di Tarantella arrivate da Nicola.
     registroTrovate() {
       const parole = normalizza(this.registroTesto).split(/\s+/).filter(Boolean);
       if (!parole.length) return this.registroMovimenti;
       return this.registroMovimenti.filter(m => {
-        const testo = normalizza([m.clienteNome, this.nomeVenditorePerId(m.daId), this.nomeVenditorePerId(m.aId)].join(' '));
+        const testo = normalizza(m.clienteNome + ' ' + this.registroNome(this.registroRicevo(m) ? m.daId : m.aId));
         return parole.every(parola => testo.includes(parola));
       });
     },
 
-    // "Le mie" parla dal punto di vista di chi guarda; "Tutto il team" no: li'
-    // una quota e' solo gia' data o ancora da dare.
-    registroMia(m) {
-      const io = this.sessione?.user?.id;
-      return m.aId === io || m.daId === io;
-    },
-
-    registroNelAmbito(m) {
-      return this.registroAmbito === 'team' || this.registroMia(m);
+    registroRicevo(m) {
+      return m.aId === this.sessione?.user?.id;
     },
 
     // Una quota segnata come pagata ma non confermata, per chi la riceve e'
     // ancora da ricevere; per chi l'ha pagata e' gia' data.
     registroTipo(m) {
-      if (this.registroAmbito !== 'team' && m.aId === this.sessione?.user?.id) {
-        return m.stato === 'saldata' ? 'ricevute' : 'daRicevere';
-      }
+      if (this.registroRicevo(m)) return m.stato === 'saldata' ? 'ricevute' : 'daRicevere';
       return m.stato === 'aperta' ? 'daDare' : 'date';
     },
 
     // I riquadri in alto sono insieme totale e filtro. Ci sono sempre tutti: chi
     // non deve dare niente vede "Da dare" a zero.
     registroRiquadri() {
-      const etichette = this.registroAmbito === 'team'
-        ? { date: 'Già date', daDare: 'Ancora da dare' }
-        : { ricevute: 'Ricevute', daRicevere: 'Da ricevere', date: 'Date da te', daDare: 'Da dare' };
-      const trovate = this.registroTrovate().filter(m => this.registroNelAmbito(m));
+      const etichette = { ricevute: 'Ricevute', daRicevere: 'Da ricevere', date: 'Date da te', daDare: 'Da dare' };
+      const trovate = this.registroTrovate();
       return Object.entries(etichette)
         .map(([tipo, nome]) => ({
           tipo,
@@ -188,15 +170,8 @@
       this.registroLimite = 40;
     },
 
-    registroCambiaAmbito(ambito) {
-      this.registroAmbito = ambito;
-      this.registroFiltro = 'tutte';
-      this.registroLimite = 40;
-    },
-
     registroElenco() {
       return this.registroTrovate()
-        .filter(m => this.registroNelAmbito(m))
         .filter(m => this.registroFiltro === 'tutte' || this.registroTipo(m) === this.registroFiltro);
     },
 
@@ -209,15 +184,9 @@
     registroTestoVuoto() {
       if (this.registroTesto.trim()) return 'Nessuna quota trovata.';
       return {
-        daDare: this.registroAmbito === 'team' ? 'Nessuna quota ancora da dare.' : 'Non devi dare niente a nessuno.',
+        daDare: 'Non devi dare niente a nessuno.',
         daRicevere: 'Non devi ricevere niente: hai già tutto.'
       }[this.registroFiltro] || 'Nessuna quota in questo elenco.';
-    },
-
-    // Cercando tra le proprie, quante altre quote ci sono nel resto del team.
-    registroAltreNelTeam() {
-      if (this.registroAmbito === 'team' || !this.registroVedeTutti() || !this.registroTesto.trim()) return 0;
-      return this.registroTrovate().filter(m => !this.registroMia(m)).length;
     },
 
     registroGruppi() {
@@ -234,12 +203,8 @@
     },
 
     registroDirezione(m) {
-      const io = this.sessione?.user?.id;
-      const rete = m.rete ? ' · quota di rete' : '';
-      if (this.registroAmbito !== 'team') {
-        return (m.aId === io ? 'Da ' + this.registroNome(m.daId) : 'A ' + this.registroNome(m.aId)) + rete;
-      }
-      return this.registroNome(m.daId) + ' → ' + this.registroNome(m.aId) + rete;
+      return (this.registroRicevo(m) ? 'Da ' + this.registroNome(m.daId) : 'A ' + this.registroNome(m.aId)) +
+        (m.rete ? ' · quota di rete' : '');
     },
 
     // Vuota per le quote chiuse: l'etichetta segnala solo quello che manca.

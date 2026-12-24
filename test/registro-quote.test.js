@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { appState } = require('../js/app.js');
+const html = require('node:fs').readFileSync('index.html', 'utf8');
 globalThis.formattaMese ||= require('../js/validators.js').formattaMese;
 
 const riga = (id, da, a, importo, extra = {}, cliente = 'Bar', statoVendita = 'attiva') => ({
@@ -9,9 +10,9 @@ const riga = (id, da, a, importo, extra = {}, cliente = 'Bar', statoVendita = 'a
 });
 const ok = giorno => ({ ricevuta_il: giorno + 'T10:00:00Z' });
 
-function stato() {
+function stato(io = 'tom') {
   const s = appState();
-  s.sessione = { user: { id: 'tom' } };
+  s.sessione = { user: { id: io } };
   s.profilo = { ruolo: 'developer', ruolo_economico: 'produzione' };
   s.mappaNomiVenditori = { tom: 'Tomas', ale: 'Alessandro', nic: 'Nicola' };
   s.registroMovimenti = s._registroPuri.componiMovimenti([
@@ -22,12 +23,12 @@ function stato() {
     riga('5', 'nic', 'tom', 30, ok('2026-12-03')),
     riga('6', 'ale', 'ale', 500),
     riga('7', 'ale', 'tom', 999, {}, 'Annullato', 'annullata')
-  ]);
+  ]).filter(m => m.aId === io || m.daId === io);
   return s;
 }
 
 test('registro: ignora la propria quota e quelle aperte di vendite annullate', () => {
-  assert.deepEqual(stato().registroMovimenti.map(m => m.id).sort(), ['quota-1', 'quota-2', 'quota-3', 'quota-4', 'quota-5']);
+  assert.deepEqual(stato().registroMovimenti.map(m => m.id).sort(), ['quota-1', 'quota-2', 'quota-3', 'quota-5']);
 });
 
 test('registro: chi non deve niente vede "Da dare" a zero, e le quote altrui non sono sue', () => {
@@ -46,18 +47,8 @@ test('registro: chi non deve niente vede "Da dare" a zero, e le quote altrui non
 });
 
 test('registro: chi deve pagare vede le sue "Da dare"', () => {
-  const s = stato();
-  s.sessione = { user: { id: 'ale' } };
+  const s = stato('ale');
   assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 135], ['Da ricevere', 0], ['Date da te', 150], ['Da dare', 40.1]]);
-});
-
-test('registro: tutto il team mostra chi paga chi', () => {
-  const s = stato();
-  s.registroCambiaAmbito('team');
-  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Già date', 315], ['Ancora da dare', 40.1]]);
-  const q = s.registroMovimenti.find(m => m.id === 'quota-4');
-  assert.equal(s.registroDirezione(q), 'Alessandro → Nicola');
-  assert.equal(s.registroAvviso(q), 'Da confermare');
 });
 
 test('registro: ogni quota dice da chi, quando, per quale vendita e quanto', () => {
@@ -77,21 +68,31 @@ test('registro: la ricerca trova persone e clienti, anche insieme, senza accenti
   const s = stato();
   const trova = testo => { s.registroTesto = testo; return s.registroElenco().map(m => m.id).sort(); };
   assert.deepEqual(trova('NICOLA'), ['quota-5']);
-  assert.equal(s.registroAltreNelTeam(), 1);
   assert.deepEqual(trova('caffe'), ['quota-2']);
   assert.deepEqual(trova('nessuno'), []);
-  s.registroCambiaAmbito('team');
-  assert.deepEqual(trova('nicola'), ['quota-4', 'quota-5']);
-  assert.deepEqual(trova('nicola tomas'), ['quota-5']);
+  assert.deepEqual(trova('nicola bar'), ['quota-5']);
 });
 
-test('registro: tutto il team solo ad admin, developer e referente', () => {
+test('registro: anche chi ha accesso globale carica solo le proprie quote', async () => {
   const s = stato();
-  assert.equal(s.registroVedeTutti(), true);
-  s.profilo = { ruolo: 'venditore', ruolo_economico: 'referente' };
-  assert.equal(s.registroVedeTutti(), true);
-  s.profilo = { ruolo: 'venditore', ruolo_economico: null };
-  assert.equal(s.registroVedeTutti(), false);
+  s.profilo = { ruolo: 'developer', ruolo_economico: 'produzione' };
+  const chiamate = [];
+  const query = () => {
+    const filtri = [];
+    chiamate.push(filtri);
+    const q = { then: ok => ok({ data: [riga('9', 'ale', 'nic', 70), riga('8', 'ale', 'tom', 5)], error: null }) };
+    ['select', 'gt', 'order', 'limit', 'neq'].forEach(m => { q[m] = () => q; });
+    q.eq = (campo, valore) => { filtri.push([campo, valore]); return q; };
+    return q;
+  };
+  globalThis.window = { supabaseClient: { from: query } };
+  await s.caricaRegistroQuote();
+  delete globalThis.window;
+  assert.equal(s.registroErrore, '');
+  assert.equal(chiamate.length, 4);
+  assert.ok(chiamate.every(filtri => filtri.some(([, valore]) => valore === 'tom')));
+  assert.ok(s.registroMovimenti.every(m => m.aId === 'tom' || m.daId === 'tom'));
+  assert.ok(!html.includes('Tutto il team</button>'));
 });
 
 test('sul lime il testo e nero anche nel tema scuro', () => {

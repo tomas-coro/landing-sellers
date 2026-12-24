@@ -8496,7 +8496,7 @@
           </div>
         </div>
 
-        <button type="button" class="reg-apri" @click="apriRegistro()">
+        <button type="button" class="reg-apri" x-show="!isAdmin" @click="apriRegistro()">
           <span><strong>Registro quote</strong><small>Quando, per quale vendita e quanto</small></span>
           <i aria-hidden="true">›</i>
         </button>
@@ -8722,10 +8722,6 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
             <input type="search" x-model="registroTesto" @input="registroLimite = 40" placeholder="Cerca persona o cliente" aria-label="Cerca persona o cliente">
           </label>
-          <div class="cons-seg" x-show="registroVedeTutti() && !isAdmin">
-            <button type="button" :class="registroAmbito === 'mie' ? 'on' : ''" :aria-pressed="registroAmbito === 'mie'" @click="registroCambiaAmbito('mie')">Le mie</button>
-            <button type="button" :class="registroAmbito === 'team' ? 'on' : ''" :aria-pressed="registroAmbito === 'team'" @click="registroCambiaAmbito('team')">Tutto il team</button>
-          </div>
           <div class="reg-riquadri">
             <template x-for="r in registroRiquadri()" :key="'reg-r-' + r.tipo">
               <button type="button" :class="registroFiltro === r.tipo ? 'on' : ''" :aria-pressed="registroFiltro === r.tipo" @click="registroScegli(r.tipo)">
@@ -8737,8 +8733,6 @@
             <h2 x-text="registroTitoloElenco()"></h2>
             <button type="button" x-show="registroFiltro !== 'tutte'" @click="registroScegli(registroFiltro)">Vedi tutte</button>
           </div>
-          <button type="button" class="btn btn-ghost reg-altre" x-show="registroAltreNelTeam() > 0" @click="registroCambiaAmbito('team')" x-text="'Cerca anche nel team · ' + registroAltreNelTeam()"></button>
-
           <template x-for="g in registroGruppi()" :key="'reg-g-' + g.chiave">
             <section>
               <h3 class="reg-titolo" x-text="g.nome"></h3>
@@ -8930,7 +8924,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=324', {
+      navigator.serviceWorker.register('./service-worker.js?v=325', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

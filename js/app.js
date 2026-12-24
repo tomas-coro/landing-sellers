@@ -721,7 +721,6 @@ if (typeof globalThis !== 'undefined') {
   globalThis.economicEngineApi = economicEngineApi;
   globalThis.percentualeTasseEconomia = percentualeTasseEconomia;
   globalThis.valoreAnnualeCliente = valoreAnnualeCliente;
-  globalThis.profiloHaAccessoGlobaleClienti = profiloHaAccessoGlobaleClienti;
   globalThis.sommaVenditeInAttesa = sommaVenditeInAttesa;
   globalThis.formVenditaEconomicaVuoto = formVenditaEconomicaVuoto;
   globalThis.prezzoRicorrenteDaForm = prezzoRicorrenteDaForm;
@@ -1242,7 +1241,6 @@ function appState() {
     registroCaricando: false,
     registroErrore: '',
     registroTesto: '',
-    registroAmbito: 'mie',     // mie | team
     registroFiltro: 'tutte',   // tutte | ricevute | daRicevere | date | daDare
     registroLimite: 40,
     foglioConsegna: { aperto: false, destinatarioId: null, tipo: 'F', selezionate: [] },
