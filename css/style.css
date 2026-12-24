@@ -17269,7 +17269,7 @@ html[data-theme=dark] .port-page{--port-green:#92e6ae;--port-chart:#9ee6ac;--por
 .cons-nota{font-size:14px;color:var(--muted);margin:6px 0 10px}
 .cons-seg{display:flex;gap:6px;margin:4px 0 12px}
 .cons-seg button{flex:1;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font:800 14px var(--sans);color:var(--ink);cursor:pointer;padding:0 8px}
-.cons-seg button.on{background:#111;color:#fff;border-color:#111}
+.cons-seg button.on,html[data-theme="dark"] .cons-seg button.on{background:var(--lime);color:#111;border-color:#111;box-shadow:var(--sh-btn)}
 .cons-sel{display:flex;align-items:center;gap:12px;cursor:pointer}
 .cons-sel input{width:22px;height:22px;flex:none;accent-color:#111}
 @media (prefers-reduced-motion:reduce){.cons-pila *{transition:none!important}}
@@ -18138,6 +18138,8 @@ html[data-theme="dark"] .ob-chip.no{color:#111}
 @media (prefers-reduced-motion:reduce){.tira-aggiorna{transition:none}.tira-aggiorna.gira svg{animation-duration:2.4s}}
 
 /* Registro quote (js/app-registro.js) */
+/* Sul lime il testo e' sempre nero, anche nel tema scuro. */
+html .reg-apri,html .reg-apri :is(strong,small,i),html[data-theme="dark"] .reg-apri,html[data-theme="dark"] .reg-apri :is(strong,small,i),.hl-task>span[aria-hidden]{color:#111!important}
 .reg-apri{width:100%;min-height:72px;margin:0 0 14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:2px solid #111;border-radius:var(--r-card);background:var(--lime);color:#111;box-shadow:var(--sh-btn);font:inherit;text-align:left;cursor:pointer}
 .reg-apri:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #111}
 .reg-apri strong{display:block;font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.2}

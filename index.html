@@ -8724,11 +8724,11 @@
           </label>
           <div class="cons-seg">
             <button type="button" :class="registroFiltro === 'tutte' ? 'on' : ''" :aria-pressed="registroFiltro === 'tutte'" @click="registroFiltro = 'tutte'; registroLimite = 40">Tutte</button>
-            <button type="button" :class="registroFiltro === 'date' ? 'on' : ''" :aria-pressed="registroFiltro === 'date'" @click="registroFiltro = 'date'; registroLimite = 40">Date</button>
+            <button type="button" :class="registroFiltro === 'date' ? 'on' : ''" :aria-pressed="registroFiltro === 'date'" @click="registroFiltro = 'date'; registroLimite = 40">Già date</button>
             <button type="button" :class="registroFiltro === 'aperte' ? 'on' : ''" :aria-pressed="registroFiltro === 'aperte'" @click="registroFiltro = 'aperte'; registroLimite = 40">Da dare</button>
           </div>
           <div class="reg-totali">
-            <span><small>Date</small><b x-text="formattaEuro(registroTotali().date)"></b></span>
+            <span><small>Già date</small><b x-text="formattaEuro(registroTotali().date)"></b></span>
             <span><small>Da dare</small><b x-text="formattaEuro(registroTotali().daDare)"></b></span>
           </div>
 
@@ -8922,7 +8922,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=321', {
+      navigator.serviceWorker.register('./service-worker.js?v=322', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
