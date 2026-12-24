@@ -751,8 +751,9 @@ test('il fatturato esclude le vendite in attesa e dei clienti persi conta solo l
 
   assert.deepStrictEqual(vendite.map(v => valoreContrattoVendita(v, clienti)), [0, 0, 100, 648]);
   assert.strictEqual(sommaVenditeInAttesa(vendite, clienti), 1422);
-  // Il primo incasso porta la vendita nel fatturato, per intero.
-  assert.strictEqual(valoreContrattoVendita({ ...vendite[0], pagamenti: [{ importo: 200, stato: 'incassato' }] }, clienti), 720);
+  // Un acconto non basta: conta da quando il cliente e' segnato come convertito.
+  assert.strictEqual(valoreContrattoVendita({ ...vendite[0], pagamenti: [{ importo: 200, stato: 'incassato' }] }, clienti), 0);
+  assert.strictEqual(valoreContrattoVendita(vendite[0], { tecno: { id: 'tecno', stato: 'vinto' } }), 720);
 });
 
 test('un contratto pluriennale usa il totale vendita per la percentuale incassata', () => {

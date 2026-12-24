@@ -353,16 +353,17 @@ function importoPienoVendita(vendita, clientiPerId = {}) {
 }
 
 // Quanto vale una vendita attiva nel fatturato:
-// - cliente vinto o completato, oppure con almeno un incasso: totale pieno;
+// - cliente convertito ('vinto') o completato: totale pieno, anche se il sito
+//   non e' ancora pubblicato;
 // - cliente perso: solo quanto ha pagato davvero;
-// - tutto il resto (contattato, acquisito, brief): zero finche' non si chiude.
+// - tutto il resto (contattato, acquisito, brief): zero finche' non viene
+//   segnato come convertito, anche se ha gia' versato un acconto.
 // Senza lo stato del cliente non si puo' escludere nulla: vale il totale pieno.
 function valoreContrattoVendita(vendita, clientiPerId = {}) {
   const stato = clientiPerId[vendita?.cliente_id]?.stato;
-  const incassato = incassatoVendita(vendita);
-  if (stato === 'perso') return incassato;
+  if (stato === 'perso') return incassatoVendita(vendita);
   const inAttesa = ['contattato', 'acquisito', 'brief_mandato'].includes(stato);
-  return inAttesa && incassato <= 0 ? 0 : importoPienoVendita(vendita, clientiPerId);
+  return inAttesa ? 0 : importoPienoVendita(vendita, clientiPerId);
 }
 
 // Vendite registrate ma non ancora nel fatturato (i clienti persi non sono in attesa).

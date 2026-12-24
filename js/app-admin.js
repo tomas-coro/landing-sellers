@@ -213,7 +213,7 @@
       const clientiPerId = Object.fromEntries(
         clienti.map(cliente => [cliente.id, cliente])
       );
-      // Ogni vendita conta col proprio totale solo quando e' chiusa o incassata
+      // Ogni vendita conta col proprio totale solo da quando il cliente e' convertito
       // (vedi valoreContrattoVendita): le altre restano "in attesa".
       const volumeVendite = venditeAttive.reduce(
         (totale, vendita) => totale + valoreContrattoVendita(vendita, clientiPerId),
