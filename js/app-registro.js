@@ -68,6 +68,7 @@
       if (!(await this.confermaUscitaFormCliente())) return;
       this.registroTesto = '';
       this.registroFiltro = 'tutte';
+      this.registroAmbito = this.isAdmin ? 'team' : 'mie';
       this.registroLimite = 40;
       this.view = 'registro';
       await this.caricaRegistroQuote();
@@ -144,31 +145,83 @@
       });
     },
 
-    registroTotali() {
-      return this.registroTrovate().reduce((t, m) => {
-        const chiave = m.stato === 'aperta' ? 'daDare' : 'date';
-        t[chiave] = centesimi(t[chiave] + m.importo);
-        return t;
-      }, { date: 0, daDare: 0 });
+    // "Le mie" parla dal punto di vista di chi guarda; "Tutto il team" no: li'
+    // una quota e' solo gia' data o ancora da dare.
+    registroMia(m) {
+      const io = this.sessione?.user?.id;
+      return m.aId === io || m.daId === io;
+    },
+
+    registroNelAmbito(m) {
+      return this.registroAmbito === 'team' || this.registroMia(m);
+    },
+
+    // Una quota segnata come pagata ma non confermata, per chi la riceve e'
+    // ancora da ricevere; per chi l'ha pagata e' gia' data.
+    registroTipo(m) {
+      if (this.registroAmbito !== 'team' && m.aId === this.sessione?.user?.id) {
+        return m.stato === 'saldata' ? 'ricevute' : 'daRicevere';
+      }
+      return m.stato === 'aperta' ? 'daDare' : 'date';
+    },
+
+    // I riquadri in alto sono insieme totale e filtro. Compaiono solo quelli che
+    // esistono davvero: chi non deve dare niente non vede "Da dare".
+    registroRiquadri() {
+      const etichette = this.registroAmbito === 'team'
+        ? { date: 'Già date', daDare: 'Ancora da dare' }
+        : { ricevute: 'Ricevute', daRicevere: 'Da ricevere', date: 'Date da te', daDare: 'Da dare' };
+      const presenti = new Set(this.registroMovimenti
+        .filter(m => this.registroNelAmbito(m)).map(m => this.registroTipo(m)));
+      const trovate = this.registroTrovate().filter(m => this.registroNelAmbito(m));
+      return Object.entries(etichette)
+        .filter(([tipo]) => presenti.has(tipo))
+        .map(([tipo, nome]) => ({
+          tipo,
+          nome,
+          totale: centesimi(trovate
+            .filter(m => this.registroTipo(m) === tipo)
+            .reduce((somma, m) => somma + m.importo, 0))
+        }));
+    },
+
+    // Un secondo tocco sul riquadro scelto torna a tutte.
+    registroScegli(tipo) {
+      this.registroFiltro = this.registroFiltro === tipo ? 'tutte' : tipo;
+      this.registroLimite = 40;
+    },
+
+    registroCambiaAmbito(ambito) {
+      this.registroAmbito = ambito;
+      this.registroFiltro = 'tutte';
+      this.registroLimite = 40;
     },
 
     registroElenco() {
-      return this.registroTrovate().filter(m =>
-        this.registroFiltro === 'tutte' || (this.registroFiltro === 'aperte') === (m.stato === 'aperta')
-      );
+      return this.registroTrovate()
+        .filter(m => this.registroNelAmbito(m))
+        .filter(m => this.registroFiltro === 'tutte' || this.registroTipo(m) === this.registroFiltro);
     },
 
-    // Prima quelle ancora da dare, poi quelle date mese per mese.
+    registroTitoloElenco() {
+      const nome = this.registroRiquadri().find(r => r.tipo === this.registroFiltro)?.nome || 'Tutte';
+      const n = this.registroElenco().length;
+      return nome + ' · ' + n + (n === 1 ? ' quota' : ' quote');
+    },
+
+    // Cercando tra le proprie, quante altre quote ci sono nel resto del team.
+    registroAltreNelTeam() {
+      if (this.registroAmbito === 'team' || !this.registroVedeTutti() || !this.registroTesto.trim()) return 0;
+      return this.registroTrovate().filter(m => !this.registroMia(m)).length;
+    },
+
     registroGruppi() {
-      const elenco = this.registroElenco();
-      const ordinato = [...elenco.filter(m => m.stato === 'aperta'), ...elenco.filter(m => m.stato !== 'aperta')];
       const gruppi = [];
-      ordinato.slice(0, this.registroLimite).forEach(m => {
-        const chiave = m.stato === 'aperta' ? 'aperte' : dataMovimento(m).slice(0, 7);
+      this.registroElenco().slice(0, this.registroLimite).forEach(m => {
+        const chiave = dataMovimento(m).slice(0, 7);
         let gruppo = gruppi.find(g => g.chiave === chiave);
         if (!gruppo) {
-          const nome = chiave === 'aperte' ? 'Ancora da dare' : formattaMese(chiave + '-01T12:00:00');
-          gruppi.push(gruppo = { chiave, nome, righe: [] });
+          gruppi.push(gruppo = { chiave, nome: chiave ? formattaMese(chiave + '-01T12:00:00') : 'Senza data', righe: [] });
         }
         gruppo.righe.push(m);
       });
@@ -176,7 +229,18 @@
     },
 
     registroDirezione(m) {
-      return this.registroNome(m.daId) + ' → ' + this.registroNome(m.aId) + (m.rete ? ' · quota di rete' : '');
+      const io = this.sessione?.user?.id;
+      const rete = m.rete ? ' · quota di rete' : '';
+      if (this.registroAmbito !== 'team') {
+        return (m.aId === io ? 'Da ' + this.registroNome(m.daId) : 'A ' + this.registroNome(m.aId)) + rete;
+      }
+      return this.registroNome(m.daId) + ' → ' + this.registroNome(m.aId) + rete;
+    },
+
+    // Vuota per le quote chiuse: l'etichetta segnala solo quello che manca.
+    registroAvviso(m) {
+      if (m.stato === 'inviata') return 'Da confermare';
+      return { daRicevere: 'Da ricevere', daDare: 'Da dare' }[this.registroTipo(m)] || '';
     },
 
     registroQuando(m) {
@@ -186,8 +250,8 @@
           day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome'
         }).format(data);
       };
-      if (m.stato === 'aperta') return m.incassoIl ? 'Incassata dal cliente il ' + giorno(m.incassoIl) : 'Da dare';
-      return 'Data il ' + giorno(m.consegnataIl || m.ricevutaIl) + (m.stato === 'inviata' ? ' · da confermare' : '');
+      if (m.stato === 'aperta') return m.incassoIl ? 'Il cliente ha pagato il ' + giorno(m.incassoIl) : '';
+      return (this.registroTipo(m) === 'ricevute' ? 'Ricevuta il ' : 'Data il ') + giorno(m.consegnataIl || m.ricevutaIl);
     },
 
     // Funzioni pure, esposte per i test.

@@ -1242,7 +1242,8 @@ function appState() {
     registroCaricando: false,
     registroErrore: '',
     registroTesto: '',
-    registroFiltro: 'tutte',   // tutte | date | aperte
+    registroAmbito: 'mie',     // mie | team
+    registroFiltro: 'tutte',   // tutte | ricevute | daRicevere | date | daDare
     registroLimite: 40,
     foglioConsegna: { aperto: false, destinatarioId: null, tipo: 'F', selezionate: [] },
     consegnaInCorsoId: null,

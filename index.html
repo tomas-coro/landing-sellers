@@ -8722,24 +8722,32 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
             <input type="search" x-model="registroTesto" @input="registroLimite = 40" placeholder="Cerca persona o cliente" aria-label="Cerca persona o cliente">
           </label>
-          <div class="cons-seg">
-            <button type="button" :class="registroFiltro === 'tutte' ? 'on' : ''" :aria-pressed="registroFiltro === 'tutte'" @click="registroFiltro = 'tutte'; registroLimite = 40">Tutte</button>
-            <button type="button" :class="registroFiltro === 'date' ? 'on' : ''" :aria-pressed="registroFiltro === 'date'" @click="registroFiltro = 'date'; registroLimite = 40">Già date</button>
-            <button type="button" :class="registroFiltro === 'aperte' ? 'on' : ''" :aria-pressed="registroFiltro === 'aperte'" @click="registroFiltro = 'aperte'; registroLimite = 40">Da dare</button>
+          <div class="cons-seg" x-show="registroVedeTutti() && !isAdmin">
+            <button type="button" :class="registroAmbito === 'mie' ? 'on' : ''" :aria-pressed="registroAmbito === 'mie'" @click="registroCambiaAmbito('mie')">Le mie</button>
+            <button type="button" :class="registroAmbito === 'team' ? 'on' : ''" :aria-pressed="registroAmbito === 'team'" @click="registroCambiaAmbito('team')">Tutto il team</button>
           </div>
-          <div class="reg-totali">
-            <span><small>Già date</small><b x-text="formattaEuro(registroTotali().date)"></b></span>
-            <span><small>Da dare</small><b x-text="formattaEuro(registroTotali().daDare)"></b></span>
+          <div class="reg-riquadri">
+            <template x-for="r in registroRiquadri()" :key="'reg-r-' + r.tipo">
+              <button type="button" :class="registroFiltro === r.tipo ? 'on' : ''" :aria-pressed="registroFiltro === r.tipo" @click="registroScegli(r.tipo)">
+                <small x-text="r.nome"></small><b x-text="formattaEuro(r.totale)"></b>
+              </button>
+            </template>
           </div>
+          <div class="reg-testa">
+            <h2 x-text="registroTitoloElenco()"></h2>
+            <button type="button" x-show="registroFiltro !== 'tutte'" @click="registroScegli(registroFiltro)">Vedi tutte</button>
+          </div>
+          <button type="button" class="btn btn-ghost reg-altre" x-show="registroAltreNelTeam() > 0" @click="registroCambiaAmbito('team')" x-text="'Cerca anche nel team · ' + registroAltreNelTeam()"></button>
 
           <template x-for="g in registroGruppi()" :key="'reg-g-' + g.chiave">
             <section>
-              <h2 class="reg-titolo" x-text="g.nome"></h2>
+              <h3 class="reg-titolo" x-text="g.nome"></h3>
               <template x-for="m in g.righe" :key="'reg-m-' + m.id">
                 <button type="button" class="reg-mov" :class="'is-' + m.stato" :disabled="!m.clienteId" @click="apriScheda(m.clienteId, { pagamentoId: m.pagamentoId })">
                   <span class="reg-mov-testa"><strong x-text="m.clienteNome"></strong><b x-text="formattaEuro(m.importo)"></b></span>
                   <span class="reg-mov-chi" x-text="registroDirezione(m)"></span>
-                  <span class="reg-mov-quando" x-text="registroQuando(m)"></span>
+                  <span class="reg-mov-avviso" x-show="registroAvviso(m)" x-text="registroAvviso(m)"></span>
+                  <span class="reg-mov-quando" x-show="registroQuando(m)" x-text="registroQuando(m)"></span>
                   <span class="reg-mov-vendita" x-show="m.servizio" x-text="m.servizio"></span>
                 </button>
               </template>
@@ -8922,7 +8930,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=322', {
+      navigator.serviceWorker.register('./service-worker.js?v=323', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

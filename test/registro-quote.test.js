@@ -30,34 +30,55 @@ test('registro: ignora la propria quota e quelle aperte di vendite annullate', (
   assert.deepEqual(stato().registroMovimenti.map(m => m.id).sort(), ['quota-1', 'quota-2', 'quota-3', 'quota-4', 'quota-5']);
 });
 
-test('registro: ogni quota dice a chi, quando, per quale vendita e quanto', () => {
+test('registro: chi riceve soltanto non vede "Da dare", e le quote altrui non sono sue', () => {
+  const s = stato();
+  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 130], ['Da ricevere', 40.1], ['Date da te', 135]]);
+  assert.ok(!s.registroElenco().some(m => m.id === 'quota-4'));
+  s.registroScegli('daRicevere');
+  assert.deepEqual(s.registroElenco().map(m => m.id), ['quota-2']);
+  assert.equal(s.registroTitoloElenco(), 'Da ricevere · 1 quota');
+  s.registroScegli('daRicevere');
+  assert.equal(s.registroFiltro, 'tutte');
+});
+
+test('registro: chi deve pagare vede le sue "Da dare"', () => {
+  const s = stato();
+  s.sessione = { user: { id: 'ale' } };
+  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 135], ['Date da te', 150], ['Da dare', 40.1]]);
+});
+
+test('registro: tutto il team mostra chi paga chi', () => {
+  const s = stato();
+  s.registroCambiaAmbito('team');
+  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Già date', 315], ['Ancora da dare', 40.1]]);
+  const q = s.registroMovimenti.find(m => m.id === 'quota-4');
+  assert.equal(s.registroDirezione(q), 'Alessandro → Nicola');
+  assert.equal(s.registroAvviso(q), 'Da confermare');
+});
+
+test('registro: ogni quota dice da chi, quando, per quale vendita e quanto', () => {
   const s = stato();
   const q = id => s.registroMovimenti.find(m => m.id === id);
-  assert.equal(s.registroDirezione(q('quota-1')), 'Alessandro → Tu');
-  assert.equal(s.registroQuando(q('quota-1')), 'Data il 2 dicembre 2026');
-  assert.equal(s.registroQuando(q('quota-4')), 'Data il 10 dicembre 2026 · da confermare');
-  assert.equal(s.registroQuando(q('quota-2')), 'Incassata dal cliente il 1 dicembre 2026');
+  assert.equal(s.registroDirezione(q('quota-1')), 'Da Alessandro');
+  assert.equal(s.registroQuando(q('quota-1')), 'Ricevuta il 2 dicembre 2026');
+  assert.equal(s.registroAvviso(q('quota-1')), '');
+  assert.equal(s.registroQuando(q('quota-2')), 'Il cliente ha pagato il 1 dicembre 2026');
+  assert.equal(s.registroAvviso(q('quota-2')), 'Da ricevere');
+  assert.equal(s.registroDirezione(q('quota-3')), 'A Alessandro');
   assert.equal(q('quota-1').servizio, 'Start annuale');
+  assert.deepEqual(s.registroGruppi().map(g => [g.nome, g.righe.length]), [['Dicembre 2026', 4]]);
 });
 
 test('registro: la ricerca trova persone e clienti, anche insieme, senza accenti e maiuscole', () => {
   const s = stato();
   const trova = testo => { s.registroTesto = testo; return s.registroElenco().map(m => m.id).sort(); };
-  assert.deepEqual(trova('NICOLA'), ['quota-4', 'quota-5']);
+  assert.deepEqual(trova('NICOLA'), ['quota-5']);
+  assert.equal(s.registroAltreNelTeam(), 1);
   assert.deepEqual(trova('caffe'), ['quota-2']);
-  assert.deepEqual(trova('nicola tomas'), ['quota-5']);
   assert.deepEqual(trova('nessuno'), []);
-  trova('ale');
-  assert.deepEqual(s.registroTotali(), { date: 285, daDare: 40.1 });
-});
-
-test('registro: prima le quote da dare, poi quelle date per mese', () => {
-  const s = stato();
-  assert.deepEqual(s.registroGruppi().map(g => [g.nome, g.righe.length]), [['Ancora da dare', 1], ['Dicembre 2026', 4]]);
-  s.registroFiltro = 'date';
-  assert.deepEqual(s.registroElenco().map(m => m.id), ['quota-4', 'quota-3', 'quota-5', 'quota-1']);
-  s.registroFiltro = 'aperte';
-  assert.deepEqual(s.registroElenco().map(m => m.id), ['quota-2']);
+  s.registroCambiaAmbito('team');
+  assert.deepEqual(trova('nicola'), ['quota-4', 'quota-5']);
+  assert.deepEqual(trova('nicola tomas'), ['quota-5']);
 });
 
 test('registro: tutto il team solo ad admin, developer e referente', () => {
