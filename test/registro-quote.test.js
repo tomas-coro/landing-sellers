@@ -30,9 +30,13 @@ test('registro: ignora la propria quota e quelle aperte di vendite annullate', (
   assert.deepEqual(stato().registroMovimenti.map(m => m.id).sort(), ['quota-1', 'quota-2', 'quota-3', 'quota-4', 'quota-5']);
 });
 
-test('registro: chi riceve soltanto non vede "Da dare", e le quote altrui non sono sue', () => {
+test('registro: chi non deve niente vede "Da dare" a zero, e le quote altrui non sono sue', () => {
   const s = stato();
-  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 130], ['Da ricevere', 40.1], ['Date da te', 135]]);
+  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 130], ['Da ricevere', 40.1], ['Date da te', 135], ['Da dare', 0]]);
+  s.registroScegli('daDare');
+  assert.equal(s.registroElenco().length, 0);
+  assert.equal(s.registroTestoVuoto(), 'Non devi dare niente a nessuno.');
+  s.registroScegli('daDare');
   assert.ok(!s.registroElenco().some(m => m.id === 'quota-4'));
   s.registroScegli('daRicevere');
   assert.deepEqual(s.registroElenco().map(m => m.id), ['quota-2']);
@@ -44,7 +48,7 @@ test('registro: chi riceve soltanto non vede "Da dare", e le quote altrui non so
 test('registro: chi deve pagare vede le sue "Da dare"', () => {
   const s = stato();
   s.sessione = { user: { id: 'ale' } };
-  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 135], ['Date da te', 150], ['Da dare', 40.1]]);
+  assert.deepEqual(s.registroRiquadri().map(r => [r.nome, r.totale]), [['Ricevute', 135], ['Da ricevere', 0], ['Date da te', 150], ['Da dare', 40.1]]);
 });
 
 test('registro: tutto il team mostra chi paga chi', () => {

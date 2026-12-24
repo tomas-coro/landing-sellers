@@ -165,17 +165,14 @@
       return m.stato === 'aperta' ? 'daDare' : 'date';
     },
 
-    // I riquadri in alto sono insieme totale e filtro. Compaiono solo quelli che
-    // esistono davvero: chi non deve dare niente non vede "Da dare".
+    // I riquadri in alto sono insieme totale e filtro. Ci sono sempre tutti: chi
+    // non deve dare niente vede "Da dare" a zero.
     registroRiquadri() {
       const etichette = this.registroAmbito === 'team'
         ? { date: 'Già date', daDare: 'Ancora da dare' }
         : { ricevute: 'Ricevute', daRicevere: 'Da ricevere', date: 'Date da te', daDare: 'Da dare' };
-      const presenti = new Set(this.registroMovimenti
-        .filter(m => this.registroNelAmbito(m)).map(m => this.registroTipo(m)));
       const trovate = this.registroTrovate().filter(m => this.registroNelAmbito(m));
       return Object.entries(etichette)
-        .filter(([tipo]) => presenti.has(tipo))
         .map(([tipo, nome]) => ({
           tipo,
           nome,
@@ -207,6 +204,14 @@
       const nome = this.registroRiquadri().find(r => r.tipo === this.registroFiltro)?.nome || 'Tutte';
       const n = this.registroElenco().length;
       return nome + ' · ' + n + (n === 1 ? ' quota' : ' quote');
+    },
+
+    registroTestoVuoto() {
+      if (this.registroTesto.trim()) return 'Nessuna quota trovata.';
+      return {
+        daDare: this.registroAmbito === 'team' ? 'Nessuna quota ancora da dare.' : 'Non devi dare niente a nessuno.',
+        daRicevere: 'Non devi ricevere niente: hai già tutto.'
+      }[this.registroFiltro] || 'Nessuna quota in questo elenco.';
     },
 
     // Cercando tra le proprie, quante altre quote ci sono nel resto del team.

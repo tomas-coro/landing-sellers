@@ -8753,7 +8753,7 @@
               </template>
             </section>
           </template>
-          <p class="reg-vuoto" x-show="registroElenco().length === 0">Nessuna quota trovata.</p>
+          <p class="reg-vuoto" x-show="registroElenco().length === 0" x-text="registroTestoVuoto()"></p>
           <button type="button" class="btn btn-ghost reg-altre" x-show="registroElenco().length > registroLimite" @click="registroLimite += 40">Mostra altre</button>
         </div>
       </div>
@@ -8930,7 +8930,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=323', {
+      navigator.serviceWorker.register('./service-worker.js?v=324', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
