@@ -188,7 +188,7 @@
       try {
         const { data, error } = await window.supabaseClient
           .from('vendite')
-          .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita')
+          .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita,pagamenti(importo,stato)')
           .eq('venditore_id', profiloId);
         if (error) throw error;
         this.venditeProprieObiettivi = data || [];

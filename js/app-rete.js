@@ -298,7 +298,7 @@
         let vendite = [];
         for (const blocco of dividiInBlocchi(ids, 100)) {
           const res = await db.from('vendite')
-            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita')
+            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita,pagamenti(importo,stato)')
             .in('venditore_id', blocco);
           if (res.error) throw res.error;
           vendite = vendite.concat(res.data || []);
@@ -357,7 +357,7 @@
         const [partecipazioni, venditeDirette, incassi, quoteRete] = await Promise.all([
           db.from('vendita_partecipanti').select('vendita_id,profilo_id,quota_finale').in('profilo_id', ids),
           db.from('vendite')
-            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita')
+            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita,pagamenti(importo,stato)')
             .in('venditore_id', ids),
           db.rpc('rete_vendita_incassi', { p_anno: this.reteAnno }),
           // Quote di rete: la RLS ritorna righe solo a chi le riceve e ad admin/developer.
@@ -376,7 +376,7 @@
         let venditeExtra = [];
         for (const blocco of dividiInBlocchi(idsExtra, 100)) {
           const { data, error } = await db.from('vendite')
-            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita')
+            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita,pagamenti(importo,stato)')
             .in('id', blocco);
           if (error) throw error;
           venditeExtra = venditeExtra.concat(data || []);

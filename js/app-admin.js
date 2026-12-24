@@ -53,7 +53,7 @@
 
         window.supabaseClient
           .from('vendite')
-          .select('id,cliente_id,venditore_id,importo_vendita,stato,data_vendita,configurazione_commerciale'),
+          .select('id,cliente_id,venditore_id,importo_vendita,stato,data_vendita,configurazione_commerciale,pagamenti(importo,stato)'),
 
         window.supabaseClient
           .from('vendita_partecipanti')
@@ -213,15 +213,10 @@
       const clientiPerId = Object.fromEntries(
         clienti.map(cliente => [cliente.id, cliente])
       );
-      // Ogni vendita attiva conta col proprio valore: un cliente con piu'
-      // ordini non deve valere una sola vendita.
-      const venditePerCliente = contaVenditeAttivePerCliente(venditeAttive);
+      // Ogni vendita conta col proprio totale solo quando e' chiusa o incassata
+      // (vedi valoreContrattoVendita): le altre restano "in attesa".
       const volumeVendite = venditeAttive.reduce(
-        (totale, vendita) => totale + valoreContrattoVendita(
-          vendita,
-          clientiPerId,
-          venditePerCliente[vendita.cliente_id || vendita.id]
-        ),
+        (totale, vendita) => totale + valoreContrattoVendita(vendita, clientiPerId),
         0
       );
 
@@ -231,6 +226,8 @@
 
       this.adminStats = {
         volumeVendite,
+        inAttesa: sommaVenditeInAttesa(venditeAttive, clientiPerId),
+        venditeFatturate: venditeAttive.filter(v => valoreContrattoVendita(v, clientiPerId) > 0).length,
         incassatoEffettivo,
         residuoIncasso: Math.max(0, volumeVendite - incassatoEffettivo),
         venditeAttive: venditeAttive.length,
@@ -383,7 +380,7 @@
     },
 
     mediaVenditaAdmin() {
-      const vendite = Number(this.adminStats.venditeAttive) || 0;
+      const vendite = Number(this.adminStats.venditeFatturate) || 0;
       return vendite ? this.totaleGeneraleAdmin() / vendite : 0;
     },
 

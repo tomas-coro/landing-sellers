@@ -14,6 +14,7 @@ const {
   sommaValoreContratti,
   serieMensileValore,
   valoreContrattoVendita,
+  sommaVenditeInAttesa,
   clientiAttribuitiAlProfilo,
   clientiDelVenditoreRiferimento,
   ordinaClassificaVenditori,
@@ -722,17 +723,37 @@ test('la dashboard attribuisce il cliente al venditore di riferimento, non a tut
   );
 });
 
-test('il venduto annualizza i mensili ma non moltiplica per gli anni di contratto', () => {
+test('il fatturato conta il totale della vendita, non il mensile ne la singola rata', () => {
   const clienti = {
-    mensile: { id: 'mensile', importo_abbonamento: 20, periodicita_contratto: 'mensile', durata_contratto_anni: 2 },
-    biennale: { id: 'biennale', importo_abbonamento: 750, periodicita_contratto: 'annuale', durata_contratto_anni: 2 }
+    smoky: { id: 'smoky', stato: 'completato', importo_abbonamento: 35, periodicita_contratto: 'mensile' },
+    adioro: { id: 'adioro', stato: 'completato', importo_abbonamento: 375, periodicita_contratto: 'annuale' }
   };
 
-  assert.strictEqual(valoreContrattoVendita({ cliente_id: 'mensile' }, clienti), 240);
-  assert.strictEqual(valoreContrattoVendita({ cliente_id: 'biennale' }, clienti), 750);
+  assert.strictEqual(valoreContrattoVendita({ cliente_id: 'smoky', importo_vendita: 420, pagamenti: [{ importo: 35, stato: 'incassato' }] }, clienti), 420);
+  assert.strictEqual(valoreContrattoVendita({ cliente_id: 'adioro', importo_vendita: 750, pagamenti: [{ importo: 375, stato: 'incassato' }, { importo: 375, stato: 'previsto' }] }, clienti), 750);
+  // Senza importo sulla vendita si ricade sul valore annuale del cliente.
+  assert.strictEqual(valoreContrattoVendita({ cliente_id: 'smoky' }, clienti), 420);
 });
 
+test('il fatturato esclude le vendite in attesa e dei clienti persi conta solo l incassato', () => {
+  const clienti = {
+    tecno: { id: 'tecno', stato: 'brief_mandato' },
+    quiwolf: { id: 'quiwolf', stato: 'acquisito' },
+    giordana: { id: 'giordana', stato: 'perso' },
+    manin: { id: 'manin', stato: 'vinto' }
+  };
+  const vendite = [
+    { id: '1', cliente_id: 'tecno', stato: 'attiva', importo_vendita: 720, pagamenti: [{ importo: 720, stato: 'previsto' }] },
+    { id: '2', cliente_id: 'quiwolf', stato: 'attiva', importo_vendita: 702, pagamenti: [] },
+    { id: '3', cliente_id: 'giordana', stato: 'attiva', importo_vendita: 300, pagamenti: [{ importo: 100, stato: 'incassato' }] },
+    { id: '4', cliente_id: 'manin', stato: 'attiva', importo_vendita: 648, pagamenti: [] }
+  ];
 
+  assert.deepStrictEqual(vendite.map(v => valoreContrattoVendita(v, clienti)), [0, 0, 100, 648]);
+  assert.strictEqual(sommaVenditeInAttesa(vendite, clienti), 1422);
+  // Il primo incasso porta la vendita nel fatturato, per intero.
+  assert.strictEqual(valoreContrattoVendita({ ...vendite[0], pagamenti: [{ importo: 200, stato: 'incassato' }] }, clienti), 720);
+});
 
 test('un contratto pluriennale usa il totale vendita per la percentuale incassata', () => {
   const stato = appState();
@@ -999,7 +1020,7 @@ test('il venduto conta ogni vendita, anche piu\' vendite dello stesso cliente, e
     metrix: { id: 'metrix', importo_abbonamento: 360, stato: 'in_lavorazione' }
   };
   const vendite = ['a', 'b', 'c', 'd', 'metrix', 'metrix'].map((cliente_id, indice) => ({
-    id: String(indice), cliente_id, venditore_id: 'alessandro', stato: 'attiva', importo_vendita: clienti[cliente_id].importo_abbonamento
+    id: String(indice), cliente_id, venditore_id: 'alessandro', stato: 'attiva', importo_vendita: clienti[cliente_id].importo_abbonamento * (clienti[cliente_id].periodicita_contratto === 'mensile' ? 12 : 1)
   }));
 
   const statistiche = calcolaStatisticheVenditore(vendite, [], {}, 'alessandro', clienti);
@@ -1016,8 +1037,8 @@ test('due ordini dello stesso cliente si sommano nel totale dei contratti e nell
     { id: 'o2', cliente_id: 'x', stato: 'attiva', importo_vendita: 1700 }
   ];
   assert.strictEqual(sommaValoreContratti(vendite, clienti), 2100);
-  // Una sola vendita attiva: resta il valore vivo del cliente (20 x 12).
-  assert.strictEqual(sommaValoreContratti([vendite[0]], clienti), 240);
+  // Una sola vendita attiva: vale comunque il totale della vendita.
+  assert.strictEqual(sommaValoreContratti([vendite[0]], clienti), 400);
 
   const stato = appState();
   stato.pacchettoVenditaPerCliente = { x: { venditaId: 'o2', importoVendita: 1700 } };
@@ -1966,8 +1987,8 @@ test('il trend mensile somma due ordini dello stesso cliente nello stesso mese',
   const mese = serieMensileValore(vendite, clienti, null).at(-1);
   assert.strictEqual(mese.valore, 2100);
   assert.strictEqual(mese.numero, 2);
-  // Un solo ordine: resta il valore vivo del cliente (20 x 12).
-  assert.strictEqual(serieMensileValore([vendite[0]], clienti, null).at(-1).valore, 240);
+  // Un solo ordine: vale comunque il totale della vendita.
+  assert.strictEqual(serieMensileValore([vendite[0]], clienti, null).at(-1).valore, 400);
 });
 
 test('Quote: il riepilogo separa fatturato e cash secondo la percentuale di ogni incasso', () => {

@@ -300,11 +300,11 @@
         await Promise.all([
           window.supabaseClient
             .from('clienti')
-            .select('id,importo_abbonamento,periodicita_contratto'),
+            .select('id,stato,importo_abbonamento,periodicita_contratto'),
 
           window.supabaseClient
             .from('vendite')
-            .select('id,cliente_id,importo_vendita,stato,data_vendita'),
+            .select('id,cliente_id,importo_vendita,stato,data_vendita,pagamenti(importo,stato)'),
 
           window.supabaseClient
             .from('pagamenti')
@@ -335,13 +335,11 @@
         (clientiResult.data || []).map(c => [c.id, c])
       );
 
-      const venditePerCliente = contaVenditeAttivePerCliente(venditeResult.data || []);
-
       this.fatturatoVenditeRighe = (venditeResult.data || [])
         .filter(v => v.stato === 'attiva' && v.data_vendita)
         .map(v => ({
           data: v.data_vendita,
-          valore: valoreContrattoVendita(v, clientiPerId, venditePerCliente[v.cliente_id || v.id])
+          valore: valoreContrattoVendita(v, clientiPerId)
         }));
 
       const pagamentoPerId = Object.fromEntries(

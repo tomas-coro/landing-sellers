@@ -338,26 +338,39 @@ function valoreAnnualeCliente(cliente) {
   return cliente?.periodicita_contratto === 'mensile' ? importo * 12 : importo;
 }
 
-// Con una sola vendita attiva il valore e' quello vivo del cliente (canone x
-// periodicita'). Con piu' vendite attive sullo stesso cliente il valore vivo
-// descrive solo l'ultima: ogni vendita vale il proprio importo, altrimenti la
-// stessa cifra verrebbe contata due volte (o una sola vendita su due).
-function valoreContrattoVendita(vendita, clientiPerId = {}, venditeAttiveCliente = 1) {
-  if (venditeAttiveCliente > 1) return Number(vendita?.importo_vendita) || 0;
-  const cliente = clientiPerId[vendita?.cliente_id];
-  return valoreAnnualeCliente(cliente) || (Number(vendita?.importo_vendita) || 0);
+// Soldi gia' incassati su una vendita (pagamenti letti insieme alla vendita).
+function incassatoVendita(vendita) {
+  return (vendita?.pagamenti || [])
+    .filter(p => p.stato === 'incassato')
+    .reduce((somma, p) => somma + (Number(p.importo) || 0), 0);
 }
 
-// Quante vendite attive ha ciascun cliente nell'elenco dato.
-function contaVenditeAttivePerCliente(vendite = []) {
-  const conteggi = {};
-  vendite
-    .filter(v => v.stato === 'attiva')
-    .forEach(v => {
-      const chiave = v.cliente_id || v.id;
-      conteggi[chiave] = (conteggi[chiave] || 0) + 1;
-    });
-  return conteggi;
+// Totale pieno della vendita: per i mensili e' gia' il valore annuale, per i
+// pagamenti a rate e' l'intero importo e non la singola rata.
+function importoPienoVendita(vendita, clientiPerId = {}) {
+  return (Number(vendita?.importo_vendita) || 0) ||
+    valoreAnnualeCliente(clientiPerId[vendita?.cliente_id]);
+}
+
+// Quanto vale una vendita attiva nel fatturato:
+// - cliente vinto o completato, oppure con almeno un incasso: totale pieno;
+// - cliente perso: solo quanto ha pagato davvero;
+// - tutto il resto (contattato, acquisito, brief): zero finche' non si chiude.
+// Senza lo stato del cliente non si puo' escludere nulla: vale il totale pieno.
+function valoreContrattoVendita(vendita, clientiPerId = {}) {
+  const stato = clientiPerId[vendita?.cliente_id]?.stato;
+  const incassato = incassatoVendita(vendita);
+  if (stato === 'perso') return incassato;
+  const inAttesa = ['contattato', 'acquisito', 'brief_mandato'].includes(stato);
+  return inAttesa && incassato <= 0 ? 0 : importoPienoVendita(vendita, clientiPerId);
+}
+
+// Vendite registrate ma non ancora nel fatturato (i clienti persi non sono in attesa).
+function sommaVenditeInAttesa(vendite = [], clientiPerId = {}) {
+  return vendite
+    .filter(v => v.stato === 'attiva' && clientiPerId[v.cliente_id]?.stato !== 'perso')
+    .filter(v => valoreContrattoVendita(v, clientiPerId) === 0)
+    .reduce((somma, v) => somma + importoPienoVendita(v, clientiPerId), 0);
 }
 
 const MESI_LABEL_TREND = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -384,9 +397,6 @@ function serieMensileValore(vendite = [], clientiPerId = {}, filtroVenditoreId =
   const mesi = ultimiMesiTrend(12);
   const somme = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
   const conteggi = Object.fromEntries(mesi.map(m => [m.chiave, 0]));
-  // Il conteggio per cliente usa tutte le vendite attive, non solo quelle del
-  // filtro: il valore vivo del cliente vale solo se ha una vendita sola.
-  const venditePerCliente = contaVenditeAttivePerCliente(vendite);
 
   vendite
     .filter(v => v.stato === 'attiva' && v.data_vendita)
@@ -394,7 +404,9 @@ function serieMensileValore(vendite = [], clientiPerId = {}, filtroVenditoreId =
     .forEach(v => {
       const chiaveMese = String(v.data_vendita).slice(0, 7);
       if (!(chiaveMese in somme)) return;
-      somme[chiaveMese] += valoreContrattoVendita(v, clientiPerId, venditePerCliente[v.cliente_id || v.id]);
+      const valore = valoreContrattoVendita(v, clientiPerId);
+      if (valore <= 0) return;
+      somme[chiaveMese] += valore;
       conteggi[chiaveMese] += 1;
     });
 
@@ -465,10 +477,9 @@ function percentualiIncassoVenditore(ricevuto = 0, daRicevereTeam = 0, daPagareC
 }
 
 function sommaValoreContratti(vendite = [], clientiPerId = {}) {
-  const conteggi = contaVenditeAttivePerCliente(vendite);
   return vendite
     .filter(v => v.stato === 'attiva')
-    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId, conteggi[v.cliente_id || v.id]), 0);
+    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId), 0);
 }
 
 // Totale degli ultimi `mesi` mesi e confronto con i `mesi` precedenti.
@@ -492,14 +503,13 @@ function confrontoPeriodoTrend(serie = [], mesi = 6) {
 // (estremi inclusi, formato YYYY-MM-DD).
 function vendutoNelPeriodo(vendite = [], clientiPerId = {}, profiloId = '', inizio = '', fine = '') {
   const attive = vendite.filter(v => v.stato === 'attiva');
-  const conteggi = contaVenditeAttivePerCliente(attive);
   return attive
     .filter(v => v.venditore_id === profiloId && v.data_vendita)
     .filter(v => {
       const giorno = String(v.data_vendita).slice(0, 10);
       return giorno >= inizio && giorno <= fine;
     })
-    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId, conteggi[v.cliente_id || v.id]), 0);
+    .reduce((somma, v) => somma + valoreContrattoVendita(v, clientiPerId), 0);
 }
 
 function calcolaStatisticheVenditore(
@@ -511,13 +521,12 @@ function calcolaStatisticheVenditore(
   incassatoPerVendita = {}
 ) {
   const venditeAttive = vendite.filter(v => v.stato === 'attiva');
-  const conteggi = contaVenditeAttivePerCliente(venditeAttive);
 
   const totali = venditeAttive.reduce((totali, v) => {
     // Vendita condivisa nel team: ognuno vede solo la propria quota (quota_finale),
     // mai l'importo pieno della vendita degli altri partecipanti.
     const quota = Number(quotePerVendita[v.id]) || 0;
-    const importoVendita = valoreContrattoVendita(v, clientiPerId, conteggi[v.cliente_id || v.id]);
+    const importoVendita = valoreContrattoVendita(v, clientiPerId);
 
     totali.generato += quota;
     // Incassato reale: somma di quota_effettiva dal motore economico
@@ -526,10 +535,10 @@ function calcolaStatisticheVenditore(
     // singolo pagamento.
     totali.incassato += Number(incassatoPerVendita[v.id]) || 0;
 
-    // Valore commerciale: conta l'importo pieno di ogni vendita (anche
-    // piu' vendite dello stesso cliente) quando questo profilo risulta
-    // essere il venditore effettivo.
-    if (v.venditore_id === profiloId) {
+    // Valore commerciale: conta ogni vendita gia' nel fatturato (vedi
+    // valoreContrattoVendita) quando questo profilo risulta essere il
+    // venditore effettivo. Quelle in attesa non abbassano la media.
+    if (v.venditore_id === profiloId && importoVendita > 0) {
       totali.venduto += importoVendita;
       totali.numeroVendite += 1;
     }
@@ -711,6 +720,7 @@ if (typeof globalThis !== 'undefined') {
   globalThis.economicEngineApi = economicEngineApi;
   globalThis.percentualeTasseEconomia = percentualeTasseEconomia;
   globalThis.valoreAnnualeCliente = valoreAnnualeCliente;
+  globalThis.sommaVenditeInAttesa = sommaVenditeInAttesa;
   globalThis.formVenditaEconomicaVuoto = formVenditaEconomicaVuoto;
   globalThis.prezzoRicorrenteDaForm = prezzoRicorrenteDaForm;
   globalThis.totaleContrattoDaForm = totaleContrattoDaForm;
@@ -4397,7 +4407,7 @@ costiPerMotoreRataEconomia(
           const [vendite, pagamenti, quotePagamenti] = await Promise.all([
             window.supabaseClient
               .from('vendite')
-              .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita')
+              .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita,pagamenti(importo,stato)')
               .in('id', ids),
             window.supabaseClient
               .from('pagamenti')
@@ -4460,7 +4470,7 @@ costiPerMotoreRataEconomia(
         if (accessoGlobale) {
           const venditeGenerali = await window.supabaseClient
             .from('vendite')
-            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita');
+            .select('id,cliente_id,importo_vendita,stato,venditore_id,data_vendita,pagamenti(importo,stato)');
 
           if (venditeGenerali.error) {
             console.warn('Statistiche economiche non disponibili:', venditeGenerali.error.message);
@@ -5385,7 +5395,7 @@ if (typeof module !== 'undefined') {
     sommaValoreContratti,
     confrontoPeriodoTrend,
     valoreContrattoVendita,
-    contaVenditeAttivePerCliente,
+    sommaVenditeInAttesa,
     valoreAnnualeCliente,
     clientiAttribuitiAlProfilo,
     clientiDelVenditoreRiferimento,

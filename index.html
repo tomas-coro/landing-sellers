@@ -2040,6 +2040,7 @@
           <div class="admin-hero-sub">
             <span class="admin-hero-pill" x-show="venditoMeseCorrenteAdmin()" x-text="venditoMeseCorrenteAdmin() ? venditoMeseCorrenteAdmin().label + ' · ' + formattaEuro(venditoMeseCorrenteAdmin().valore) : ''"></span>
             <span>Media vendita <b x-text="formattaEuro(mediaVenditaAdmin())"></b></span>
+            <span x-show="adminStats.inAttesa > 0">In attesa <b x-text="formattaEuro(adminStats.inAttesa || 0)"></b></span>
           </div>
 
           <div class="admin-hero-bar" role="img" :aria-label="'Incassato ' + percentualeIncassatoAdmin() + ' per cento del venduto'">
@@ -8887,7 +8888,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=318', {
+      navigator.serviceWorker.register('./service-worker.js?v=319', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
