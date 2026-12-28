@@ -677,6 +677,7 @@ body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
 .mobile-tabbar>button>svg{width:23px;height:23px}.mobile-tabbar>button>span:last-child{font-size:13.5px;font-weight:700}.mobile-tabbar>button.on{color:#111}
 .mobile-tabbar-add{margin-top:-26px}.mobile-add-circle{width:50px;height:50px;display:grid;place-items:center;border-radius:50%;background:var(--lime,#c8ff00);color:#111;box-shadow:0 7px 22px rgba(0,0,0,.16)}.mobile-add-circle svg{width:25px;height:25px}
 .mobile-nav-avatar{width:25px;height:25px;display:grid;place-items:center;overflow:hidden;border:1px solid currentColor;border-radius:50%;font-size:14.5px;font-weight:800}.mobile-nav-avatar img{width:100%;height:100%;object-fit:cover;object-position:var(--avatar-x,50%) var(--avatar-y,50%);transform:scale(var(--avatar-zoom,1));transform-origin:var(--avatar-x,50%) var(--avatar-y,50%)}
+.mobile-nav-avatar-foto{display:contents}
 .mobile-tabbar>button{position:relative}
 .mobile-tabbar>button.on>span:last-child{font-weight:800}
 .nav-bd{position:absolute;top:2px;left:calc(50% + 5px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;display:grid;place-items:center;font:800 11px/1 var(--sans);font-style:normal;border:2px solid #fff;pointer-events:none}
@@ -16820,7 +16821,7 @@ html[data-theme="dark"] .agenda-content .agenda-event.ev-mancante .agenda-event-
 
 @media (max-width:719px){
   .client-create-view{flex:0 0 auto;width:100%;min-height:100%;touch-action:pan-y}
-  .client-create-view .brandbar{padding-top:12px;padding-bottom:8px}
+  .client-create-view .brandbar{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:8px}
   .client-create-view .topbar{padding-top:9px;padding-bottom:7px}
   .client-create-content{padding-top:8px !important;padding-bottom:8px !important}
   .client-create-heading{margin-bottom:8px !important}
@@ -16842,7 +16843,7 @@ html[data-theme="dark"] .agenda-content .agenda-event.ev-mancante .agenda-event-
 }
 
 @media (min-width:1000px) and (max-height:820px){
-  .client-create-view .brandbar{padding-top:14px;padding-bottom:10px}
+  .client-create-view .brandbar{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:10px}
   .client-create-view .topbar{padding-top:10px;padding-bottom:8px}
   #app .client-create-content{padding-top:8px !important;padding-bottom:12px !important}
   .client-create-heading{margin-bottom:8px !important}

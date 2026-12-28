@@ -612,7 +612,7 @@
                   <b x-show="!caricandoStatistiche" x-text="formattaEuro(ricevutoTotaleVenditore)"></b>
                   <span>Incassato</span>
                 </button>
-                <button type="button" class="hl-box" @click="apriIncassato()">
+                <button type="button" class="hl-box" @click="clientiApriFiltrati('incassare')">
                   <b x-show="!caricandoStatistiche" x-text="formattaEuro(ancoraDaRicevereVenditore())"></b>
                   <span>Da incassare</span>
                 </button>
@@ -7953,7 +7953,9 @@
         @contextmenu.prevent
         @click="apriProfiloDaNav()">
         <span class="mobile-nav-avatar">
-          <img x-show="isAdmin || (profilo.avatar_url && !avatarErrore)" :src="isAdmin ? 'assets/landing-evolution-logo.svg' : profilo.avatar_url" :style="isAdmin ? '' : avatarStile()" @error="avatarErrore = true" @load="avatarErrore = false" alt="">
+          <i class="mobile-nav-avatar-foto" x-show="isAdmin || (profilo.avatar_url && !avatarErrore)">
+            <img :src="isAdmin ? 'assets/landing-evolution-logo.svg' : profilo.avatar_url" :style="isAdmin ? '' : avatarStile()" @error="avatarErrore = true" @load="avatarErrore = false" alt="">
+          </i>
           <span x-show="!isAdmin && (!profilo.avatar_url || avatarErrore)" x-text="inizialeProfilo()"></span>
         </span>
         <span>Profilo</span>
@@ -8924,7 +8926,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=326', {
+      navigator.serviceWorker.register('./service-worker.js?v=327', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

@@ -258,3 +258,12 @@ test('barra Venduto/Generato: percentuale tra 0 e 100, generato zero = 0', () =>
   assert.equal(percentualeVendutoGenerato(100, 0), 0);
   assert.equal(percentualeVendutoGenerato(undefined, 500), 0);
 });
+
+test('i due riquadri sotto il venduto: Incassato apre gli incassi, Da incassare i clienti che devono pagare', () => {
+  const pagina = require('node:fs').readFileSync('index.html', 'utf8');
+  const riquadri = pagina.slice(pagina.indexOf('class="hl-split"'), pagina.indexOf('class="hl-track hl-track-3"'));
+  assert.deepEqual(
+    [...riquadri.matchAll(/class="hl-box" @click="([^"]+)"/g)].map(m => m[1]),
+    ['apriIncassato()', "clientiApriFiltrati('incassare')"]
+  );
+});
