@@ -955,6 +955,16 @@ function appObiettiviMixinApi() {
   return {};
 }
 
+const GIORNI_RINVIO_INVITO_NOTIFICHE = 14;
+
+function tipoInvitoNotifiche({ verificato, personale, pushStato, iosDaInstallare, rinvio, adesso }) {
+  if (!verificato || !personale) return null;
+  if (rinvio && rinvio.volte >= 2) return null;
+  if (rinvio && adesso - rinvio.quando < GIORNI_RINVIO_INVITO_NOTIFICHE * 24 * 60 * 60 * 1000) return null;
+  if (iosDaInstallare) return 'ios';
+  return pushStato === 'inattivo' ? 'attiva' : null;
+}
+
 function appState() {
   return Object.assign({
     view: '',
@@ -1304,6 +1314,10 @@ function appState() {
     pushStato: 'inattivo', // 'non-supportato' | 'bloccato' | 'attivo' | 'inattivo'
     pushInCorso: false,
     pushErrore: '',
+    pushVerificato: false,
+    invitoRinvio: null,
+    invitoPassiAperti: false,
+    invitoRiuscito: false,
 
     // dashboard admin
     venditori: [],
@@ -2035,6 +2049,43 @@ function appState() {
 
     async aggiornaStatoPush() {
       this.pushStato = await window.WebPush.statoAttuale();
+      this.invitoRinvio = this.leggiRinvioInvito();
+      this.pushVerificato = true;
+    },
+
+    chiaveRinvioInvito() {
+      return 'invito-notifiche:' + this.sessione.user.id;
+    },
+
+    leggiRinvioInvito() {
+      return JSON.parse(window.localStorage.getItem(this.chiaveRinvioInvito()) || 'null');
+    },
+
+    tipoInvito() {
+      if (this.invitoRiuscito) return 'ok';
+      if (!this.pushVerificato) return null;
+      return tipoInvitoNotifiche({
+        verificato: this.pushVerificato,
+        personale: !window.AccountSessions || window.AccountSessions.getActiveSlot() === 'personale',
+        pushStato: this.pushStato,
+        iosDaInstallare: window.WebPush.isIOS() && !window.WebPush.isStandalone(),
+        rinvio: this.invitoRinvio,
+        adesso: Date.now()
+      });
+    },
+
+    rimandaInvito() {
+      const volte = (this.invitoRinvio?.volte || 0) + 1;
+      this.invitoRinvio = { volte, quando: Date.now() };
+      this.pushErrore = '';
+      window.localStorage.setItem(this.chiaveRinvioInvito(), JSON.stringify(this.invitoRinvio));
+    },
+
+    async attivaDaInvito() {
+      await this.attivaPush();
+      if (this.pushStato !== 'attivo') return;
+      this.invitoRiuscito = true;
+      setTimeout(() => { this.invitoRiuscito = false; }, 2500);
     },
 
     async attivaPush() {
@@ -3347,6 +3398,9 @@ costiPerMotoreRataEconomia(
       this.erroreAdmin = '';
       this.erroreScheda = '';
       this.pushErrore = '';
+      this.pushVerificato = false;
+      this.invitoPassiAperti = false;
+      this.invitoRiuscito = false;
     },
 
     async validaAccountAdmin(sessione) {
@@ -5394,6 +5448,7 @@ costiPerMotoreRataEconomia(
 
 if (typeof module !== 'undefined') {
   module.exports = {
+    tipoInvitoNotifiche,
     filtroVenditoreClienti,
     ultimiClienti,
     filtraClientiVenditore,

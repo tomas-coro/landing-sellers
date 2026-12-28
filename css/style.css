@@ -18173,3 +18173,18 @@ html .reg-apri,html .reg-apri :is(strong,small,i),html[data-theme="dark"] .reg-a
 .reg-vuoto{padding:24px 8px;text-align:center;font-size:16px;color:var(--muted)}
 .reg-vuoto .btn{margin-top:12px}
 .reg-altre{width:100%;margin-top:14px}
+
+.inv-push{margin:0 0 14px;padding:15px;border:2px solid #111;border-radius:var(--r-card);background:var(--card);box-shadow:var(--sh-btn)}
+.inv-push h2{margin:0;font-size:16px;font-weight:800;text-wrap:balance}
+.inv-push p{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--muted);text-wrap:pretty}
+.inv-push p.err{color:var(--danger)}
+.inv-push ol{margin:12px 0 0;padding-left:20px;font-size:13px;font-weight:600}
+.inv-push li{margin:6px 0;text-wrap:pretty}
+.inv-push-azioni{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.inv-push .inv-push-vai{min-height:44px;padding:0 16px;border:2px solid #111;border-radius:var(--r-btn);background:var(--ink);color:var(--paper);box-shadow:3px 3px 0 rgba(17,17,17,.28);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.inv-push .inv-push-vai:active{transform:translate(2px,2px);box-shadow:none}
+.inv-push .inv-push-vai:disabled{opacity:.6}
+.inv-push .inv-push-dopo{min-height:44px;padding:0 10px;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.inv-push-ok{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800}
+.inv-push-ok svg{width:28px;height:28px;flex:none;padding:4px;border:2px solid #111;border-radius:99px;background:var(--lime);color:#111}
+html[data-theme="dark"] .inv-push{border-color:var(--line)}
