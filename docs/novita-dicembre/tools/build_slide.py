@@ -22,7 +22,7 @@ CSS = """
 
 LATI = {
     'n1-nav-menu': 'lrr', 'n2-cliente': 'll', 'n2b-cliente-nuovo': 'l', 'n5-contratto': 'lll',
-    'n4-sconto': 'lrl', 'n8-incassi': 'll', 'n9-quote': 'll', 'n6-scheda-pagine': 'llr', 'n6b-scheda-admin': 'lrl', 'n7-aggiungi-pagine': 'lll',
+    'n4-sconto': 'lrl', 'n8-incassi': 'll', 'n9-quote': 'll', 'n6-scheda-pagine': 'llr', 'n6b-scheda-admin': 'lrl', 'n7-aggiungi-pagine': 'lll', 'n10-registro': 'lll', 'n11-scorri': 'l',
 }
 
 
@@ -119,7 +119,7 @@ def slide_con_telefono(classe, meta, titolo, sub, punti, img, alt, chiave, didas
 
 
 nuova_incassi = slide_con_telefono(
-    'dark', '04 / Incassi e quote', 'Come incassi: fatturato o cash',
+    'dark', '04 / Quote', 'Come incassi: fatturato o cash',
     'Il metodo di pagamento decide il colore dell’incasso. Niente più percentuali miste.',
     [('Bonifico, carta, PayPal, assegno', 'L’incasso è tutto FATTURATO, anche se la vendita è fatturata solo in parte.'),
      ('Contanti', 'L’incasso è tutto CASH. Lo vedi nell’etichetta nera accanto all’importo.')],
@@ -128,7 +128,7 @@ nuova_incassi = slide_con_telefono(
     'Vedi a colpo d’occhio come è stato incassato ogni pagamento, senza leggere percentuali.')
 
 nuova_quote = slide_con_telefono(
-    'light', '04 / Incassi e quote', 'Quote più chiare',
+    'light', '04 / Quote', 'Quote più chiare',
     'La lista da confermare resta ferma e le righe con un solo incasso portano alla vendita.',
     [('Etichetta su ogni quota', 'FATTURATO o CASH accanto all’importo, per sapere subito da che incasso arriva.'),
      ('Tocca la riga, vai alla vendita', 'Si apre il cliente sul foglio Soldi, già sull’incasso. Il tasto Conferma resta separato.')],
@@ -147,18 +147,71 @@ slide_tomas = slide_tomas.replace('Eviti di impostare ogni volta il venditore e 
 slide_tomas = slide_tomas.replace('04 / Regole di vendita', '05 / Regole di vendita')
 
 ovw = sezioni[1].replace(
-    'Cinque aree, un’app più chiara', 'Sei aree, un’app più chiara')
+    'Cinque aree, un’app più chiara', 'Cinque aree, un’app più chiara')
 ovw = ovw.replace('<h3>Regole di vendita</h3><p>Impostazioni specifiche quando registra Tomas.</p></div></div>',
-    '<h3>Incassi e quote</h3><p>Fatturato o cash a colpo d’occhio, quote più chiare.</p></div></div>'
-    '<div class="card"><span class="index">05</span><div><h3>Regole di vendita</h3><p>Bonus +12% spento di base.</p></div></div>')
-ovw = ovw.replace('<span class="index">05</span><div><h3>Correzioni e aggiornamento', '<span class="index">06</span><div><h3>Correzioni e aggiornamento')
+    '<h3>Quote più chiare</h3><p>Lista ferma e righe che aprono la vendita.</p></div></div>'
+    '')
+ovw = ovw.replace('<span class="index">05</span><div><h3>Correzioni e aggiornamento', '<span class="index">05</span><div><h3>Correzioni e aggiornamento')
 ovw = ovw.replace('<span class="index">04</span><div><h3>Incassi', '<span class="index">04</span><div><h3>Incassi')
 
-chiusura = sezioni[13].replace('regole di registrazione e correzioni.', 'incassi fatturato o cash, quote più chiare e correzioni.')
-corr1 = sezioni[11].replace('05 / Correzioni', '06 / Correzioni')
-corr2 = sezioni[12].replace('05 / Correzioni', '06 / Correzioni')
+chiusura = sezioni[13].replace('regole di registrazione e correzioni.', 'quote più chiare e correzioni.')
+corr1 = sezioni[11]
+corr2 = sezioni[12]
 
-nuove = sezioni[:1] + [ovw] + sezioni[2:10] + [nuova_incassi, nuova_quote, slide_tomas, corr1, corr2, chiusura]
+nuove = sezioni[:1] + [ovw] + sezioni[2:10] + [nuova_quote, corr1, corr2, chiusura]
+tot = len(nuove)
+# ---- aggiornamento 24/12: righe da scorrere, Registro quote, scadenze ----
+gesti = slide_con_telefono(
+    'dark', '01 / Navigazione', 'Scorri, tira, fatto',
+    'Dal telefono fai le cose più frequenti senza aprire la scheda.',
+    [('Scorri la riga verso sinistra', 'In Home e Agenda escono azioni come Chiama, WhatsApp e&nbsp;Incassa.'),
+     ('Tira giù per aggiornare', 'Ricarichi i dati di Home, Agenda, Clienti, Quote e Registro.'),
+     ('Il numero sull’icona', 'Conta le cose da fare oggi o in ritardo. Serve l’app installata (su iPhone, con&nbsp;le&nbsp;notifiche&nbsp;attive).')],
+    'n11-scorri', 'Agenda con una riga scorsa: Chiama, WhatsApp, Incassa', 'n11-scorri',
+    'Agenda · riga di una rata',
+    'Chiami il cliente o apri l’incasso senza passare dalla&nbsp;scheda.')
+
+registro = slide_con_telefono(
+    'dark', '04 / Quote', 'Il Registro delle tue quote',
+    'Lo apri dalla pagina Quote: quando, per quale vendita e quanto.',
+    [('Cerca persona o cliente', 'Scrivi un nome e l’elenco mostra solo le quote che lo riguardano.'),
+     ('Quattro totali, che filtrano', 'Ricevute, Da ricevere, Date da te, Da dare. Toccane uno per vedere solo quelle.'),
+     ('Dalla riga alla vendita', 'Tocca una quota per aprire il cliente sul foglio Soldi. Vedi solo le tue quote.')],
+    'n10-registro', 'Registro quote con ricerca, totali ed elenco', 'n10-registro',
+    'Quote · Registro quote',
+    'Ritrovi subito una quota di mesi fa, senza chiedere a nessuno.')
+
+scadenze = sezioni[11]
+a = scadenze.index('<div class="title">')
+testi = re.findall(r'<h2>.*?</h2>|<p class="sub">.*?</p>', scadenze)
+scadenze = scadenze.replace(testi[0], '<h2>Scadenze più affidabili</h2>').replace(
+    testi[1], '<p class="sub">Agenda e Home rispecchiano meglio cosa è davvero da incassare.</p>')
+for vecchio, nuovo in [
+        ('01 / Sconto', '01 / Ritardi'), ('Testo dello sconto fisso', 'Scaduto vuol dire in ritardo'),
+        ('Il testo che causava un errore è stato corretto.', 'Rate e rinnovi scaduti non risultano più&nbsp;“oggi”.'),
+        ('Ora puoi gestire lo sconto fisso senza quell’errore.', 'Capisci subito cosa è arretrato.'),
+        ('02 / Riepilogo', '02 / Canoni'), ('Riepilogo cliente', 'L’incasso chiude il canone'),
+        ('Le informazioni che si sovrapponevano sono state sistemate.', 'Un canone pagato, anche in ritardo o in anticipo, non resta da incassare.'),
+        ('Leggi i dati senza elementi che si coprono.', 'Non richiedi soldi già pagati.'),
+        ('03 / Anagrafica', '03 / Rientro'), ('Nome cliente', 'Dati aggiornati'),
+        ('Il nome che veniva troncato ora viene mostrato per intero.', 'Riaprendo l’app, Home e Agenda si&nbsp;ricaricano.'),
+        ('Riconosci subito il cliente corretto.', 'Vedi anche gli incassi degli&nbsp;altri.'),
+        ('Riduci gli errori di lettura e hai meno interruzioni durante la vendita.', 'Guardi l’Agenda e sai chi devi davvero sentire oggi.')]:
+    assert vecchio in scadenze, vecchio
+    scadenze = scadenze.replace(vecchio, nuovo)
+
+i = nuove.index(nuova_quote)
+nuove[i + 1:i + 1] = [registro]
+nuove[3:3] = [gesti]
+nuove.insert(len(nuove) - 1, scadenze)
+for vecchio, nuovo in [
+        ('Barra inferiore, menu + e avvisi.', 'Barra, menu +, righe da scorrere e avvisi.'),
+        ('Lista ferma e righe che aprono la vendita.', 'Registro quote e righe che aprono la vendita.'),
+        ('Testi, riepiloghi e date più leggibili.', 'Scadenze, canoni, testi e date.')]:
+    assert vecchio in nuove[1], vecchio
+    nuove[1] = nuove[1].replace(vecchio, nuovo)
+assert 'quote più chiare e correzioni.' in nuove[-1]
+nuove[-1] = nuove[-1].replace('quote più chiare e correzioni.', 'Registro quote e&nbsp;scadenze&nbsp;più&nbsp;affidabili.')
 tot = len(nuove)
 fine_nuove = []
 for i, sez in enumerate(nuove, 1):
@@ -168,6 +221,7 @@ for i, sez in enumerate(nuove, 1):
 inizio_tutte = s.index(sezioni[0])
 fine_tutte = s.index(sezioni[-1]) + len(sezioni[-1])
 s = s[:inizio_tutte] + '\n'.join(fine_nuove) + s[fine_tutte:]
+s = s.replace('alle funzioni aggiornate, alle nuove regole di vendita e alle correzioni dell’app.', 'alle funzioni aggiornate e alle correzioni dell’app.')
 
 s = s.replace('<title>Landing Evolution | Le novità di dicembre</title>',
               '<title>Landing Evolution | Le novità di dicembre</title>')

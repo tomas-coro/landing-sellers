@@ -245,7 +245,52 @@ def _(pg):
       d.consegneInArrivo = [];
       d.trasferimentiDaConfermare = [riga(1,'Studio Bianchi',46.92,0), riga(2,'Officina Verdi',79.2,100), riga(3,'Pizzeria Da Rosa',79.24,100), riga(4,'Dentista Sorrisi',37.33,100)]
       d.quoteDaTrasferire = []; d.consegneInviate = []""", 1200)
-    scatta(pg, 'n9-quote')
+    scatta(pg, 'n9-quote', [
+        ('Registro quote', {'dove': 'frac', 'dx': 0.04, 'dy': 0.654}),
+        ('Registro quote', {'dove': 'frac', 'dx': 0.04, 'dy': 0.787}),
+    ])
+
+
+@scena('n10-registro')
+def _(pg):
+    js(pg, "await d.apriQuote()", 1500)
+    js(pg, "await d.apriRegistro()", 1500)
+    js(pg, """const io = d.sessione.user.id, boss = '00000000-0000-4000-8000-0000000000aa', t = '00000000-0000-4000-8000-0000000000bb';
+      const riga = (id, da, a, imp, cli, serv, pagato, consegnata, ricevuta) => ({id, profilo_id:a, quota_effettiva:imp,
+        pagamento_id:'p'+id, consegnata_il:consegnata, ricevuta_il:ricevuta,
+        pagamenti:{incassato_da:da, data_pagamento:pagato, vendite:{cliente_id:'c'+id, stato:'attiva', servizio:serv, clienti:{nome:cli}}}});
+      d.registroErrore = '';
+      d.registroMovimenti = d._registroPuri.componiMovimenti([
+        riga(1, boss, io, 245, 'Officina Verdi', 'Sito Start', '2026-12-21', null, null),
+        riga(2, io, t, 79.2, 'Pizzeria Da Rosa', 'Sito Start + dominio', '2026-12-18', null, null),
+        riga(3, boss, io, 420, 'Fitness Box', 'Sito Start annuale', '2026-12-10', '2026-12-12T10:00:00Z', '2026-12-13T10:00:00Z'),
+        riga(4, io, boss, 315, 'Bar Centrale', 'Sito Pro + 4 pagine', '2026-11-25', '2026-11-27T10:00:00Z', '2026-11-28T10:00:00Z')])""", 1200)
+    scatta(pg, 'n10-registro', [
+        ('Registro quote', {'dove': 'frac', 'dx': 0.03, 'dy': 0.2026}),
+        ('Ricevute', {'dove': 'left', 'dx': 4}),
+        ('Registro quote', {'dove': 'frac', 'dx': 0.03, 'dy': 0.625}),
+    ])
+
+
+@scena('n11-scorri')
+def _(pg):
+    js(pg, "d.view = 'agenda'", 4000)
+    riga = pg.locator('[data-scorri="evento"]').filter(visible=True).filter(has_text='Rata').first
+    riga.evaluate("e=>e.scrollIntoView({block:'center'})")
+    pg.wait_for_timeout(700)
+    b = riga.bounding_box()
+    x, y = b['x'] + b['width'] * .8, b['y'] + b['height'] / 2
+    cdp = pg.context.new_cdp_session(pg)
+    tocco = lambda tipo, px: cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [] if px is None else [{'x': px, 'y': y}]})
+    tocco('touchStart', x)
+    for i in range(1, 13):
+        tocco('touchMove', x - i * 14)
+        pg.wait_for_timeout(20)
+    tocco('touchEnd', None)
+    pg.wait_for_timeout(900)
+    scatta(pg, 'n11-scorri', [
+        ('Chiama', {'dove': 'frac', 'dx': 0.08, 'dy': 0.50}),
+    ])
 
 
 VENTINA = {'n7-aggiungi-pagine'}
