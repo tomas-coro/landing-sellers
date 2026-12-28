@@ -63,7 +63,7 @@ html[data-theme="dark"] .app-launch-lento{color:#fff}
 .brandbar{position:sticky;top:0;z-index:20;flex:none;
   padding:calc(22px + env(safe-area-inset-top)) 18px 14px;
   display:flex;align-items:center;justify-content:space-between;
-  background:var(--paper);border-bottom:1px solid var(--line)}
+  background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 -4px 0 var(--paper)}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:16.5px;letter-spacing:-.01em}
 .brand .bdot{width:9px;height:9px;border-radius:50%;background:var(--lime);flex:none;
   box-shadow:0 0 0 3px rgba(200,255,61,.25)}
