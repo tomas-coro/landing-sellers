@@ -1024,6 +1024,7 @@ function appState() {
     retryClienti: null,
     caricandoClienti: true,
     isAdmin: false,
+    statoContratti: {},
     filtroVenditoreId: '',
     filtroVenditoreNome: '',
     venditoriTeam: [],

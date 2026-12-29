@@ -1411,9 +1411,57 @@
       return Object.values(gruppi);
     },
 
+    async caricaStatoContratti(pagamentoIds) {
+      const ids = [...new Set((pagamentoIds || []).filter(Boolean))];
+      if (!ids.length) return;
+
+      const { data, error } = await window.supabaseClient
+        .rpc('stato_contratti_pagamenti', { p_pagamento_ids: ids });
+
+      if (error) {
+        this.mostraToast('error', 'Incassato del contratto non caricato', error.message);
+        return;
+      }
+
+      const numero = valore => (valore === null || valore === undefined ? null : Number(valore));
+      this.statoContratti = {
+        ...this.statoContratti,
+        ...Object.fromEntries((data || []).filter(riga => riga.vendita_id).map(riga => [riga.pagamento_id, {
+          venditaId: riga.vendita_id,
+          totale: Number(riga.totale),
+          incassato: Number(riga.incassato),
+          mancaFatturato: numero(riga.manca_fatturato),
+          mancaCash: numero(riga.manca_cash)
+        }]))
+      };
+    },
+
+    contrattiDi(pagamentoIds) {
+      const perVendita = new Map();
+      (pagamentoIds || []).forEach(id => {
+        const c = this.statoContratti[id];
+        if (!c) return;
+        const visto = perVendita.get(c.venditaId);
+        if (!visto || c.incassato > visto.incassato) perVendita.set(c.venditaId, c);
+      });
+      return [...perVendita.values()];
+    },
+
+    testoMancante(c) {
+      const manca = Math.round((c.totale - c.incassato) * 100) / 100;
+      if (manca <= 0) return 'Con questa chiudi il contratto';
+      const base = 'Mancano ' + formattaEuro(manca);
+      if (c.mancaFatturato === null || c.mancaCash === null) return base;
+      if (c.mancaFatturato <= 0) return base + ' in cash';
+      if (c.mancaCash <= 0) return base + ' da fatturare';
+      return base + ' · ' + formattaEuro(c.mancaFatturato) + ' da fatturare e ' + formattaEuro(c.mancaCash) + ' cash';
+    },
+
     async caricaPercentualiFatturate(pagamentoIds) {
       const ids = [...new Set((pagamentoIds || []).filter(Boolean))];
       if (!ids.length) return {};
+
+      await this.caricaStatoContratti(ids);
 
       const { data, error } = await window.supabaseClient
         .rpc('percentuali_fatturate_pagamenti', { p_pagamento_ids: ids });
@@ -1658,6 +1706,8 @@
       }
 
       await this.caricaMappaNomiVenditori();
+      await this.caricaStatoContratti((data || []).map(q => q.pagamento_id));
+
       this.quoteReteDaConfermare = (data || [])
         .filter(q => q.pagamenti?.incassato_da !== profiloId)
         .map(q => ({

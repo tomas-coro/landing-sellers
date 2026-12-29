@@ -8551,6 +8551,14 @@
                   <div class="cons-dir" x-text="g.controparteNome + ' → Tu'"></div>
                   <div class="cons-rail"><div class="on">Incassata</div><div class="on now">Pagata</div><div>Confermata</div></div>
                   <div class="cons-turn me"><i>!</i><span>Tocca a te: conferma di aver ricevuto</span></div>
+                  <template x-for="c in contrattiDi(g.righe.map(r => r.pagamento_id))" :key="'ct-in-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                    <b x-show="contrattiDi(g.righe.map(r => r.pagamento_id)).length > 1" x-text="g.righe.find(r => statoContratti[r.pagamento_id]?.venditaId === c.venditaId)?.clienteNome || 'Cliente'"></b>
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
                   <details class="cons-dett">
                     <summary x-text="'Vedi le ' + g.righe.length + (g.righe.length === 1 ? ' quota' : ' quote')"></summary>
                     <template x-for="r in g.righe" :key="'cr-' + r.id">
@@ -8572,6 +8580,13 @@
                   <span class="quota-colore" x-show="etichettaColoreQuota(quota) && !etichettaColoreQuota(quota).black" :class="etichettaColoreQuota(quota)?.classe" x-text="etichettaColoreQuota(quota)?.testo"></span>
                   <span class="quota-colore is-mista" x-show="etichettaColoreQuota(quota)?.black" :aria-label="etichettaColoreQuota(quota)?.testo"><i class="qc-w" :style="'flex-grow:' + etichettaColoreQuota(quota)?.white" x-text="etichettaColoreQuota(quota)?.white + '%'"></i><i class="qc-b" :style="'flex-grow:' + etichettaColoreQuota(quota)?.black" x-text="etichettaColoreQuota(quota)?.black + '%'"></i></span>
                   <small x-text="(quota.controparteNome ? 'Da ' + quota.controparteNome : 'Da confermare') + (quota.clienteNome ? ' · ' + quota.clienteNome : '') + (quota.pagamentoIds.length > 1 ? ' · ' + quota.pagamentoIds.length + ' incassi' : '')"></small>
+                  <template x-for="c in contrattiDi(quota.pagamentoIds)" :key="'ct-ric-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
                 </div>
                 <button type="button" class="event-done-action" x-show="quota.pagamentoIds.length === 1 && !selezioneQuote.attiva" @click.stop="confermaQuotaConDettaglio(quota)" x-text="quota.pagamentoIds.includes(confermandoTrasferimentoId) ? '...' : '✓ Conferma'"></button>
                 <span class="home-attention-arrow" x-show="quota.pagamentoIds.length > 1 && !selezioneQuote.attiva">›</span>
@@ -8599,6 +8614,13 @@
                 <div>
                   <strong x-text="formattaEuro(q.importo)"></strong>
                   <small x-text="(nomeVenditorePerId(q.da_profilo_id) ? 'Dalla vendita di ' + nomeVenditorePerId(q.da_profilo_id) : 'Quota di rete') + (q.clienteNome ? ' · ' + q.clienteNome : '')"></small>
+                  <template x-for="c in contrattiDi([q.pagamento_id])" :key="'ct-rete-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
                 </div>
                 <span class="event-done-action" x-text="q.pagamento_id === confermandoQuotaReteId ? '...' : '✓ Conferma'"></span>
               </button>
@@ -8632,6 +8654,13 @@
                   <span class="quota-colore" x-show="etichettaColoreQuota(quota) && !etichettaColoreQuota(quota).black" :class="etichettaColoreQuota(quota)?.classe" x-text="etichettaColoreQuota(quota)?.testo"></span>
                   <span class="quota-colore is-mista" x-show="etichettaColoreQuota(quota)?.black" :aria-label="etichettaColoreQuota(quota)?.testo"><i class="qc-w" :style="'flex-grow:' + etichettaColoreQuota(quota)?.white" x-text="etichettaColoreQuota(quota)?.white + '%'"></i><i class="qc-b" :style="'flex-grow:' + etichettaColoreQuota(quota)?.black" x-text="etichettaColoreQuota(quota)?.black + '%'"></i></span>
                   <small x-text="'A ' + (quota.aChiNome || 'definire') + (quota.clienteNome ? ' · ' + quota.clienteNome : '') + (quota.pagamentoIds.length > 1 ? ' · ' + quota.pagamentoIds.length + ' incassi' : '')"></small>
+                  <template x-for="c in contrattiDi(quota.pagamentoIds)" :key="'ct-tra-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
                 </div>
                 <span class="home-attention-arrow">›</span>
               </button>
@@ -8658,6 +8687,14 @@
                   <div class="cons-dir" x-text="'Tu → ' + g.controparteNome"></div>
                   <div class="cons-rail"><div class="on">Incassata</div><div class="on now">Pagata</div><div>Confermata</div></div>
                   <div class="cons-turn"><i x-text="(g.controparteNome || '?').charAt(0).toUpperCase()"></i><span x-text="'Tocca a ' + g.controparteNome + ': deve confermare'"></span></div>
+                  <template x-for="c in contrattiDi(g.righe.map(r => r.pagamento_id))" :key="'ct-out-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                    <b x-show="contrattiDi(g.righe.map(r => r.pagamento_id)).length > 1" x-text="g.righe.find(r => statoContratti[r.pagamento_id]?.venditaId === c.venditaId)?.clienteNome || 'Cliente'"></b>
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
                   <details class="cons-dett">
                     <summary x-text="'Vedi le ' + g.righe.length + (g.righe.length === 1 ? ' quota' : ' quote')"></summary>
                     <template x-for="r in g.righe" :key="'cr-' + r.id">
@@ -8780,6 +8817,13 @@
                   <span class="reg-mov-avviso" x-show="registroAvviso(m)" x-text="registroAvviso(m)"></span>
                   <span class="reg-mov-quando" x-show="registroQuando(m)" x-text="registroQuando(m)"></span>
                   <span class="reg-mov-vendita" x-show="m.servizio" x-text="m.servizio"></span>
+                  <template x-for="c in contrattiDi([m.pagamentoId])" :key="'ct-reg-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
                 </button>
               </template>
             </section>
@@ -8961,7 +9005,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=330', {
+      navigator.serviceWorker.register('./service-worker.js?v=331', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

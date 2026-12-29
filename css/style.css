@@ -18156,6 +18156,13 @@ html .reg-apri,html .reg-apri :is(strong,small,i),html[data-theme="dark"] .reg-a
 .reg-riquadri small{display:block;font-size:15px;font-weight:700}
 .reg-riquadri button:last-child:nth-of-type(odd){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .reg-riquadri b{display:block;font-size:clamp(18px,5.6vw,22px);font-weight:800;letter-spacing:-.04em;line-height:1.25;white-space:nowrap}
+.ct{display:grid;gap:6px;margin-top:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;line-height:1.35;text-align:left}
+.ct i{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.ct s{display:block;height:100%;background:var(--ink)}
+html .ct.fine,html .ct.fine span{background:var(--lime);color:#111!important}
+html .ct.fine{border-color:#111}
+html .ct.fine i{background:#fff}
+html .ct.fine s{background:#111}
 .reg-split{display:grid;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid currentColor}
 .reg-split>span{display:grid;justify-items:start;gap:2px;font-size:15px;font-weight:800;white-space:nowrap}
 .reg-split .quota-colore,.reg-mov .quota-colore{margin:0;font-size:9.5px;letter-spacing:.04em;padding:1px 6px}
