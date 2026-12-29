@@ -45,7 +45,8 @@
         pagamentoId: r.pagamento_id || null,
         incassoIl: r.pagamenti?.data_pagamento || null,
         ricevutaIl: r.ricevuta_il || null,
-        consegnataIl: r.consegnata_il || null
+        consegnataIl: r.consegnata_il || null,
+        percentualeFatturata: r.percentualeFatturata ?? null
       }))
       .filter(m => m.daId && m.aId && m.daId !== m.aId && m.importo > 0)
       .filter(m => m.venditaAttiva || m.stato === 'saldata')
@@ -110,12 +111,16 @@
         if (errore) throw errore;
 
         await this.caricaMappaNomiVenditori();
-        this.registroMovimenti = componiMovimenti([
+        const righe = [
           ...quoteEsiti.flatMap(r => r.data || []).map(q => this.conRimborsoCosti(q)),
           ...reteEsiti.flatMap(r => r.data || []).map(q => ({
             ...q, quota_effettiva: q.importo, profilo_id: q.a_profilo_id, rete: true
           }))
-        ]).filter(m => m.aId === profiloId || m.daId === profiloId);
+        ];
+        const percentuali = await this.caricaPercentualiFatturate(righe.map(r => r.pagamento_id));
+        this.registroMovimenti = componiMovimenti(
+          righe.map(r => ({ ...r, percentualeFatturata: percentuali[r.pagamento_id] ?? null }))
+        ).filter(m => m.aId === profiloId || m.daId === profiloId);
       } catch (errore) {
         this.registroErrore = errore?.message || 'Connessione non disponibile.';
       } finally {
@@ -155,13 +160,31 @@
       const etichette = { ricevute: 'Ricevute', daRicevere: 'Da ricevere', date: 'Date da te', daDare: 'Da dare' };
       const trovate = this.registroTrovate();
       return Object.entries(etichette)
-        .map(([tipo, nome]) => ({
-          tipo,
-          nome,
-          totale: centesimi(trovate
-            .filter(m => this.registroTipo(m) === tipo)
-            .reduce((somma, m) => somma + m.importo, 0))
-        }));
+        .map(([tipo, nome]) => {
+          const sue = trovate.filter(m => this.registroTipo(m) === tipo);
+          return {
+            tipo,
+            nome,
+            totale: centesimi(sue.reduce((somma, m) => somma + m.importo, 0)),
+            colori: this.registroColori(sue)
+          };
+        });
+    },
+
+    registroColori(movimenti) {
+      const tot = this.riepilogoFatturatoCash(movimenti.map(m => ({
+        quota_effettiva: m.importo, percentualeFatturata: m.percentualeFatturata
+      })));
+      return [
+        { testo: 'FATTURATO', classe: 'is-white', importo: tot.fatturato },
+        { testo: 'CASH', classe: 'is-black', importo: tot.cash },
+        { testo: 'NON INDICATO', classe: 'is-white', importo: tot.nonDefinito }
+      ].filter(colore => colore.importo > 0);
+    },
+
+    registroColore(m) {
+      if (m.percentualeFatturata === null || m.percentualeFatturata === undefined) return null;
+      return this.etichettaColoreQuota({ coloreNoto: true, pesoIncassi: 100, pesoFatturato: m.percentualeFatturata });
     },
 
     // Un secondo tocco sul riquadro scelto torna a tutte.

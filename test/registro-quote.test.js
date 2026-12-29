@@ -100,3 +100,47 @@ test('sul lime il testo e nero anche nel tema scuro', () => {
   assert.match(css, /html\[data-theme="dark"\] \.reg-apri :is\(strong,small,i\)[^{]*\{color:#111!important\}/);
   assert.match(css, /html\[data-theme="dark"\] \.cons-seg button\.on\{background:var\(--lime\);color:#111/);
 });
+
+test('registro: ogni quota dice se e fatturato, cash o mista, e l\'ignoto resta senza etichetta', () => {
+  const s = stato();
+  const colore = percentualeFatturata => s.registroColore({ percentualeFatturata })?.testo ?? null;
+  assert.equal(colore(100), 'FATTURATO');
+  assert.equal(colore(0), 'CASH');
+  assert.equal(colore(36), '36% fatturato · 64% cash');
+  assert.equal(colore(null), null);
+});
+
+test('registro: i riquadri dividono il totale in fatturato, cash e non indicato', () => {
+  const s = stato();
+  s.registroMovimenti = s._registroPuri.componiMovimenti([
+    riga('1', 'ale', 'tom', 100, { ...ok('2026-12-02'), percentualeFatturata: 100 }),
+    riga('2', 'ale', 'tom', 30, { ...ok('2026-12-03'), percentualeFatturata: 36 }),
+    riga('3', 'ale', 'tom', 7, ok('2026-12-04'))
+  ]);
+  const ricevute = s.registroRiquadri()[0];
+  assert.equal(ricevute.totale, 137);
+  assert.deepEqual(ricevute.colori.map(c => [c.testo, c.importo]), [['FATTURATO', 110.8], ['CASH', 19.2], ['NON INDICATO', 7]]);
+  assert.deepEqual(s.registroRiquadri()[3].colori, []);
+});
+
+test('registro: carica le percentuali anche per le quote di rete', async () => {
+  const s = stato();
+  let chiesti;
+  const query = tabella => {
+    const data = tabella === 'pagamento_quote_rete'
+      ? [{ id: 'r', pagamento_id: 'p2', a_profilo_id: 'tom', importo: 4, pagamenti: riga('x', 'ale', 'tom', 1).pagamenti }]
+      : [{ ...riga('q', 'ale', 'tom', 5), pagamento_id: 'p1' }];
+    const q = { then: fatto => fatto({ data, error: null }) };
+    ['select', 'gt', 'order', 'limit', 'neq', 'eq'].forEach(m => { q[m] = () => q; });
+    return q;
+  };
+  s.caricaPercentualiFatturate = async ids => { chiesti = ids; return { p1: 0, p2: 100 }; };
+  globalThis.window = { supabaseClient: { from: query } };
+  await s.caricaRegistroQuote();
+  delete globalThis.window;
+  assert.ok(chiesti.includes('p1') && chiesti.includes('p2'));
+  assert.deepEqual(
+    Object.fromEntries(s.registroMovimenti.map(m => [m.rete, m.percentualeFatturata])),
+    { true: 100, false: 0 }
+  );
+});
