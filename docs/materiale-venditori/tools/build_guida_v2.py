@@ -1,5 +1,5 @@
 """Guida all'app (dicembre): 21 pagine da screenshot veri con dati finti.
-Uso: python3 tools/build_guida_v2.py  ->  guida-app.html + ~/Downloads/App-Sellers-Guide.pdf
+Uso: python3 tools/build_guida_v2.py  ->  guida-app.html + ~/Downloads/App-Sellers-Guide-V2.pdf
 Regola: niente box-shadow/filter/rotate (vedi base.css)."""
 import os, subprocess, html
 from PIL import Image
@@ -8,7 +8,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(QUI, '..'))
 IMG = os.path.join(ROOT, 'img-v2')
 WEB = os.path.join(IMG, 'web')
-OUT_PDF = os.path.expanduser('~/Downloads/App-Sellers-Guide.pdf')
+OUT_PDF = os.path.expanduser('~/Downloads/App-Sellers-Guide-V2.pdf')
 BRAVE = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
 
 
@@ -56,12 +56,12 @@ pagina('Per cominciare', "Muoversi nell'app",
 
 pagina('Ogni giorno', "La Home",
   "Quanto hai venduto, quanto è arrivato, cosa devi fare e a che punto sono i siti.",
-  [S('home', [(218, 187), (368, 275), (110, 334), (272, 334), (371, 581)]), S('home-siti', [(372, 350)])],
+  [S('home', [(218, 187), (368, 275), (110, 334), (272, 334), (372, 562)]), S('home-siti', [(372, 350)])],
   [("Da fare", "Compare quando hai attività in sospeso e ti dice quante. Apre l'Agenda."),
    ("Venduto da te", "Il valore dei contratti venduti. «Dettaglio» apre il riepilogo."),
    ("Incassato", "La tua parte che ti è già arrivata."),
    ("Da incassare", "La tua parte che deve ancora arrivare. Toccalo per vedere i clienti."),
-   ("Quote", "Da ricevere: inviate a te, da confermare. Da dare: da trasferire tu."),
+   ("Quote", "Compare quando hai quote da confermare o da dare. «Apri Quote» le apre."),
    ("Stato dei siti", "Pubblicati, In lavorazione e Da iniziare. Tocca per vedere quei clienti.")],
   [("Cifre d'esempio", "Nomi e importi di questa guida sono inventati: servono solo a mostrare dove guardare.")])
 
@@ -177,31 +177,32 @@ pagina('Soldi', "Segna un incasso",
   [("Fatturato o cash", "Se Alessandro fattura al cliente, bonifico, carta, PayPal e assegno sono fatturato. I contanti sono sempre cash.")])
 
 pagina('Soldi', "Le tue quote",
-  "Le quote ricevute e quelle da dare. Ci arrivi da Profilo, voce Quote, oppure dalla Home se hai quote in sospeso.",
-  [S('quote', [(198, 133), (313, 370), (357, 456), (355, 558)])],
-  [("I totali", "Da confermare e Da trasferire, divisi tra fatturato e cash."),
-   ("Registro quote", "Lo storico: quando, per quale vendita e quanto."),
+  "Le quote ricevute e quelle da dare. Ci arrivi da Profilo, voce Quote, oppure dalla Home, tasto Apri Quote.",
+  [S('quote', [(197, 176), (279, 114), (50, 448), (302, 296), (305, 435)])],
+  [("I totali", "Da confermare e Da dare, divisi tra fatturato e cash."),
+   ("Registro", "Lo storico: quando, per quale vendita e quanto."),
+   ("Il contratto", "Quanto il cliente ha già pagato sul totale e quanto manca."),
    ("Seleziona", "Per confermare più quote insieme, con le spunte."),
    ("Conferma", "Toccalo solo quando la quota ti è arrivata davvero.")])
 
 pagina('Soldi', "Incassi e Registro",
   "I tuoi incassi nel tempo e la storia di ogni quota.",
-  [S('incassi', [(300, 256), (368, 373), (368, 534)]), S('registro', [(372, 171), (366, 236), (240, 544)])],
+  [S('incassi', [(300, 256), (368, 373), (368, 534)]), S('registro', [(372, 171), (366, 236), (240, 630)])],
   [("La tua quota incassata", "La tua parte sui soldi pagati dai clienti, anche se non ti è ancora arrivata."),
    ("Periodo", "Da 1 giorno a tutto. La pagina si apre anche dalla Home, toccando «Incassato»."),
    ("Grafico", "Trascina il dito per leggere data e importo."),
    ("Cerca", "Nel Registro cerchi per persona o cliente."),
    ("Quattro totali", "Ricevute, Da ricevere, Date da te, Da dare. Toccandoli filtri l'elenco."),
-   ("Una riga", "Cliente, quota, chi la manda e lo stato. Toccala per aprire la vendita.")])
+   ("Una riga", "Cliente, quota, fatturato o cash, chi la manda e lo stato. Toccala per aprire la vendita.")])
 
 pagina('Se hai una rete', "La tua rete",
   "Solo per chi ha venditori sotto di sé. Si apre dalla Home, tasto Rete vendita.",
-  [S('rete', [(372, 163), (372, 304), (14, 600)]), S('rete-quote', [(372, 184), (372, 679)])],
+  [S('rete', [(372, 163), (372, 304), (14, 600)]), S('rete-quote', [(372, 200), (354, 362)])],
   [("Aggiungi venditore", "Crea un venditore nella tua rete, se il tuo livello lo permette."),
    ("Venduto di rete", "Il totale, diviso tra il tuo diretto e il team."),
    ("Albero e Scheda", "Tocca un nome per i suoi numeri, «Scheda» per clienti e incassi."),
-   ("Da trasferire", "Le quote che devi girare ad altri: compaiono a chi ha incassato dal cliente."),
-   ("Nuovo pagamento", "Registri il passaggio; chi riceve poi conferma.")])
+   ("Da dare", "Le quote che devi girare ad altri: compaiono a chi ha incassato dal cliente."),
+   ("Paga", "Registri il passaggio; chi riceve poi conferma.")])
 
 pagina('Per finire', "Profilo e notifiche",
   "Qui regoli l'app e trovi Quote e Cestino. Tocca Profilo nella barra in basso.",
@@ -215,13 +216,13 @@ pagina('Per finire', "Profilo e notifiche",
 
 NOVITA = [
   ("Barra in basso e tasto +", "Nuova barra, numeri di avviso, ricerca e gesti sulle righe.", ["Muoversi nell'app"]),
-  ("Home rifatta", "Venduto, Incassato, quote e stato dei siti. «Da incassare» apre i clienti.", ["La Home"]),
+  ("Home rifatta", "Venduto, Incassato, quote da fare e stato dei siti. «Da incassare» apre i clienti.", ["La Home"]),
   ("Obiettivi", "Ora puoi darti un traguardo di vendita.", ["I tuoi obiettivi"]),
   ("Agenda e Clienti", "Da fare e In programma. I clienti mancati stanno a parte.", ["L'agenda", "I tuoi clienti"]),
   ("Notifiche e rinnovi", "Invito in Home e avviso prima delle scadenze.", ["Notifiche e rinnovi"]),
   ("Registra vendita", "Passi più chiari, sconto anche in euro, più vendite per cliente.", ["Vendita: cliente e pacchetto", "Vendita: extra e chiusura"]),
   ("PDF e pagine prodotto", "Riepilogo per il cliente e pagine aggiunte dopo la vendita.", ["PDF di riepilogo", "Pagine prodotto"]),
-  ("Quote e incassi", "Registro delle quote, fatturato o cash, conferme multiple.", ["Le tue quote", "Incassi e Registro"]),
+  ("Quote e incassi", "Incassato sul totale, fatturato o cash, conferme multiple.", ["Le tue quote", "Incassi e Registro"]),
 ]
 
 

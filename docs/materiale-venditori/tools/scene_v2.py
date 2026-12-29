@@ -62,7 +62,7 @@ REGISTRO = """const io = d.sessione.user.id, al = '00000000-0000-4000-8000-00000
     r(1, al, io, 245, 'Pizzeria Da Rosa', 'Sito Start + dominio', '2026-12-15', '2026-12-16T10:00:00Z', null),
     r(2, al, io, 315, 'Bar Centrale', 'Sito Pro', '2026-12-05', '2026-12-06T10:00:00Z', null),
     r(4, al, io, 171.5, 'Studio Legale Neri', 'Sito Start', '2026-12-14', '2026-12-15T10:00:00Z', null),
-    r(3, al, io, 420, 'Fitness Box', 'Sito Start annuale', '2026-11-16', '2026-11-18T10:00:00Z', '2026-11-19T10:00:00Z')])"""
+    r(3, al, io, 420, 'Fitness Box', 'Sito Start annuale', '2026-11-16', '2026-11-18T10:00:00Z', '2026-11-19T10:00:00Z')].map(x => ({...x, percentualeFatturata: x.id === 1 ? 0 : 100})))"""
 
 SCHEDA = "d.apriScheda('%s')" % cid(1)
 SCENE = {
