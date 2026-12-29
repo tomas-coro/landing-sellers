@@ -681,23 +681,17 @@
               </div>
             </div>
 
-            <section class="qb" x-show="numeroAzioniQuote() > 0" aria-label="Quote da ricevere e dare">
-              <h2>Quote da ricevere e dare</h2>
-              <button type="button" class="qb-riga" @click="apriQuote()"
-                x-data="{ n: 0 }" x-effect="n = trasferimentiDaConfermareRaggruppati().length + numeroConsegneInArrivo()">
-                <i class="qb-ric" aria-hidden="true"></i>
-                <b>Da ricevere</b>
-                <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
-                <span aria-hidden="true">›</span>
-                <small x-text="n === 0 ? 'Niente da confermare' : (n === 1 ? '1 quota da confermare · te l\'hanno inviata' : n + ' quote da confermare · te le hanno inviate')"></small>
-              </button>
-              <button type="button" class="qb-riga" @click="apriQuote()"
-                x-data="{ n: 0 }" x-effect="n = quoteDaTrasferireRaggruppate().length">
-                <i class="qb-dar" aria-hidden="true"></i>
-                <b>Da dare</b>
-                <strong x-text="formattaEuro(totaleQuoteDaTrasferire())"></strong>
-                <span aria-hidden="true">›</span>
-                <small x-text="n === 0 ? 'Niente da trasferire' : (n === 1 ? '1 quota da trasferire · tocca a te' : n + ' quote da trasferire · tocca a te')"></small>
+            <section class="qu" aria-label="Quote: tocca a te" x-data="{ a: [] }" x-effect="a = azioniQuoteHome()" x-show="a.length" x-cloak>
+              <div class="qu-prima">
+                <div>
+                  <small x-text="a[0]?.titolo"></small>
+                  <strong x-text="formattaEuro(a[0]?.totale || 0)"></strong>
+                </div>
+                <button type="button" class="qu-apri" @click="apriQuote()">Apri Quote</button>
+              </div>
+              <button type="button" class="qu-poi" x-show="a.length > 1" @click="apriQuote()">
+                <span x-text="'Poi: ' + (a[1]?.poi || '')"></span>
+                <span x-text="formattaEuro(a[1]?.totale || 0) + ' ›'"></span>
               </button>
             </section>
 
@@ -9083,7 +9077,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=332', {
+      navigator.serviceWorker.register('./service-worker.js?v=333', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

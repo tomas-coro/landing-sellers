@@ -1585,6 +1585,26 @@
             this.quoteDaTrasferireRaggruppate().length;
     },
 
+    azioniQuoteHome() {
+      const quante = n => n === 1 ? '1 quota' : n + ' quote';
+      const rete = this.quoteReteDaConfermare || [];
+      const conferma = this.trasferimentiDaConfermareRaggruppati().length +
+        this.numeroConsegneInArrivo() + rete.length;
+      const dare = this.quoteDaTrasferireRaggruppate().length;
+      const azioni = [];
+      if (conferma) azioni.push({
+        titolo: 'Da confermare · ' + quante(conferma),
+        poi: 'conferma ' + quante(conferma),
+        totale: rete.reduce((somma, q) => somma + Number(q.importo || 0), this.totaleQuoteDaConfermare())
+      });
+      if (dare) azioni.push({
+        titolo: 'Da dare · ' + quante(dare),
+        poi: 'dai ' + quante(dare),
+        totale: this.totaleQuoteDaTrasferire()
+      });
+      return azioni;
+    },
+
     totaleQuoteAperte() {
       return this.isAdmin
         ? this.totaleQuoteDaTrasferire()
