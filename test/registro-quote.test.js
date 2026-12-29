@@ -97,7 +97,6 @@ test('registro: anche chi ha accesso globale carica solo le proprie quote', asyn
 
 test('sul lime il testo e nero anche nel tema scuro', () => {
   const css = require('node:fs').readFileSync('css/style.css', 'utf8');
-  assert.match(css, /html\[data-theme="dark"\] \.reg-apri :is\(strong,small,i\)[^{]*\{color:#111!important\}/);
   assert.match(css, /html\[data-theme="dark"\] \.cons-seg button\.on\{background:var\(--lime\);color:#111/);
 });
 

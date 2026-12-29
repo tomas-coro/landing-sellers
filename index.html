@@ -8497,13 +8497,31 @@
       <div class="topbar">
         <button type="button" class="linkback" @click="tornaIndietro()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-          <span x-text="etichettaIndietro()"></span>
+          <span x-text="isAdmin ? etichettaIndietro() : 'Indietro'"></span>
         </button>
         <h1 style="font-size:21px">Quote</h1>
+        <button type="button" class="quote-sel-toggle" x-show="!isAdmin" @click="apriRegistro()">Registro</button>
       </div>
-      <div class="content quote-page">
+      <div class="content quote-page" :class="!isAdmin && 'quote-venditore'">
 
-        <div class="quote-summary-grid">
+        <div class="quote-strip" x-show="!isAdmin">
+          <div>
+            <span>DA CONFERMARE</span>
+            <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
+            <small x-text="'Fatturato ' + formattaEuro(riepilogoFatturatoCashDaConfermare().fatturato)"></small>
+            <small x-text="'Cash ' + formattaEuro(riepilogoFatturatoCashDaConfermare().cash)"></small>
+            <small x-show="riepilogoFatturatoCashDaConfermare().nonDefinito > 0" x-text="'Non definito ' + formattaEuro(riepilogoFatturatoCashDaConfermare().nonDefinito)"></small>
+          </div>
+          <div>
+            <span>DA DARE</span>
+            <strong x-text="formattaEuro(totaleQuoteDaTrasferire())"></strong>
+            <small x-text="'Fatturato ' + formattaEuro(riepilogoFatturatoCashDaTrasferire().fatturato)"></small>
+            <small x-text="'Cash ' + formattaEuro(riepilogoFatturatoCashDaTrasferire().cash)"></small>
+            <small x-show="riepilogoFatturatoCashDaTrasferire().nonDefinito > 0" x-text="'Non definito ' + formattaEuro(riepilogoFatturatoCashDaTrasferire().nonDefinito)"></small>
+          </div>
+        </div>
+
+        <div class="quote-summary-grid" x-show="isAdmin">
           <div class="quote-summary-card quote-summary-in">
             <span>DA CONFERMARE</span>
             <strong x-text="formattaEuro(totaleQuoteDaConfermare())"></strong>
@@ -8526,12 +8544,73 @@
           </div>
         </div>
 
-        <button type="button" class="reg-apri" x-show="!isAdmin" @click="apriRegistro()">
-          <span><strong>Registro quote</strong><small>Quando, per quale vendita e quanto</small></span>
-          <i aria-hidden="true">›</i>
-        </button>
+        <div class="cons-lista quote-in-arrivo" x-show="!isAdmin && consegneInArrivo.length > 0">
+          <template x-for="g in consegneInArrivo" :key="'consegna-' + g.gruppoId">
+            <div class="cons-pila">
+              <div class="cons-card">
+                <div class="cons-top">
+                  <span class="quota-colore" x-show="g.tipo" :class="g.tipo === 'CASH' ? 'is-black' : 'is-white'" x-text="g.tipo"></span>
+                  <span class="cons-chip" x-text="etichettaConsegna(g)"></span>
+                  <span class="cons-tocca">Tocca a te</span>
+                </div>
+                <div class="cons-tot" x-text="formattaEuro(g.totale)"></div>
+                <div class="cons-dir" x-text="g.controparteNome + ' → Tu' + (contrattiDi(g.righe.map(r => r.pagamento_id)).length === 1 && g.righe[0].clienteNome ? ' · ' + g.righe[0].clienteNome : '')"></div>
+                <template x-for="c in contrattiDi(g.righe.map(r => r.pagamento_id))" :key="'ct-in-' + c.venditaId">
+                  <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                  <b x-show="contrattiDi(g.righe.map(r => r.pagamento_id)).length > 1" x-text="g.righe.find(r => statoContratti[r.pagamento_id]?.venditaId === c.venditaId)?.clienteNome || 'Cliente'"></b>
+                    <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                    <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                    <span x-text="testoMancante(c)"></span>
+                  </span>
+                </template>
+                <details class="cons-dett" x-show="g.righe.length > 1 || !g.righe[0].clienteNome">
+                  <summary x-text="g.righe.length === 1 ? 'Vedi la quota' : 'Vedi le ' + g.righe.length + ' quote'"></summary>
+                  <template x-for="r in g.righe" :key="'cr-' + r.id">
+                    <div class="cons-li"><span x-text="r.clienteNome || 'Cliente'"></span><strong x-text="formattaEuro(r.quota_effettiva)"></strong></div>
+                  </template>
+                </details>
+                <div class="cons-acts"><button type="button" class="btn btn-ghost" :disabled="!!consegnaInCorsoId" @click="rifiutaConsegna(g)">Non ricevuto</button><button type="button" class="btn btn-primary" :disabled="!!consegnaInCorsoId" @click="confermaConsegna(g)" x-text="consegnaInCorsoId === g.gruppoId ? '...' : 'Ho ricevuto ' + formattaEuro(g.totale)"></button></div>
+              </div>
+            </div>
+          </template>
+        </div>
 
-        <section class="home-attention home-today-v3 quote-operation-section">
+        <div class="quote-vuoto" x-show="!isAdmin && trasferimentiDaConfermare.length + consegneInArrivo.length + quoteReteDaConfermare.length === 0"><span>Niente da confermare</span><span aria-hidden="true">✓</span></div>
+
+        <section class="home-attention home-today-v3 quote-operation-section" x-show="!isAdmin && trasferimentiDaConfermare.length > 0">
+          <div class="home-section-title">
+            <div>
+              <span>DA RICEVERE</span>
+              <strong>Ti sono arrivati?</strong>
+            </div>
+            <button type="button" class="quote-sel-toggle" x-show="trasferimentiDaConfermareRaggruppati().length > 1" @click="attivaSelezioneQuote()" x-text="selezioneQuote.attiva ? 'Annulla' : 'Seleziona'"></button>
+          </div>
+          <div class="home-attention-list" :class="selezioneQuote.attiva && 'quote-sel-on'" x-show="trasferimentiDaConfermare.length > 0">
+            <template x-for="quota in trasferimentiDaConfermareRaggruppati()" :key="'da-ricevere-' + quota.chiave">
+              <div class="home-attention-row quote-riga" role="button" tabindex="0" :class="selezioneQuote.attiva && quotaScelta(quota) && 'is-scelta'" @click="clickRigaQuota(quota)" @keydown.enter.self="clickRigaQuota(quota)">
+                <span class="home-attention-dot type-rata" x-show="!selezioneQuote.attiva"></span>
+                <span class="quote-sel-ck" x-show="selezioneQuote.attiva" :aria-checked="quotaScelta(quota)" role="checkbox" x-text="quotaScelta(quota) ? '✓' : ''"></span>
+                <div>
+                  <strong x-text="formattaEuro(quota.quota_effettiva)"></strong>
+                  <span class="quota-colore" x-show="etichettaColoreQuota(quota) && !etichettaColoreQuota(quota).black" :class="etichettaColoreQuota(quota)?.classe" x-text="etichettaColoreQuota(quota)?.testo"></span>
+                  <span class="quota-colore is-mista" x-show="etichettaColoreQuota(quota)?.black" :aria-label="etichettaColoreQuota(quota)?.testo"><i class="qc-w" :style="'flex-grow:' + etichettaColoreQuota(quota)?.white" x-text="etichettaColoreQuota(quota)?.white + '%'"></i><i class="qc-b" :style="'flex-grow:' + etichettaColoreQuota(quota)?.black" x-text="etichettaColoreQuota(quota)?.black + '%'"></i></span>
+                  <small x-text="(quota.controparteNome ? 'Da ' + quota.controparteNome : 'Da confermare') + (quota.clienteNome ? ' · ' + quota.clienteNome : '') + (quota.pagamentoIds.length > 1 ? ' · ' + quota.pagamentoIds.length + ' incassi' : '')"></small>
+                  <template x-for="c in contrattiDi(quota.pagamentoIds)" :key="'ct-ric-' + c.venditaId">
+                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                      <span x-text="testoMancante(c)"></span>
+                    </span>
+                  </template>
+                </div>
+                <button type="button" class="event-done-action" x-show="quota.pagamentoIds.length === 1 && !selezioneQuote.attiva" @click.stop="confermaQuotaConDettaglio(quota)" x-text="quota.pagamentoIds.includes(confermandoTrasferimentoId) ? '...' : '✓ Conferma'"></button>
+                <span class="home-attention-arrow" x-show="quota.pagamentoIds.length > 1 && !selezioneQuote.attiva">›</span>
+              </div>
+            </template>
+          </div>
+        </section>
+
+        <section class="home-attention home-today-v3 quote-operation-section" x-show="isAdmin">
           <div class="home-section-title">
             <div>
               <span>DA RICEVERE</span>
@@ -8628,14 +8707,15 @@
           </div>
         </section>
 
-        <section class="home-attention home-today-v3" style="margin-top:14px" x-show="!isAdmin">
+        <section class="home-attention home-today-v3 quote-operation-section" style="margin-top:14px" x-show="!isAdmin && quoteDaTrasferire.length > 0">
           <div class="home-section-title">
             <div>
-              <span>DA TRASFERIRE</span>
-              <strong x-text="quoteDaTrasferire.length === 0 ? 'Non devi trasferire nulla' : (quoteDaTrasferire.length === 1 ? '1 quota da pagare ad altri' : quoteDaTrasferire.length + ' quote da pagare ad altri')"></strong>
+              <span>DA DARE</span>
+              <strong x-text="formattaEuro(totaleQuoteDaTrasferire()) + (quoteDaTrasferirePerDestinatario().length === 1 ? ' a ' + quoteDaTrasferirePerDestinatario()[0].nome : ' a ' + quoteDaTrasferirePerDestinatario().length + ' persone')"></strong>
             </div>
+            <button type="button" class="event-done-action quote-paga" @click="apriFoglioConsegna()">Paga</button>
           </div>
-          <div class="quote-riepilogo-destinatari" x-show="quoteDaTrasferire.length > 0">
+          <div class="quote-riepilogo-destinatari" x-show="quoteDaTrasferirePerDestinatario().length > 1">
             <template x-for="riga in quoteDaTrasferirePerDestinatario()" :key="'riepilogo-' + riga.nome">
               <div class="quote-riepilogo-riga">
                 <span x-text="riga.nome"></span>
@@ -8643,7 +8723,6 @@
               </div>
             </template>
           </div>
-          <button type="button" class="btn btn-primary cons-nuova" x-show="quoteDaTrasferire.length > 0" @click="apriFoglioConsegna()">Nuovo pagamento</button>
           <div class="home-attention-list" x-show="quoteDaTrasferire.length > 0">
             <template x-for="quota in quoteDaTrasferireRaggruppate()" :key="'da-trasferire-' + quota.chiave">
               <button type="button" class="home-attention-row"
@@ -8671,7 +8750,7 @@
         <section class="home-attention home-today-v3 quote-operation-section" style="margin-top:14px" x-show="!isAdmin && consegneInviate.length > 0">
           <div class="home-section-title">
             <div>
-              <span>PAGAMENTI IN CORSO</span>
+              <span>IN ATTESA DI ALTRI</span>
               <strong x-text="consegneInviate.length === 1 ? '1 pagamento in attesa di conferma' : consegneInviate.length + ' pagamenti in attesa di conferma'"></strong>
             </div>
           </div>
@@ -8682,11 +8761,10 @@
                   <div class="cons-top">
                     <span class="quota-colore" x-show="g.tipo" :class="g.tipo === 'CASH' ? 'is-black' : 'is-white'" x-text="g.tipo"></span>
                     <span class="cons-chip" x-text="etichettaConsegna(g)"></span>
+                    <span class="cons-attesa" x-text="'Deve confermare ' + g.controparteNome"></span>
                   </div>
                   <div class="cons-tot" x-text="formattaEuro(g.totale)"></div>
                   <div class="cons-dir" x-text="'Tu → ' + g.controparteNome"></div>
-                  <div class="cons-rail"><div class="on">Incassata</div><div class="on now">Pagata</div><div>Confermata</div></div>
-                  <div class="cons-turn"><i x-text="(g.controparteNome || '?').charAt(0).toUpperCase()"></i><span x-text="'Tocca a ' + g.controparteNome + ': deve confermare'"></span></div>
                   <template x-for="c in contrattiDi(g.righe.map(r => r.pagamento_id))" :key="'ct-out-' + c.venditaId">
                     <span class="ct" :class="c.incassato >= c.totale && 'fine'">
                     <b x-show="contrattiDi(g.righe.map(r => r.pagamento_id)).length > 1" x-text="g.righe.find(r => statoContratti[r.pagamento_id]?.venditaId === c.venditaId)?.clienteNome || 'Cliente'"></b>
@@ -8696,7 +8774,7 @@
                     </span>
                   </template>
                   <details class="cons-dett">
-                    <summary x-text="'Vedi le ' + g.righe.length + (g.righe.length === 1 ? ' quota' : ' quote')"></summary>
+                    <summary x-text="g.righe.length === 1 ? 'Vedi la quota' : 'Vedi le ' + g.righe.length + ' quote'"></summary>
                     <template x-for="r in g.righe" :key="'cr-' + r.id">
                       <div class="cons-li"><span x-text="r.clienteNome || 'Cliente'"></span><strong x-text="formattaEuro(r.quota_effettiva)"></strong></div>
                     </template>
@@ -9005,7 +9083,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=331', {
+      navigator.serviceWorker.register('./service-worker.js?v=332', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;
