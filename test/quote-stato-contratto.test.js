@@ -36,5 +36,5 @@ test('contratto: si carica dalla funzione del database e compare in registro e Q
   await s.caricaStatoContratti(['p1', 'p1', null]);
   delete globalThis.window;
   assert.equal(s.statoContratti.p1.mancaCash, 350);
-  assert.equal(html.match(/in contrattiDi\(/g).length, 8);
+  assert.equal(html.match(/in contrattiDi\(/g).length, 2);
 });

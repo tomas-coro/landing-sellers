@@ -2298,11 +2298,152 @@
         .reduce((somma, quota) => somma + Number(quota.quota_effettiva || 0), 0);
     },
 
-    apriFoglioConsegna() {
+    tagQuota(quota) {
+      const colore = this.etichettaColoreQuota(quota);
+      if (!colore) return 'Non definito';
+      if (colore.black) return colore.white + '% fatturato · ' + colore.black + '% cash';
+      return colore.testo === 'CASH' ? 'Cash' : 'Fatturato';
+    },
+
+    incassiDiRighe(righe) {
+      return righe.map(r => ({
+        id: r.id,
+        pagamentoId: r.pagamento_id,
+        clienteId: r.clienteId || null,
+        clienteNome: r.clienteNome || 'Cliente',
+        controparteNome: r.controparteNome || '',
+        importo: Number(r.quota_effettiva || 0),
+        quota: r
+      }));
+    },
+
+    rigaQuota(chiave, fonte, origine, importo, incassi, chi, tag) {
+      const clienti = [...new Set(incassi.map(i => i.clienteNome))];
+      const ids = [...new Set(incassi.map(i => i.clienteId).filter(Boolean))];
+      return {
+        chiave, fonte, origine, importo, incassi, chi, tag,
+        cliente: clienti.length <= 2 ? clienti.join(', ') : clienti.length + ' clienti',
+        clienteId: ids.length === 1 ? ids[0] : null,
+        pagamentoIds: incassi.map(i => i.pagamentoId)
+      };
+    },
+
+    righeDaRicevere() {
+      const consegne = this.consegneInArrivo.map(g => this.rigaQuota(
+        'consegna-' + g.gruppoId, 'consegna', g, g.totale, this.incassiDiRighe(g.righe),
+        'Pagata da ' + (g.controparteNome || '?'),
+        g.tipo ? { CASH: 'Cash', FATTURATO: 'Fatturato', MISTO: 'Fatturato e cash' }[g.tipo] : 'Non definito'
+      ));
+      const trasferimenti = this.trasferimentiDaConfermareRaggruppati().map(quota => this.rigaQuota(
+        'da-ricevere-' + quota.chiave, 'trasferimento', quota, quota.quota_effettiva,
+        this.incassiDiRighe(this.trasferimentiDaConfermare.filter(r => quota.pagamentoIds.includes(r.pagamento_id))),
+        quota.controparteNome ? 'Da ' + quota.controparteNome : 'Da confermare',
+        this.tagQuota(quota)
+      ));
+      const rete = this.quoteReteDaConfermare.map(q => {
+        const venditore = this.nomeVenditorePerId(q.da_profilo_id);
+        return this.rigaQuota(
+          'da-ricevere-rete-' + q.id, 'rete', q, Number(q.importo || 0),
+          this.incassiDiRighe([{ id: q.id, pagamento_id: q.pagamento_id, clienteNome: q.clienteNome, quota_effettiva: q.importo }]),
+          venditore ? 'Dalla vendita di ' + venditore : 'Quota di rete',
+          'Quota di rete'
+        );
+      });
+      return [...consegne, ...trasferimenti, ...rete];
+    },
+
+    righeDaDare() {
+      if (this.isAdmin) {
+        return this.quoteAdminRaggruppate().map(quota => this.rigaQuota(
+          'admin-quota-' + quota.chiave, 'admin', quota, quota.quota_effettiva,
+          this.incassiDiRighe(this.quoteAdmin.filter(r =>
+            quota.pagamentoIds.includes(r.pagamento_id) && r.profilo_id === quota.profilo_id)),
+          (quota.daChiNome || '?') + ' → ' + (quota.aChiNome || '?'),
+          this.tagQuota(quota)
+        ));
+      }
+      return this.quoteDaTrasferireRaggruppate().map(quota => this.rigaQuota(
+        'da-trasferire-' + quota.chiave, 'dare', quota, quota.quota_effettiva,
+        this.incassiDiRighe(this.quoteDaTrasferire.filter(r =>
+          quota.pagamentoIds.includes(r.pagamento_id) && r.profilo_id === quota.profilo_id)),
+        'A ' + (quota.aChiNome || 'definire'),
+        this.tagQuota(quota)
+      ));
+    },
+
+    schedaQuote() {
+      return this.quoteScheda || 'ric';
+    },
+
+    scegliSchedaQuote(scheda) {
+      this.quoteScheda = scheda;
+      this.quoteAperta = null;
+      this.selezioneQuote = { attiva: false, chiavi: [] };
+    },
+
+    righeQuote() {
+      return this.schedaQuote() === 'ric' ? this.righeDaRicevere() : this.righeDaDare();
+    },
+
+    totaleSchedaQuote(scheda) {
+      const righe = scheda === 'ric' ? this.righeDaRicevere() : this.righeDaDare();
+      return righe.reduce((somma, r) => somma + Number(r.importo || 0), 0);
+    },
+
+    selezionabileQuota(riga) {
+      return this.selezioneQuote.attiva && riga.fonte === 'trasferimento';
+    },
+
+    toccaQuota(riga) {
+      if (this.selezionabileQuota(riga)) return this.scegliQuota(riga.origine);
+      this.quoteAperta = this.quoteAperta === riga.chiave ? null : riga.chiave;
+    },
+
+    azioneQuota(riga) {
+      if (this.selezionabileQuota(riga) || riga.fonte === 'admin') return '';
+      if (riga.fonte === 'dare') return 'Paga';
+      if (riga.fonte === 'consegna' && this.consegnaInCorsoId === riga.origine.gruppoId) return '...';
+      if (riga.fonte === 'trasferimento' && riga.pagamentoIds.includes(this.confermandoTrasferimentoId)) return '...';
+      if (riga.fonte === 'rete' && this.confermandoQuotaReteId === riga.origine.pagamento_id) return '...';
+      return 'Conferma';
+    },
+
+    async eseguiQuota(riga) {
+      this.quoteScheda = this.schedaQuote();
+      if (riga.fonte === 'dare') return this.apriFoglioConsegna(riga);
+      if (riga.fonte === 'rete') return this.confermaQuotaReteConDettaglio(riga.origine);
+      if (riga.fonte === 'trasferimento') return this.confermaQuotaConDettaglio(riga.origine);
+      if (this.consegnaInCorsoId) return;
+      const ok = await this.chiediConferma(
+        `Confermi di aver ricevuto ${formattaEuro(riga.importo)} da ${riga.origine.controparteNome || '?'}?`,
+        'Conferma ricezione'
+      );
+      if (ok) await this.confermaConsegna(riga.origine);
+    },
+
+    confermaIncasso(incasso) {
+      return this.confermaQuotaConDettaglio({
+        ...incasso.quota,
+        pagamentoIds: [incasso.pagamentoId],
+        quota_effettiva: incasso.importo
+      });
+    },
+
+    apriFoglioConsegna(riga) {
       const destinatari = this.destinatariConsegna();
       if (!destinatari.length) return;
       this.foglioConsegna = { aperto: true, destinatarioId: destinatari[0].id, tipo: 'F', selezionate: [] };
       this.scegliTipoConsegna(this.numeroQuotePerTipoConsegna('F') ? 'F' : (this.numeroQuotePerTipoConsegna('C') ? 'C' : 'M'));
+      if (riga) {
+        const prima = riga.incassi[0].quota;
+        const tipo = this.tipoQuotaConsegna(prima);
+        this.foglioConsegna.destinatarioId = prima.profilo_id;
+        this.foglioConsegna.tipo = tipo;
+        this.foglioConsegna.selezionate = riga.incassi
+          .filter(i => this.tipoQuotaConsegna(i.quota) === tipo)
+          .map(i => i.id)
+          .slice(0, tipo === 'M' ? 1 : undefined);
+      }
       this.bloccaScrollApp(true);
     },
 

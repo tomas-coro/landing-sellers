@@ -110,10 +110,15 @@ test('due destinatari sullo stesso incasso hanno chiavi di riga diverse (Alpine 
   assert.equal(new Set(gruppi.map(g => g.chiave)).size, 2);
 });
 
-test('nel template le righe delle quote usano la chiave unica del gruppo e non solo gli id pagamento', () => {
+test('le righe della schermata Quote hanno chiavi uniche per fonte', () => {
   const html = require('node:fs').readFileSync('index.html', 'utf8');
-  assert.doesNotMatch(html, /:key="'(da-ricevere|da-trasferire|admin-quota)-' \+ quota\.pagamentoIds\.join\('-'\)"/);
-  for (const prefisso of ['da-ricevere', 'da-trasferire', 'admin-quota']) {
-    assert.match(html, new RegExp(":key=\"'" + prefisso + "-' \\+ quota\\.chiave\""));
-  }
+  assert.match(html, /x-for="r in righeQuote\(\)" :key="r\.chiave"/);
+  const s = appState();
+  s.trasferimentiDaConfermare = [{ id: 'q1', pagamento_id: 'p1', clienteId: 'c1', clienteNome: 'Cobiat', quota_effettiva: 10, pagamenti: { incassato_da: 'a' } }];
+  s.consegneInArrivo = [{ gruppoId: 'g1', totale: 20, controparteNome: 'Sara', tipo: 'CASH', righe: [{ id: 'q2', pagamento_id: 'p1', clienteNome: 'Cobiat', quota_effettiva: 20 }] }];
+  s.quoteReteDaConfermare = [{ id: 'q1', pagamento_id: 'p1', importo: 5, clienteNome: 'Cobiat' }];
+  s.nomeVenditorePerId = () => '';
+  const righe = s.righeDaRicevere();
+  assert.equal(new Set(righe.map(r => r.chiave)).size, 3);
+  assert.equal(s.totaleSchedaQuote('ric'), 35);
 });

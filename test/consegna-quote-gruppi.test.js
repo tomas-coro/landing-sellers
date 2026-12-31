@@ -60,10 +60,10 @@ test('le consegne in arrivo entrano nei contatori della pagina Quote', () => {
 });
 
 test('la pagina Quote mostra consegne in corso, foglio e storico chiuso', () => {
-  for (const chiave of ['consegneInArrivo', 'consegneInviate', 'foglioConsegna.aperto', 'apriFoglioConsegna()', 'confermaConsegna(g)', 'annullaConsegna(g)', 'cons-storico']) {
+  for (const chiave of ['consegneInArrivo', 'consegneInviate', 'foglioConsegna.aperto', 'eseguiQuota(r)', 'rifiutaConsegna(r.origine)', 'annullaConsegna(g)', 'cons-storico']) {
     assert.ok(html.includes(chiave), chiave);
   }
-  assert.doesNotMatch(html, /<details class="home-attention home-today-v3 cons-storico"[^>]* open/);
+  assert.doesNotMatch(html, /<details class="qv-card qv-piega cons-storico"[^>]* open/);
 });
 
 test('la scheda cliente non offre la conferma singola su una quota in consegna', () => {

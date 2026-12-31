@@ -1262,6 +1262,9 @@ function appState() {
     dettaglioTrasferimentoGruppo: { aperto: false, aChiNome: '', righe: [] },
     confermandoTrasferimentoId: null,
     selezioneQuote: { attiva: false, chiavi: [] },
+    quoteScheda: null,
+    quoteAperta: null,
+    quotePiega: { attesa: false, fatte: false },
     annullandoConfermaQuotaId: null,
     caricandoPagamentiCliente: false,
     errorePagamentiCliente: '',
@@ -2205,8 +2208,12 @@ function appState() {
     async apriQuote() {
       if (!(await this.confermaUscitaFormCliente())) return;
       this.view = 'quote';
+      this.quoteScheda = null;
+      this.quoteAperta = null;
+      this.selezioneQuote = { attiva: false, chiavi: [] };
       await this.caricaQuoteAperte();
       await this.caricaQuoteConfermateRecenti();
+      this.quoteScheda ||= !this.righeDaRicevere().length && this.righeDaDare().length ? 'dare' : 'ric';
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
 

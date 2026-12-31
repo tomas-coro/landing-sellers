@@ -40,9 +40,10 @@ test('se il nome del venditore sotto non e disponibile resta solo il cliente', (
 });
 
 test('index.html mostra le quote rete e chiama la conferma rete', () => {
-  assert.match(html, /quoteReteDaConfermare/);
-  assert.match(html, /confermaQuotaReteConDettaglio\(/);
-  assert.match(html, /:key="'da-ricevere-rete-' \+ q\.id"/);
+  assert.match(html, /eseguiQuota\(r\)/);
+  assert.match(economia, /quoteReteDaConfermare\.map/);
+  assert.match(economia, /'da-ricevere-rete-' \+ q\.id/);
+  assert.match(economia, /return this\.confermaQuotaReteConDettaglio\(riga\.origine\)/);
   const agendaJs = fs.readFileSync(path.resolve(__dirname, '../js/app-agenda.js'), 'utf8');
   assert.match(agendaJs, /evento\.sottotitolo/);
 });
