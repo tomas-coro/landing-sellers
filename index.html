@@ -8631,61 +8631,71 @@
         </button>
         <h1 style="font-size:21px">Registro quote</h1>
       </div>
-      <div class="content reg-page">
-        <div class="reg-vuoto" x-show="registroErrore" role="alert">
+      <div class="content quote-page reg-page">
+        <div class="qv-vuoto" x-show="registroErrore" role="alert">
           <strong>Non riesco a caricare il registro</strong>
           <p x-text="registroErrore"></p>
-          <button type="button" class="btn btn-primary" @click="caricaRegistroQuote()">Riprova</button>
+          <button type="button" class="qv-sec" @click="caricaRegistroQuote()">Riprova</button>
         </div>
-        <p class="reg-vuoto" x-show="registroCaricando && registroMovimenti.length === 0">Carico le quote…</p>
-        <p class="reg-vuoto" x-show="!registroCaricando && !registroErrore && registroMovimenti.length === 0">Ancora nessuna quota. Compariranno qui dal primo incasso diviso con il team.</p>
+        <p class="qv-vuoto" x-show="registroCaricando && registroMovimenti.length === 0">Carico le quote…</p>
+        <p class="qv-vuoto" x-show="!registroCaricando && !registroErrore && registroMovimenti.length === 0">Ancora nessuna quota. Compariranno qui dal primo incasso diviso con il team.</p>
 
         <div x-show="registroMovimenti.length > 0">
           <label class="reg-cerca">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
             <input type="search" x-model="registroTesto" @input="registroLimite = 40" placeholder="Cerca persona o cliente" aria-label="Cerca persona o cliente">
           </label>
-          <div class="reg-riquadri">
+          <div class="qv-schede reg-totali" role="group" aria-label="Filtra le quote">
             <template x-for="r in registroRiquadri()" :key="'reg-r-' + r.tipo">
-              <button type="button" :class="registroFiltro === r.tipo ? 'on' : ''" :aria-pressed="registroFiltro === r.tipo" @click="registroScegli(r.tipo)">
-                <small x-text="r.nome"></small><b x-text="formattaEuro(r.totale)"></b>
-                <span class="reg-split" x-show="r.colori.length">
-                  <template x-for="c in r.colori" :key="c.testo">
-                    <span><span class="quota-colore" :class="c.classe" x-text="c.testo"></span><span x-text="formattaEuro(c.importo)"></span></span>
-                  </template>
-                </span>
+              <button type="button" class="qv-scheda" :aria-pressed="registroFiltro === r.tipo" @click="registroScegli(r.tipo)">
+                <span x-text="r.nome"></span>
+                <strong x-text="formattaEuro(r.totale)"></strong>
+                <template x-for="c in r.colori" :key="c.testo">
+                  <span class="reg-split" x-text="c.testo.charAt(0) + c.testo.slice(1).toLowerCase() + ' ' + formattaEuro(c.importo)"></span>
+                </template>
               </button>
             </template>
           </div>
-          <div class="reg-testa">
-            <h2 x-text="registroTitoloElenco()"></h2>
-            <button type="button" x-show="registroFiltro !== 'tutte'" @click="registroScegli(registroFiltro)">Vedi tutte</button>
+          <div class="qv-testa">
+            <span x-text="registroTitoloElenco()"></span>
+            <button type="button" class="qv-link" x-show="registroFiltro !== 'tutte'" @click="registroScegli(registroFiltro)">Vedi tutte</button>
           </div>
           <template x-for="g in registroGruppi()" :key="'reg-g-' + g.chiave">
             <section>
               <h3 class="reg-titolo" x-text="g.nome"></h3>
-              <template x-for="m in g.righe" :key="'reg-m-' + m.id">
-                <button type="button" class="reg-mov" :class="'is-' + m.stato" :disabled="!m.clienteId" @click="apriScheda(m.clienteId, { pagamentoId: m.pagamentoId })">
-                  <span class="reg-mov-testa"><strong x-text="m.clienteNome"></strong><b x-text="formattaEuro(m.importo)"></b></span>
-                  <span class="quota-colore" x-show="registroColore(m) && !registroColore(m).black" :class="registroColore(m)?.classe" x-text="registroColore(m)?.testo"></span>
-                  <span class="quota-colore is-mista" x-show="registroColore(m)?.black" :aria-label="registroColore(m)?.testo"><i class="qc-w" :style="'flex-grow:' + registroColore(m)?.white" x-text="registroColore(m)?.white + '%'"></i><i class="qc-b" :style="'flex-grow:' + registroColore(m)?.black" x-text="registroColore(m)?.black + '%'"></i></span>
-                  <span class="reg-mov-chi" x-text="registroDirezione(m)"></span>
-                  <span class="reg-mov-avviso" x-show="registroAvviso(m)" x-text="registroAvviso(m)"></span>
-                  <span class="reg-mov-quando" x-show="registroQuando(m)" x-text="registroQuando(m)"></span>
-                  <span class="reg-mov-vendita" x-show="m.servizio" x-text="m.servizio"></span>
-                  <template x-for="c in contrattiDi([m.pagamentoId])" :key="'ct-reg-' + c.venditaId">
-                    <span class="ct" :class="c.incassato >= c.totale && 'fine'">
-                      <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
-                      <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
-                      <span x-text="testoMancante(c)"></span>
-                    </span>
-                  </template>
-                </button>
-              </template>
+              <div class="qv-card">
+                <template x-for="m in g.righe" :key="'reg-m-' + m.id">
+                  <div class="qv-riga">
+                    <div class="qv-top">
+                      <button type="button" class="qv-info" @click="registroTocca(m)" :aria-expanded="registroAperta === m.id">
+                        <b x-text="formattaEuro(m.importo)"></b>
+                        <span x-text="m.clienteNome"></span>
+                        <span x-text="registroDirezione(m)"></span>
+                        <em><span class="reg-stato" x-show="registroAvviso(m)" x-text="registroAvviso(m)"></span><span x-text="registroNota(m)"></span></em>
+                      </button>
+                    </div>
+                    <template x-if="registroAperta === m.id">
+                      <div class="qv-det">
+                        <p class="qv-nota" x-show="m.servizio" x-text="m.servizio"></p>
+                        <template x-for="c in contrattiDi([m.pagamentoId])" :key="'ct-reg-' + c.venditaId">
+                          <span class="ct" :class="c.incassato >= c.totale && 'fine'">
+                            <span x-text="'Incassati ' + formattaEuro(c.incassato) + ' su ' + formattaEuro(c.totale)"></span>
+                            <i><s :style="'width:' + Math.min(100, c.totale ? c.incassato / c.totale * 100 : 0) + '%'"></s></i>
+                            <span x-text="testoMancante(c)"></span>
+                          </span>
+                        </template>
+                        <div class="qv-btns">
+                          <button type="button" class="qv-sec" x-show="m.clienteId" @click="apriScheda(m.clienteId, { pagamentoId: m.pagamentoId })">Apri scheda cliente</button>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+              </div>
             </section>
           </template>
-          <p class="reg-vuoto" x-show="registroElenco().length === 0" x-text="registroTestoVuoto()"></p>
-          <button type="button" class="btn btn-ghost reg-altre" x-show="registroElenco().length > registroLimite" @click="registroLimite += 40">Mostra altre</button>
+          <p class="qv-vuoto" x-show="registroElenco().length === 0" x-text="registroTestoVuoto()"></p>
+          <button type="button" class="qv-sec reg-altre" x-show="registroElenco().length > registroLimite" @click="registroLimite += 40">Mostra altre</button>
         </div>
       </div>
     </div>
@@ -8861,7 +8871,7 @@
         window.location.reload();
       });
 
-      navigator.serviceWorker.register('./service-worker.js?v=334', {
+      navigator.serviceWorker.register('./service-worker.js?v=335', {
         updateViaCache: 'none'
       }).then((reg) => {
         window.leSwRegistration = reg;

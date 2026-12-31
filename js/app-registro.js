@@ -65,6 +65,7 @@
       this.registroTesto = '';
       this.registroFiltro = 'tutte';
       this.registroLimite = 40;
+      this.registroAperta = null;
       this.view = 'registro';
       await this.caricaRegistroQuote();
     },
@@ -191,6 +192,11 @@
     registroScegli(tipo) {
       this.registroFiltro = this.registroFiltro === tipo ? 'tutte' : tipo;
       this.registroLimite = 40;
+      this.registroAperta = null;
+    },
+
+    registroTocca(m) {
+      this.registroAperta = this.registroAperta === m.id ? null : m.id;
     },
 
     registroElenco() {
@@ -245,6 +251,12 @@
       };
       if (m.stato === 'aperta') return m.incassoIl ? 'Il cliente ha pagato il ' + giorno(m.incassoIl) : '';
       return (this.registroTipo(m) === 'ricevute' ? 'Ricevuta il ' : 'Data il ') + giorno(m.consegnataIl || m.ricevutaIl);
+    },
+
+    registroNota(m) {
+      const colore = this.registroColore(m)?.testo || '';
+      const nome = colore.charAt(0) + colore.slice(1).toLowerCase();
+      return [this.registroQuando(m), nome.replace(/% /g, '%\u00a0').replace(/ · /g, '\u00a0· ')].filter(Boolean).join('\u00a0· ');
     },
 
     // Funzioni pure, esposte per i test.

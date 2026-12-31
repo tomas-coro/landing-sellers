@@ -1254,6 +1254,7 @@ function appState() {
     registroTesto: '',
     registroFiltro: 'tutte',   // tutte | ricevute | daRicevere | date | daDare
     registroLimite: 40,
+    registroAperta: null,
     foglioConsegna: { aperto: false, destinatarioId: null, tipo: 'F', selezionate: [] },
     consegnaInCorsoId: null,
     quoteAdmin: [],

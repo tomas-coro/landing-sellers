@@ -143,3 +143,28 @@ test('registro: carica le percentuali anche per le quote di rete', async () => {
     { true: 100, false: 0 }
   );
 });
+
+test('registro: il tocco apre e chiude il dettaglio, il filtro lo richiude', () => {
+  const s = stato();
+  const q = s.registroMovimenti[0];
+  s.registroTocca(q);
+  assert.equal(s.registroAperta, q.id);
+  s.registroTocca(q);
+  assert.equal(s.registroAperta, null);
+  s.registroTocca(q);
+  s.registroScegli('ricevute');
+  assert.equal(s.registroAperta, null);
+});
+
+test('registro: la riga di stato unisce data e fatturato o cash', () => {
+  const s = stato();
+  const q = s.registroMovimenti.find(m => m.id === 'quota-1');
+  assert.equal(s.registroNota(q), 'Ricevuta il 2 dicembre 2026');
+  assert.equal(s.registroNota({ ...q, percentualeFatturata: 0 }), 'Ricevuta il 2 dicembre 2026\u00a0· Cash');
+});
+
+test('registro: la barra di avanzamento del contratto ha il suo stile', () => {
+  const css = require('node:fs').readFileSync('css/style.css', 'utf8');
+  assert.match(css, /^\.ct i\{display:block;height:8px/m);
+  assert.match(css, /^\.ct s\{display:block/m);
+});

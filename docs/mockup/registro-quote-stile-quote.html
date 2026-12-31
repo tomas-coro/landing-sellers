@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup - Registro quote in stile Quote</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../css/style.css">
+<style>
+.mk-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px}
+html body .mk-bar button{min-height:40px;padding:0 16px;border:1px solid #888;border-radius:99px;background:#fff;color:#111;font:700 13px Montserrat,sans-serif;cursor:pointer}
+html body .mk-bar button.on{background:#111;color:#fff}
+.mk-frame{display:block;margin:0 auto 16px;width:390px;height:820px;border:1px solid #888;border-radius:28px;background:#fff}
+.mk-cerca{display:flex;align-items:center;gap:10px;min-height:48px;margin-bottom:12px;padding:0 18px;border-radius:99px;background:var(--card)}
+.mk-cerca svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+html .mk-cerca input,html[data-theme="dark"] .mk-cerca input{flex:1;min-width:0;min-height:46px;padding:0;border:0;outline:0;background:transparent!important;box-shadow:none!important;color:var(--ink);font:600 16px var(--sans)}
+.mk-cerca:focus-within{box-shadow:0 0 0 2px var(--ink)}
+.mk-tot .qv-scheda{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:10px 4px}
+.mk-split{display:block;margin-top:2px}
+html .mk-tot .qv-scheda .mk-split span{font-size:11px;font-weight:600;line-height:1.5;opacity:.75;white-space:nowrap}
+.content .qv-info em,.content .qv-info span{text-wrap:pretty}
+.mk-mese{margin:14px 6px 8px;font-size:13px;font-weight:600;color:var(--muted)}
+.mk-stato{display:inline-block;margin-right:4px;padding:1px 8px;border-radius:99px;background:#fbe9b0;color:#111}
+</style>
+</head>
+<body>
+<div id="guscio">
+  <div class="mk-bar">
+    <button data-w="390" class="on">Mobile</button><button data-w="1100">Desktop</button>
+    <button data-t="light" class="on">Chiaro</button><button data-t="dark">Scuro</button>
+  </div>
+  <iframe class="mk-frame" title="Anteprima"></iframe>
+</div>
+
+<div id="app" class="view-fade con-nav" hidden>
+  <div class="brandbar"><div class="brand"><span class="bdot"></span><span>LANDING EVOLUTION</span></div></div>
+  <div class="topbar">
+    <button type="button" class="linkback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg><span>Indietro</span></button>
+    <h1 style="font-size:21px">Registro quote</h1>
+  </div>
+  <div class="content quote-page quote-venditore">
+    <label class="mk-cerca"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input type="search" id="cerca" placeholder="Cerca persona o cliente" aria-label="Cerca persona o cliente"></label>
+    <div class="qv-schede mk-tot" id="tot" role="group" aria-label="Filtra le quote"></div>
+    <div id="elenco"></div>
+  </div>
+</div>
+
+<script>
+const inApp = location.hash === '#app';
+if (!inApp) {
+  const f = document.querySelector('iframe');
+  f.src = location.pathname + '#app';
+  document.querySelector('.mk-bar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const chiave = b.dataset.w ? 'w' : 't';
+    document.querySelectorAll('.mk-bar button[data-' + chiave + ']').forEach(x => x.classList.toggle('on', x === b));
+    if (chiave === 'w') f.style.width = 'min(100%,' + b.dataset.w + 'px)';
+    else f.contentDocument.documentElement.dataset.theme = b.dataset.t;
+  });
+} else {
+  document.getElementById('guscio').remove();
+  document.getElementById('app').hidden = false;
+  const eur = n => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' }).format(n);
+  const q = (mese, importo, cliente, chi, tipo, stato, quando, colore, servizio, incassato, totale) =>
+    ({ mese, importo, cliente, chi, tipo, stato, quando, colore, servizio, incassato, totale });
+  const dati = [
+    q('Dicembre 2026', 135, 'Pizzeria Da Gino', 'A Marco', 'daDare', 'Da dare', 'Il cliente ha pagato il 28 dic', 'Cash', 'Start annuale', 300, 900),
+    q('Dicembre 2026', 240, 'Officina Fratelli Bertolissi di San Daniele del Friuli', 'Da Luca', 'daRicevere', 'Da confermare', 'Data il 22 dic', '36%\u00a0fatturato · 64%\u00a0cash', 'Pro annuale', 1200, 1200),
+    q('Dicembre 2026', 90, 'Bar Centrale', 'Da Marco', 'ricevute', '', 'Ricevuta il 15 dic', 'Fatturato', 'Start annuale', 900, 900),
+    q('Dicembre 2026', 40.1, 'Caffè Nero', 'Da Luca · quota di rete', 'daRicevere', 'Da ricevere', 'Il cliente ha pagato il 1 dic', '', 'Start mensile', 79, 948),
+    q('Novembre 2026', 180, 'Studio Sartori', 'A Luca', 'date', '', 'Data il 20 nov', 'Fatturato', 'Pro annuale', 600, 1200),
+    q('Novembre 2026', 1050, 'Hotel Belvedere', 'Da Marco', 'ricevute', '', 'Ricevuta il 4 nov', 'Cash', 'Sito su misura', 2000, 3500)
+  ];
+  const nomi = { ricevute: 'Ricevute', daRicevere: 'Da ricevere', date: 'Date da te', daDare: 'Da dare' };
+  const quote = n => n === 1 ? '1 quota' : n + ' quote';
+  let filtro = '', aperta = null;
+  const cerca = document.getElementById('cerca');
+  const disegna = () => {
+    const parole = cerca.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const trovate = dati.filter(m => parole.every(p => (m.cliente + ' ' + m.chi).toLowerCase().includes(p)));
+    document.getElementById('tot').innerHTML = Object.entries(nomi).map(([tipo, nome]) => {
+      const sue = trovate.filter(m => m.tipo === tipo);
+      const somma = v => v.reduce((s, m) => s + m.importo, 0);
+      const parti = [['Fatturato', m => m.colore === 'Fatturato' ? m.importo : m.colore.startsWith('36') ? m.importo * .36 : 0],
+        ['Cash', m => m.colore === 'Cash' ? m.importo : m.colore.startsWith('36') ? m.importo * .64 : 0],
+        ['Non indicato', m => m.colore ? 0 : m.importo]]
+        .map(([t, f]) => [t, sue.reduce((s, m) => s + f(m), 0)]).filter(x => x[1] > 0);
+      return `<button type="button" class="qv-scheda" data-f="${tipo}" aria-pressed="${filtro === tipo}"><span>${nome}</span><strong>${eur(somma(sue))}</strong><span class="mk-split">${parti.map(([t, v]) => `<span>${t} ${eur(v)}</span>`).join('')}</span></button>`;
+    }).join('');
+    const elenco = trovate.filter(m => !filtro || m.tipo === filtro);
+    const mesi = [...new Set(elenco.map(m => m.mese))];
+    document.getElementById('elenco').innerHTML = `<div class="qv-testa"><span>${(nomi[filtro] || 'Tutte') + ' · ' + quote(elenco.length)}</span>${filtro ? '<button type="button" class="qv-link" data-f="">Vedi tutte</button>' : ''}</div>` +
+      (elenco.length ? mesi.map(mese => `<h3 class="mk-mese">${mese}</h3><div class="qv-card">${elenco.filter(m => m.mese === mese).map(m => {
+        const i = dati.indexOf(m), su = aperta === i;
+        const manca = m.totale - m.incassato;
+        return `<div class="qv-riga"><div class="qv-top"><button type="button" class="qv-info" data-r="${i}" aria-expanded="${su}"><b>${eur(m.importo)}</b><span>${m.cliente}</span><span>${m.chi}</span><em>${m.stato ? `<span class="mk-stato" style="display:inline-block;color:#111;font-size:11.5px">${m.stato}</span>` : ''}${[m.quando, m.colore].filter(Boolean).join(' · ')}</em></button></div>${su ? `<div class="qv-det"><p class="qv-nota">${m.servizio}</p><span class="ct ${manca ? '' : 'fine'}"><span>Incassati ${eur(m.incassato)} su ${eur(m.totale)}</span><i><s style="width:${m.incassato / m.totale * 100}%"></s></i><span>${manca ? 'Mancano ' + eur(manca) : 'Con questa chiudi il contratto'}</span></span><div class="qv-btns"><button type="button" class="qv-sec">Apri scheda cliente</button></div></div>` : ''}</div>`;
+      }).join('')}</div>`).join('') : '<p class="qv-vuoto">Nessuna quota trovata.</p>');
+  };
+  document.addEventListener('click', e => {
+    const f = e.target.closest('[data-f]'), r = e.target.closest('[data-r]');
+    if (f) { filtro = filtro === f.dataset.f ? '' : f.dataset.f; aperta = null; }
+    else if (r) aperta = aperta === +r.dataset.r ? null : +r.dataset.r;
+    else return;
+    disegna();
+  });
+  cerca.addEventListener('input', disegna);
+  disegna();
+}
+</script>
+</body>
+</html>
